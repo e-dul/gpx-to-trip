@@ -134,13 +134,15 @@ def test_the_deterministic_layer_does_not_import_the_cli():
 def test_a_step_runs_without_the_command_line():
     """A step parses nothing and prints nothing, so any caller can run it (D-102).
 
-    What the steps share is ``steps.reading``; otherwise none imports another.
+    What the steps share is ``steps.reading``; otherwise only ``steps.change``,
+    which runs the others in order (D-122), imports another, and none imports it.
     """
     assert {"steps.reading", "steps.request", "steps.stops", "steps.stages"} <= STEPS
     for module in STEPS:
         assert not GRAPH[module] & CLI, module
         assert "argparse" not in EXTERNAL[module], module
-        assert not GRAPH[module] & (STEPS - {"steps.reading"}), module
+        if module != "steps.change":
+            assert not GRAPH[module] & (STEPS - {"steps.reading"}), module
         calls = {
             node.func.id
             for node in ast.walk(_tree(PATHS[module]))

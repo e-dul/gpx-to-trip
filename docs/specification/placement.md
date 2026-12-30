@@ -233,7 +233,9 @@ would blur the one place a misreading can be traced to.
 
 - **The id** is `candidate_id(field, line)`, which `save-request` lists per
   line; the line is written from the request version the tool reads, so a line
-  is never retyped.
+  is never retyped. In the call that also saves the line (D-122) no id is known
+  yet: the reading gives the field and the exact words, the tool makes the id
+  from them, and words the request does not hold are refused.
 - **The fold**: `casefold`, NFKD, combining marks stripped, and a table for the
   letters NFKD leaves whole (ł, ø, đ, ß, æ, œ, þ). A name is compared with
   `name`, `alt_name`, `official_name` and `short_name`, and the outcome says

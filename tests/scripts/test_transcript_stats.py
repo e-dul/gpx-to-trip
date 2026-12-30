@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from gpx_to_trip_tools import transcript_stats as stats_module
 
 RUN = "20261120T000000Z-x"
@@ -473,16 +475,19 @@ def test_a_notification_queued_during_a_turn_ends_its_task(tmp_path):
     )
 
 
-def _proposal(message_id, second, error=False):
+def _proposal(message_id, second, error=False, command="propose-stages"):
     call = _assistant(
-        message_id, [(message_id, "Bash", {"command": "gpx-to-trip propose-stages x"})], 100, 1
+        message_id, [(message_id, "Bash", {"command": f"gpx-to-trip {command} x"})], 100, 1
     )
     result = _results((message_id, "x"))
     result["message"]["content"][0]["is_error"] = error
     return [_at(call, second), _at(result, second + 5)]
 
 
-def test_the_waits_are_the_answers_after_the_first_proposal_and_that_proposal_apart(tmp_path):
+@pytest.mark.parametrize("command", ["propose-stages", "apply-change"])
+def test_the_waits_are_the_answers_after_the_first_proposal_and_that_proposal_apart(
+    tmp_path, command
+):
     stats = _timeline(
         tmp_path,
         [
@@ -492,7 +497,7 @@ def test_the_waits_are_the_answers_after_the_first_proposal_and_that_proposal_ap
             _at(_rider("the first"), 50),
             # A second message with no turn between them: the pause is counted once.
             _at(_rider("of May"), 55),
-            *_proposal("p1", 60),
+            *_proposal("p1", 60, command=command),
             *_ended("t2", "Here are the stages.", 100),
             _at(_rider("shorter days"), 200),
             *_proposal("p2", 210),

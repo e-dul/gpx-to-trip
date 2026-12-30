@@ -172,7 +172,82 @@ def _proposal(data: dict[str, Any], omitted: list[str]) -> None:
     _variants(data, omitted)
 
 
+# Each step's part of ``apply-change``'s data, and the command whose view it takes.
+_CHANGE_PARTS = {
+    "request": "save-request",
+    "stops": "resolve-stops",
+    "proposal": "propose-stages",
+    "selection": "select-variant",
+    "ranking": "rank-candidates",
+}
+# What a reply to the rider's answer reads of each part beside its command's own view (D-122).
+_CHANGE_KEPT = {
+    "request": ("path", "version", "open_questions"),
+    "stops": ("path", "version", "candidates", "changed", "carried"),
+    "proposal": ("path", "version", "reach", "variants", "outline", "outline_areas"),
+    "selection": ("path", "version", "variant_id", "repeated", "day_view"),
+    "ranking": ("days",),
+}
+
+# Each ranked day's candidates by name; the rest of a ranking is query-ranking's.
+_CHANGE_RANKED = {
+    "days.*": ("day", "path", "version", "topics"),
+    "days.*.topics.*": ("worker", "quota", "thin_stretches", "places"),
+    "days.*.topics.*.places.*": ("rank", "ref", "name", "at_km", "trigger", "alternative"),
+}
+
+
+def _change(data: dict[str, Any], omitted: list[str]) -> None:
+    """Each step's answer cut to what the reply needs, by its own command's view first.
+
+    The lines that changed or are unresolved; the variant chosen, or every one
+    where the choice is still to make, each day with its issues, which the
+    rider is told or asked and no ``day_view`` holds (D-89).
+    """
+    chosen = (data.get("selection") or {}).get("variant_id")
+    for part, command in _CHANGE_PARTS.items():
+        whole = data.get(part)
+        if not isinstance(whole, dict):
+            continue
+        view = short(command, whole, None)
+        names = view.pop("omitted", [])
+        if part == "stops":
+            told = set(whole.get("changed") or [])
+            lines = view.get("candidates") or []
+            view["candidates"] = [
+                line
+                for line in lines
+                if line["candidate_id"] in told or line["outcome"]["resolution"] == "unresolved"
+            ]
+            if len(view["candidates"]) < len(lines):
+                names.append("candidates")
+        if part == "proposal":
+            for variant, full in zip(view["variants"], whole["variants"], strict=True):
+                for day, full_day in zip(variant["days"], full["days"], strict=True):
+                    del day["issue_codes"]
+                    day["issues"] = full_day["issues"]
+            names = [name for name in names if name != "variants.*.days.*.issues"]
+            if chosen is not None:
+                view["variants"] = [v for v in view["variants"] if v["variant_id"] == chosen]
+                names.append("variants")
+            if whole["variants"]:
+                # The nights are pinned: the outline they were pinned from is past.
+                view.pop("outline", None)
+                view.pop("outline_areas", None)
+                names += ["outline", "outline_areas"]
+        if part == "ranking":
+            for path, keys in _CHANGE_RANKED.items():
+                cut: list[str] = []
+                _retain(view, path.split("."), keys, cut)
+                names += [f"{path}.{name}" for name in dict.fromkeys(cut)]
+        kept = _CHANGE_KEPT[part]
+        names += [key for key in view if key not in kept]
+        data[part] = {key: value for key, value in view.items() if key in kept}
+        omitted += [f"{part}.{name}" for name in dict.fromkeys(names)]
+
+
 SHAPES: dict[str, Shape] = {
+    "apply-change": Shape(after=_change),
     "propose-stages": Shape(drop=("route_bins",), after=_proposal),
     "resolve-stops": _RESOLUTION,
     "save-stop-candidates": _RESOLUTION,

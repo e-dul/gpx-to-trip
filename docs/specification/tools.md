@@ -47,7 +47,8 @@ constant (a figure leaves the only code that reads it).
 **Detail.** A step does a planning command's work without the command line: it
 takes the run and typed values, reads the documents, calls the core, writes
 its document and returns the `Result`. It imports no `argparse` and prints
-nothing, and its command is a thin caller.
+nothing, and its command is a thin caller. No step calls another, save the one
+that takes a rider's answer through them (D-122).
 
 Imports in the package are absolute. No name is imported through a
 package `__init__`, in tests and scripts too, save the version, `cli.main` and
@@ -56,6 +57,57 @@ replay harness's `ENVIRONMENT`, which it also reads from an earlier commit's
 package; no package name is imported under another, save a command group in
 `cli.app` as `cli_<group>`. The `__init__` of `constants`, `utils` and `types`
 holds a docstring only.
+
+### D-122 — A rider's answer goes to a new proposal in one call
+
+**Rule.** `apply-change` takes one draft (`RequestChange`) holding any of: a
+request amendment, stop readings, settled lines, a choice of variant, the days
+to rank. It runs the planning steps in their order: save the request, resolve
+the stops, settle, propose, select, rank. **A step runs where the draft holds
+its part, or where what it reads is newer than what it wrote**, so an empty
+draft goes on from where a call stopped. The draft is checked whole before
+anything is written, and a refused one leaves the run as it was. After that the
+call stops at the first step that cannot go on: what was written stays, and the
+response names the steps run, the one that stopped, why, and the parts still to
+send. Whether the choice of variant is the agent's again is D-59's rule. The
+call is one event, listing its steps.
+
+**Why.** After most answers the planner ran the same four to six commands, one
+a turn, each waiting only for the one before: in six recorded runs 32 rounds
+took 160 of 922 turns, while the commands themselves take 4 to 232 ms. Nothing
+between them needed a judgement: 47 of 47 later selections kept the variant
+and its day ends. A step is due by what it reads, not by what ran before it in
+the call, because over every draft on every state a run can be in the second
+rule left 22 of 192 cases on a document older than its inputs, and this one
+none. The whole draft is checked because a check of the readings alone passed
+four refusals that come later, each after the request was saved.
+
+**Rejected.** Undoing what was written where a later step stops: the rider did
+say it, and a run's documents are never taken back. Ranking every day: it would
+write a newer ranking under research already done. A new discovery pass inside
+the call: it goes online and takes minutes, so an amendment that changes the
+track is refused and saved by its own command.
+
+**Rests on.** D-02a, D-06b, D-44, D-55, D-59, D-89, D-96, D-102.
+
+**Detail.**
+
+- **Each step writes the document its own command writes**, and counts as that
+  command wherever a reader asks what a run did, its close included (D-06b).
+- **Ranking** runs only for the days the draft names.
+- **A line is named by its field and its words**, exactly as the amended
+  request holds them: a line the draft adds has no id before the call. Words
+  no version of the request held are refused.
+- **A line left unresolved stops nothing.** It is reported, and the days are
+  proposed without its place.
+- **The exit code** is the issues' (D-02a): 0 where the call stopped for the
+  agent's choice, 3 where a step failed after a write, 1 with no data where
+  nothing was written.
+- **A choice taken again** names, as its row's draft, the selection it repeats.
+- **The short view** holds what the reply to the rider needs: the lines that
+  changed and any unresolved, the reach of the change, the chosen variant's
+  days with their issues and readings, its day view, and the ranked places by
+  name; every variant where the call stopped for the choice.
 
 ### D-02 — One response envelope for every tool
 

@@ -21,6 +21,7 @@ from gpx_to_trip.constants.stops import MANDATORY_STOPS
 from gpx_to_trip.models.country_facts import CountryFacts
 from gpx_to_trip.models.plan import DayJudgement, OvernightArea
 from gpx_to_trip.models.report import ReportProse
+from gpx_to_trip.models.request_change import RequestChange, SettledLine
 from gpx_to_trip.models.request_record import RequestAmendment
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.stages import (
@@ -32,7 +33,7 @@ from gpx_to_trip.models.stages import (
     StageSelection,
     StopFit,
 )
-from gpx_to_trip.models.stop_candidates import LineReading, StopReadings
+from gpx_to_trip.models.stop_candidates import LineReading, StopReading, StopReadings
 from gpx_to_trip.models.stops import candidate_id
 
 __all__ = [
@@ -41,6 +42,7 @@ __all__ = [
     "example_day_judgement",
     "example_plan",
     "example_request_amendment",
+    "example_request_change",
     "example_research_plan",
     "example_stage_adjustment",
     "example_stage_selection",
@@ -288,6 +290,36 @@ def example_request_amendment() -> dict[str, Any]:
         stated={"rider.avg_speed_kmh": "I'm slower on hills, say 16 km/h"},
     )
     return amendment.model_dump(mode="json", exclude_defaults=True)
+
+
+def example_request_change() -> dict[str, Any]:
+    """The same correction taken to a new proposal: the new line read, a shop settled, day 1 ranked.
+
+    Each line is named by its field and its words, as the amended request
+    holds it. No selection: the choice made is repeated where it is the same.
+    """
+    change = RequestChange(
+        amendment=RequestAmendment.model_validate(example_request_amendment()),
+        readings=[
+            StopReading(
+                field=MANDATORY_STOPS,
+                line="10 min at Example Castle, outside only",
+                name="Example Castle",
+                category="attraction",
+                kind="attraction",
+                minutes=10,
+            )
+        ],
+        settled=[
+            SettledLine(
+                field=MANDATORY_STOPS,
+                line="lunch in Example Village, about 40 min",
+                place="node/33",
+            )
+        ],
+        rank_days=[1],
+    )
+    return change.model_dump(mode="json", exclude_defaults=True)
 
 
 def example_country_facts() -> dict[str, Any]:

@@ -29,6 +29,7 @@ from gpx_to_trip.examples import (
     example_plan,
     example_report_prose,
     example_request_amendment,
+    example_request_change,
     example_research_plan,
     example_stage_adjustment,
     example_stage_selection,
@@ -59,6 +60,7 @@ EXAMPLES: dict[str, Callable[[], dict[str, Any]]] = {
     "day-judgement": example_day_judgement,
     "plan": example_plan,
     "request-amendment": example_request_amendment,
+    "request-change": example_request_change,
     "report-prose": example_report_prose,
     "request-record": example_record,
     "research-plan": example_research_plan,
@@ -74,6 +76,10 @@ EXAMPLE_VALIDITY = {
     "plan": (
         "the draft save-plan takes: it fills the days, the request and the run's sources, "
         "so the draft carries none of them"
+    ),
+    "request-change": (
+        "valid against a request holding its lines, the amendment's among them: each reading and "
+        "settled line names its line by its field and its words"
     ),
     "stop-readings": (
         "valid against a request holding its lines: each reading names its line by the "

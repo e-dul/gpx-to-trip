@@ -36,6 +36,18 @@ def test_an_amendment_holds_only_what_changed_between_two_versions():
     }
 
 
+def test_an_amendment_keeps_an_account_in_the_same_words_where_its_value_changed():
+    def version(minutes):
+        return {
+            "request": {"limits": {"buffer_minutes": minutes}, "days": 1},
+            "assumed": {"limits.buffer_minutes": "My own figure.", "days": "One."},
+        }
+
+    assert extract.amendment(version(15), version(10))["assumed"] == {
+        "limits.buffer_minutes": "My own figure."
+    }
+
+
 def test_a_wikidata_fetch_stands_in_as_its_entity_then_the_summary_and_keeps_no_text():
     summary = "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek_Grodno"
     fetch = {"ok": True, "url": summary, "title": "Zamek Grodno", "error": None}

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
-from dataclasses import replace
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.request_change import SettledLine
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.stop_candidates import (
@@ -18,6 +19,7 @@ from gpx_to_trip.models.stop_candidates import (
     StopReading,
     StopReadings,
 )
+from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.request.versions import line_successors
 from gpx_to_trip.research.merge import prefetch_names
 from gpx_to_trip.resolve import (
@@ -45,7 +47,7 @@ from gpx_to_trip.steps.reading import (
     revision_unchanged,
     run_sources,
 )
-from gpx_to_trip.types.places import Discovered
+from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import DocumentRead
 from gpx_to_trip.types.stops import Resolution
@@ -93,20 +95,68 @@ def resolve_readings(
 
     request_read, trip = _read_request(run, request)
     previous_read, previous = _previous_candidates(run)
+    resolved = _resolved(
+        run,
+        drafts,
+        trip,
+        previous,
+        _line_successors(run, previous, request_read),
+        newer_request=_newer_request(run, request_read),
+        places=places,
+    )
+    if isinstance(resolved, Result):
+        return resolved
+    return _write_candidates(
+        command,
+        run,
+        resolved.resolution,
+        request_read=request_read,
+        places_read=resolved.places_read,
+        window_km=stop_window_km(trip),
+        # The readings live outside the run by design, as save-request's draft
+        # does, so they are a parameter of the call and not a `derived_from`.
+        parameters={"readings": draft, "request": request, "places": places},
+        derived_from=[
+            str(read.row["path"])
+            for read in (request_read, resolved.places_read, previous_read)
+            if read is not None and read.row is not None
+        ],
+        lead="Resolved",
+        extra={},
+    )
+
+
+@dataclass(frozen=True)
+class _Resolved:
+    """The rider's lines resolved against a pass, not written."""
+
+    resolution: Resolution
+    places_read: DocumentRead
+    discovered: Discovered
+
+
+def _resolved(
+    run: Run,
+    drafts: StopReadings,
+    trip: TripRequest,
+    previous: StopCandidates | None,
+    successors: Mapping[tuple[str, str], str],
+    *,
+    newer_request: str | None = None,
+    places: str | None = None,
+) -> _Resolved | Result:
+    """``drafts`` resolved for ``trip``, or their refusal; ``trip`` may be a request not saved yet."""
     checked = checked_readings(run, drafts, trip, previous)
     if isinstance(checked, Result):
         return checked
     readings, repairs = checked
     places_read, discovered = _read_pass(run, places)
     rows = _pass_rows(run, places_read)
-
-    successors = _line_successors(run, previous, request_read)
-
     resolution = resolve_stops(
         readings,
         trip,
         discovered.places,
-        newer_request=_newer_request(run, request_read),
+        newer_request=newer_request,
         previous=previous,
         successors=successors,
         windows=_pass_windows(run, places_read, rows),
@@ -114,24 +164,73 @@ def resolve_readings(
         areas=pass_areas(rows, discovered, trip),
     )
     resolution = replace(resolution, issues=[*resolution.issues, *repairs])
-    return _write_candidates(
-        command,
-        run,
-        resolution,
-        request_read=request_read,
-        places_read=places_read,
-        window_km=stop_window_km(trip),
-        # The readings live outside the run by design, as save-request's draft
-        # does, so they are a parameter of the call and not a `derived_from`.
-        parameters={"readings": draft, "request": request, "places": places},
-        derived_from=[
-            str(read.row["path"])
-            for read in (request_read, places_read, previous_read)
-            if read is not None and read.row is not None
-        ],
-        lead="Resolved",
-        extra={},
-    )
+    return _Resolved(resolution, places_read, discovered)
+
+
+def check_stops(
+    run: Run,
+    drafts: StopReadings,
+    settled_lines: Sequence[SettledLine],
+    *,
+    request: RequestRecord | None = None,
+    resolve: bool = True,
+) -> Result | None:
+    """Why these readings, then these settled lines, would be refused; None where they are not.
+
+    Resolves and settles as ``resolve_readings`` and ``settle_line`` do, and
+    writes nothing. ``request`` is a version not saved yet, the run's newest
+    where None. Without ``resolve`` the lines are settled in the run's newest
+    candidates. What it cannot read it raises, as those steps do.
+    """
+    command = "resolve-stops"
+    if resolve:
+        _, previous = _previous_candidates(run)
+        if request is None:
+            read, trip = _read_request(run, None)
+            successors = _line_successors(run, previous, read)
+        else:
+            trip = request.request
+            successors = _line_successors(run, previous, None, pending=request)
+        resolved = _resolved(run, drafts, trip, previous, successors)
+        if isinstance(resolved, Result):
+            return resolved
+        if resolved.resolution.refused:
+            return Result.from_issues(
+                command, "Nothing was resolved.", None, resolved.resolution.issues
+            )
+        discovered = resolved.discovered
+        version = "the request as it would be"
+        current = StopCandidates(
+            request_record=version,
+            places=str((resolved.places_read.row or {}).get("path")),
+            window_km=stop_window_km(trip),
+            candidates=resolved.resolution.candidates,
+        )
+    elif settled_lines:
+        revised = _revised_version("settle-stop", run, None)
+        if isinstance(revised, Result):
+            return revised
+        read, current = revised
+        version = str(read.row["path"])  # type: ignore[index]
+        _, trip = _read_request(run, str(run.path / current.request_record))
+        _, discovered = _read_pass(run, run.path / current.places)
+    for line in settled_lines:
+        draft = _settled_version(
+            current,
+            candidate_id(line.field, line.line),
+            line.place,
+            line.position,
+            line.category,
+            discovered.named,
+            version,
+        )
+        resolution = revise_candidates(current, draft, trip, discovered.named)
+        if resolution.refused:
+            return Result.from_issues(
+                "settle-stop", "Nothing was settled.", None, resolution.issues
+            )
+        current = current.model_copy(update={"candidates": resolution.candidates})
+    return None
 
 
 def save_candidates(
@@ -158,7 +257,7 @@ def save_candidates(
 
 def settle_line(
     run: Run,
-    candidate_id: str,
+    line_id: str,
     *,
     place: str | None = None,
     position: float | None = None,
@@ -178,19 +277,12 @@ def settle_line(
         return revised
     previous_read, previous = revised
     version = str(previous_read.row["path"])
-    check_candidate(previous, candidate_id, version)
-    ref = parse_place_ref(place) if place is not None else None
-    places: list = []
-    if ref is not None and position is None:
+    check_candidate(previous, line_id, version)
+    places: Sequence[Place] = ()
+    if place is not None and position is None:
+        parse_place_ref(place)
         places = _read_pass(run, run.path / previous.places)[1].named
-    outcome = settled_outcome(
-        place=ref,
-        position=position,
-        category=category,
-        places=places,
-        pass_name=previous.places,
-    )
-    draft = settled(previous, candidate_id, outcome, version)
+    draft = _settled_version(previous, line_id, place, position, category, places, version)
     return _save_revision(
         command,
         run,
@@ -198,13 +290,34 @@ def settle_line(
         previous,
         draft,
         {
-            "candidate_id": candidate_id,
+            "candidate_id": line_id,
             "place": place,
             "position": position,
             "category": category,
             "candidates": candidates,
         },
     )
+
+
+def _settled_version(
+    previous: StopCandidates,
+    line_id: str,
+    place: str | None,
+    position: float | None,
+    category: str | None,
+    places: Sequence[Place],
+    version: str,
+) -> StopCandidates:
+    """``previous`` with one line's outcome as chosen, or the refusal of the choice."""
+    check_candidate(previous, line_id, version)
+    outcome = settled_outcome(
+        place=parse_place_ref(place) if place is not None else None,
+        position=position,
+        category=category,
+        places=places,
+        pass_name=previous.places,
+    )
+    return settled(previous, line_id, outcome, version)
 
 
 def _read_request(run: Run, given: str | None) -> tuple[DocumentRead, TripRequest]:
@@ -390,22 +503,28 @@ def _previous_candidates(run: Run) -> tuple[DocumentRead | None, StopCandidates 
 
 
 def _line_successors(
-    run: Run, previous: StopCandidates | None, request_read: DocumentRead
+    run: Run,
+    previous: StopCandidates | None,
+    request_read: DocumentRead | None,
+    *,
+    pending: RequestRecord | None = None,
 ) -> dict[tuple[str, str], str]:
     """Where each line the previous stop candidates read went, by the request versions' edits.
 
     The versions after the one ``previous`` read, up to the one this call
     reads, each name the lines they edit (``replaces``, D-55). None between
-    them, or a version read that is not newer, follows nothing.
+    them, or a version read that is not newer, follows nothing. ``pending`` is
+    the version this call reads where it is not saved yet, after every stored one.
     """
-    if previous is None or request_read.row is None:
+    if previous is None or (pending is None and (request_read is None or request_read.row is None)):
         return {}
     rows = sorted(run.documents("request-record"), key=lambda row: row.get("number") or 0)
     paths = [str(row.get("path")) for row in rows]
-    if previous.request_record not in paths or str(request_read.row.get("path")) not in paths:
+    last = paths[-1] if pending is not None else str(request_read.row.get("path"))  # type: ignore[union-attr]
+    if previous.request_record not in paths or last not in paths:
         return {}
     start = paths.index(previous.request_record)
-    end = paths.index(str(request_read.row.get("path")))
+    end = paths.index(last)
     records = [
         read_model(
             run.path / path,
@@ -415,7 +534,7 @@ def _line_successors(
         )
         for path in paths[start + 1 : end + 1]
     ]
-    return line_successors(records)
+    return line_successors([*records, *([pending] if pending is not None else [])])
 
 
 def _revised_version(

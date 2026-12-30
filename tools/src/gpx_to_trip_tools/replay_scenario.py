@@ -35,6 +35,7 @@ import re
 import shutil
 import sys
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -216,13 +217,16 @@ def replay(
     until: int | None = None,
     skip: tuple[int, ...] = (),
     pages: dict[str, str] | None = None,
+    before: Callable[[int, Path], None] | None = None,
 ) -> Replayed:
     """The scenario's script run in ``work``, step by step; with ``until``, its steps to that seq.
 
     A model trial's state is built so: the run as the script leaves it at one
     step (testing § 5), written by the code under test; ``skip`` leaves steps
     out, a worker result never returned; ``pages`` (``recorded_pages``) puts
-    the recorded run's own prefetched pages in place of the stand-ins. The
+    the recorded run's own prefetched pages in place of the stand-ins;
+    ``before`` is called with each step's seq and the run as it stands before
+    the step, so a test copies several states from one replay. The
     steps run on the recording's clock (``recorded_start``).
     """
     scenario = grade_run.load_scenario(scenario_dir / "scenario.json")
@@ -239,7 +243,7 @@ def replay(
         "runs": str(runs.resolve()),
         "recordings": str(recordings.resolve()),
     }
-    before = os.environ.get(ENVIRONMENT)
+    held = os.environ.get(ENVIRONMENT)
     os.environ[ENVIRONMENT] = str(recordings.resolve())
     started = recorded_start(scenario)
     import time_machine  # the dev group's; a reader of this module does not need it
@@ -248,14 +252,14 @@ def replay(
     # From the repository, as a planner calls it: the track's path is the run's own.
     try:
         with contextlib.chdir(REPO), clock:
-            replayed = _steps(steps, places)
+            replayed = _steps(steps, places, before)
         replayed.pages = page_counts
         return replayed
     finally:
-        if before is None:
+        if held is None:
             os.environ.pop(ENVIRONMENT, None)
         else:
-            os.environ[ENVIRONMENT] = before
+            os.environ[ENVIRONMENT] = held
 
 
 # What a fault replaces an attempt with (task 3a's rows): the recording's own
@@ -313,9 +317,15 @@ def _layered(step: dict, recordings: Path) -> str:
     return str(layered)
 
 
-def _steps(steps: list[tuple[Path, dict]], places: dict[str, str]) -> Replayed:
+def _steps(
+    steps: list[tuple[Path, dict]],
+    places: dict[str, str],
+    before: Callable[[int, Path], None] | None = None,
+) -> Replayed:
     replayed: Replayed | None = None
     for folder, step in steps:
+        if before is not None and replayed is not None:
+            before(step["seq"], replayed.run)
         here = {**places, "scenario": str(folder)}
         for relative, source in (step.get("place") or {}).items():
             target = Path(here["run"]) / relative

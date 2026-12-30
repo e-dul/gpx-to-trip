@@ -1,6 +1,6 @@
 [project]
 name = "gpx-to-trip"
-version = "1.2.0"
+version = "1.3.0"
 description = "Turn a GPX track into a researched cycling trip plan."
 readme = "README.md"
 requires-python = ">=3.12"

@@ -1,10 +1,10 @@
 # Slice 16 — a cheaper planner, same control
 
 **Status: designed 2026-12-30, its decisions settled by the owner**
-(§ *Settled by the owner*). Tasks 1 to 3b are done, core 1.2.0.
+(§ *Settled by the owner*). Tasks 1 to 4 are done, core 1.3.0.
 
-**To pick up:** task 4, on the owner's go to build, with
-§ *The design*, rules 1 to 9, and § *Where the code is*; then tasks 5 to 8, all offline.
+**To pick up:** task 5, with § *The design*, rules 10 and 11, and what task 4's
+record leaves it; then tasks 6 to 8, all offline.
 Task 9 is the next paid step: § *Repeating the smoke set*. Until then
 `~/gpx-trial-16-before` is kept as it is: it holds the recordings both sets need.
 
@@ -129,26 +129,35 @@ splits a turn: `20261215T133834Z-multi-day`, `20261221T143734Z-multi-day-alt`,
 **1. One call carries a rider's answer to a new proposal.** `apply-change` takes one
 draft, a `RequestChange`, with any of these parts: `amendment`, `readings`, `settled`
 (a line and its place or position), `selection`, `rank_days`. It runs, in this order,
-save the request, resolve the stops, settle, propose, select, rank. A step with nothing
-to do is skipped. The separate commands stay: the first request uses them, since
-discovery runs between its save and its readings.
+save the request, resolve the stops, settle, propose, select, rank. **A step runs where the
+draft holds its part, or where what it reads is newer than what it wrote.** An empty draft
+so finishes a chain that stopped, and a new discovery pass is read. The separate commands
+stay: the first request uses them, since discovery runs between its save and its readings.
+A changed track is refused before anything is written: the pass is of the old one.
 
 **2. A reading in the draft names its line by its text**, as the amended request holds
-it. Code gives it the id. A line that is not in the request is refused, as today.
+it, and the field it is in, since a locked stop's text is in two. Code gives it the id. A
+line that is not in the request is refused, as today. The reading is the type the stop
+candidates already store (`StopReading`, `DayEndReading`); only `settled` needs a new one.
 
-**3. The drafts are checked before anything is written.** The amendment and every
-reading are validated against the request as it would be. If one is refused, the run is
-as it was and the whole draft is sent again.
+**3. The drafts are checked before anything is written.** The amendment is applied, the
+stops are resolved and each settled line is settled in memory, by the code the steps run.
+If one is refused, the run is as it was and the whole draft is sent again. A check of the
+readings alone lets four refusals through, each after the request is saved: a mandatory
+line unread, an off-ride stop with no day or past the last, a line at a declined place.
 
 **4. After that, the call stops at the first step that cannot go on.** What was written
 stays, since the rider did say it. The response names the steps done, the one that
 stopped and why, and the parts still to send. A line left unresolved does not stop it: it
-is reported and the days are proposed without the place, as now.
+is reported and the days are proposed without the place, as now. The exit code follows
+the issues: a stop for a choice is no error, a step that failed after a write is exit 3
+with the data, and a response with no data wrote nothing.
 
 **5. The choice of variant is carried only where it is the same choice.** With no
 `selection` in the draft, the newest one is written again if the new proposal holds its
-variant, with the same day ends, inside the hard limits. Otherwise the call stops after
-the proposal and the planner chooses. The first choice is always the planner's. D-59 is
+variant, with the same day ends, inside the hard limits, and no
+`planned_stop_minutes_changed`, which the rider is asked before a selection (D-89).
+Otherwise the call stops after the proposal and the planner chooses. The first choice is always the planner's. D-59 is
 amended.
 
 **6. Ranking is of the days the draft names.** The planner knows which day is being
@@ -164,11 +173,16 @@ resolving and proposing in every run read.
 
 **8. One call is one event, which lists its steps.** The `tool_call` event of
 `apply-change` gains `steps`, each with its command, status, exit code, time and issue
-codes. Readers that count or name commands read them through one helper.
+codes. A reader that asks which commands a run made reads them through one helper; one
+that measures calls reads the call. The first are `missing_required_commands`
+(`runs.py`), without which a run could not close, `restart_summary` and the page's
+`recording.py`.
 
 **9. The response is what the reply needs:** the lines that changed and any unresolved,
-the reach of the change, each chosen day's `day_view`, each ranked day's candidates by
-name, and every issue. The rest is under `omitted` (D-02e).
+the reach of the change, each chosen day's `day_view`, its row, its own issues and the
+variant's `readings` (what §4.1 tells and asks), each ranked day's candidates by name, and
+every issue. Where the call stops at the choice, every variant's rows instead of the chosen
+one's. The rest is under `omitted` (D-02e).
 
 **10. A query's short view is what callers asked it for.** `query-places` gives the
 reference, name, category, kilometre, offset, detour and hours; `query-ranking` the
@@ -209,6 +223,7 @@ options itself, under the names the command always had:
 | `resolve-stops`, `settle-stop` | `steps/stops.py`, `resolve_readings`, `settle_line`; the readings' checks alone, `checked_readings` | `resolve` |
 | `propose-stages`, `select-variant` | `steps/stages.py`, `propose_stages`, `select_variant` | `variants`, `stage.selected` |
 | `rank-candidates` | `steps/ranking.py`, `rank_days` | `ranking` |
+| `apply-change` (task 4) | `steps/change.py`, `apply_change` | `stage.selected`, `choice_to_make` |
 
 - **What the steps read a run through** is `steps/reading.py`; no other step module is
   imported by a step (`tests/repo/test_architecture.py`), so the chain's own module is that
@@ -233,6 +248,9 @@ options itself, under the names the command always had:
 | The stop pushes the day over a hard limit | request saved; stops at the selection with the violation |
 | Nights not chosen yet | stops after the proposal, as nothing is selected |
 | A misspelt line in a reading | refused, nothing written |
+| The change gives a planned stop other minutes, its line unchanged | stops after the proposal; the rider is asked, then a draft with only `selection` |
+| Discovery run again after a call stopped for it | an empty draft resolves, proposes and repeats the choice |
+| Another track | refused, nothing written |
 
 ## How the change is measured
 
@@ -472,16 +490,69 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
     runs do.
   - Tool candidates: the replays' differences grouped by path and counted over all
     scenarios. Done by hand twice in this slice, and what the *Done when* is judged on.
-- [ ] **4. `apply-change`** (rules 1 to 6, 8, 9). `RequestChange` in `models` and
-  `schema`; D-59 amended and a new entry for the call; the event's readers: `run_stats`,
-  `grade_run`, `run_benchmark`, `extract_scenario`, `restart_summary`, the two trials,
-  `smoke_run`, `replay_versions`, `command_times`, `cli/places.py` and the page's
-  `recording.py`. *Done when* L0 tests hold each row of *Cases walked through the rules*,
-  and an L1 test runs the chain rounds of `multi-day` and `route-1` both ways and finds
-  the same documents, parameters and timestamps apart.
-  Found by task 3's review: a mandatory line with no reading is refused by
-  `resolve_stops`, not by `checked_readings`, so the request would already be saved. Rule
-  3 wants it before.
+- [x] **4. `apply-change`** (rules 1 to 6, 8, 9). `RequestChange` in `models` and
+  `schema`, with `SettledLine`; D-59, D-55 and D-96 amended and D-122 for the call; the
+  event's readers: `missing_required_commands`, `restart_summary`, the page's
+  `recording.py`, `run_stats`, `extract_scenario`, `turn_labels`, `transcript_stats`. *Done
+  when*
+  - L0 tests hold each row of *Cases walked through the rules*, and a sweep over the
+    draft's parts and what the run holds never ends on a document behind what it reads;
+  - an L0 test closes a run `complete` whose steps ran only inside the call;
+  - an L1 test runs the chain rounds of `multi-day` and `route-1` both ways and finds the
+    same documents, parameters and timestamps apart;
+  - a dry-run case carries one call to the report and the graders.
+
+  *Reviewed against the code before building* (2026-12-30), rules 1 to 5, 8 and 9 changed
+  by it:
+  - Rule 1 read as "a step runs where the draft has its part or an earlier step wrote"
+    left 22 of 192 cases (32 drafts, 6 states of a run) on documents behind their inputs;
+    by what each step reads, none.
+  - Rule 5 without D-89 would have selected `stages-v12` of `20261223T082700Z-multi-day-alt`,
+    whose Kraków meal went from 31 to 34 min. Three of 198 recorded proposals hold such a
+    stop. The 47 later selections of the six runs all keep the variant and its day ends.
+  - `planned_day_changed`, told and in no `day_view`, stood in 17 of 126 later selections.
+
+  *Built 2026-12-30* (core 1.3.0, web UI 0.1.8; D-122 new; D-59, D-55, D-96, D-102 and
+  D-06a amended):
+  - Run: the 11 rounds of `multi-day` and `route-1`, each by its commands and by one call,
+    leave the same documents over the same inputs. The sweep takes 32 drafts over 5 states
+    of a run, 16 of them accepted in each, and none ends on a document behind its inputs.
+    Replays of all 16 scenarios against `de965b2`: no document or response differs.
+  - Tried on a copy of `20261223T082700Z-multi-day-alt`: a note added and day 1 ranked is
+    one call and a 20 KB response, 4.5 KB of it the ranking and 3.7 KB the list of what was
+    left out. An empty draft after it writes nothing.
+  - Cases against the design's table: each of the eleven has its L0 test. Added: the four
+    refusals rule 3 names, a settled place not in the pass, a settled line not in the
+    request, and a change with no words for it. None removed. The dry-run case is
+    `answer-in-one-call` of `multi-day`.
+  - Decided while building:
+    - The exceptions a command turns into results moved to `refusals.py`, so each step
+      inside the call is refused as its command is.
+    - A choice taken again names, as its row's draft, the selection it repeats, and drops
+      the rider's words for a split over a limit, since the new one is inside it.
+    - A line that was ambiguous and is settled by the same draft is not reported as open.
+    - The ranking in the short view keeps each place's rank, reference, name, kilometre,
+      trigger and alternative. It was 19 KB of a 27 KB response before the cut.
+  - Readers' grep: `"tool_call"|issue_codes|["command"]|get("command")` over `src`,
+    `scripts`, `tools`, `web/server`. Changed: `missing_required_commands`,
+    `restart_summary`, `recording.py`, `run_stats`, `extract_scenario`, `turn_labels`,
+    `transcript_stats`. Left, since they count calls or look for `save-plan`,
+    `save-worker-result` or a missing recording: `grade_run`, `run_benchmark`,
+    `replay_versions`, `planner_trial`, `worker_trial`, `smoke_run`, `record_responses`.
+    `dry_run` and `replay_scenario` read their own steps.
+  - Mended with it, in `extract_scenario`: an account in the same words as before was left
+    out of a rebuilt amendment though its value had changed (`route-1`, the buffer from 15
+    to 10 min), and the rider's words for a split over a limit were left out of a rebuilt
+    selection. Either would have had the replay refused.
+  - `restart_summary` changed, so a trial's next set starts a new baseline.
+  - Seen and not built: a choice taken again leaves an earlier `adjust-variant` behind, as
+    a new selection by its own command does (22 of 126 later selections in the six runs).
+    For task 5: whether `omitted` needs every path.
+  - Only a driven run shows whether the planner uses the call; task 8 tells it to and
+    task 9's runs show it.
+  - Tool candidates: the replay comparison run per scenario in parallel, done by hand once
+    here (77 s for 16 scenarios, six at a time); `--jobs N` on `replay_versions.py` would
+    replace it.
 - [ ] **5. Responses, queries and schemas** (rules 10, 11). `--day` repeats on
   `query-stages`, `--break` on `query-break`. *Done when* L0 tests show one call over
   two days equal to two calls, each new short view holding its listed fields, and a
@@ -512,7 +583,7 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
 
 Core 1.1.0 at task 3a, which adds a refusal; 1.2.0 at 3b, which removes an option; 1.3.0
 at task 4, which adds a command and a draft; tasks 5, 6 and 7 are patches. Web UI: a patch
-at task 10. Task 3 moved none, its replays showing no difference, and neither do 2, 8, 9
+at task 4, whose steps the page reads as commands (0.1.8), and at task 10. Task 3 moved none, its replays showing no difference, and neither do 2, 8, 9
 and 11.
 
 ## Order

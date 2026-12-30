@@ -129,6 +129,8 @@ class Command:
     largest_response: int = 0
     duration_ms: float = 0.0
     longest_ms: float = 0.0
+    # The commands its calls ran inside them (`apply-change`, D-122), how often each.
+    steps: Counter = field(default_factory=Counter)
 
 
 @dataclass
@@ -389,6 +391,7 @@ def run_stats(run_dir: Path) -> RunStats:
         duration = float(event.get("duration_ms") or 0.0)
         command.duration_ms += duration
         command.longest_ms = max(command.longest_ms, duration)
+        command.steps.update(step["command"] for step in event.get("steps") or [])
         issues.update(event.get("issue_codes") or [])
     bursts, asked_again = _repeated(calls)
 
@@ -512,6 +515,10 @@ def render_markdown(all_stats: list[RunStats], show_files: bool = False) -> str:
                 f"| {command.name} | {command.calls} | {statuses} | {_kb(command.response_bytes)} "
                 f"| {_kb(command.largest_response)} | {command.duration_ms / 1000:.1f} |"
             )
+        for command in stats.commands.values():
+            if command.steps:
+                inside = ", ".join(f"`{name}` {n}" for name, n in command.steps.items())
+                out += ["", f"Run inside `{command.name}`: {inside}."]
         recurring = [(code, n) for code, n in stats.issue_codes.most_common() if n > 1]
         out += [
             "",
@@ -588,7 +595,11 @@ def to_json(all_stats: list[RunStats]) -> str:
                 for name, layer in stats.layers.items()
             },
             "commands": {
-                name: {**asdict(command), "statuses": dict(command.statuses)}
+                name: {
+                    **asdict(command),
+                    "statuses": dict(command.statuses),
+                    "steps": dict(command.steps),
+                }
                 for name, command in stats.commands.items()
             },
             "issue_codes": dict(stats.issue_codes),

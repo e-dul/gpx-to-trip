@@ -18,7 +18,8 @@ Testing § 6 made a script. Reads a run's event log up to its first
   request versions, readings from the stop candidates, the asked splits from
   the stage proposal (a night named by a place given by its area), a selection, an
   adjustment, a plan draft and its judgements from the plan version, a
-  report's prose from the version `save-report` stored. A worker's
+  report's prose from the version `save-report` stored, a rider's answer
+  (`apply-change`) from all the documents its steps wrote. A worker's
   result is its inbox file, never edited (D-96). A call whose input was neither
   kept nor rebuildable -- a refused attempt -- is left out.
 - `recordings/`: the prefetch's answers as authored stand-ins (D-100): a page's
@@ -53,7 +54,7 @@ from gpx_to_trip.recorded import recording, recording_name
 from gpx_to_trip.runs import open_run
 
 LEFT_OUT = {"append-note", "close-run", "schema"}
-SELECTION_KEYS = ("variant_id", "reason", "alternatives")
+SELECTION_KEYS = ("variant_id", "reason", "alternatives", "over_limit_accepted")
 ADJUSTMENT_KEYS = ("adjustments",)
 # A research plan as the caller drafts it: the caps, quotas, ranks and
 # positions are filled by save-research-plan.
@@ -163,14 +164,25 @@ def _keep(document: dict, keys: tuple[str, ...]) -> dict:
     return {key: document[key] for key in keys if key in document and document[key] is not None}
 
 
+def _at(request: dict, path: str) -> Any:
+    """The value at an account's dotted path, None where the request has none."""
+    value: Any = request
+    for key in path.split("."):
+        value = value.get(key) if isinstance(value, dict) else None
+    return value
+
+
 def amendment(old: dict, new: dict) -> dict:
     """What ``save-request --amend`` takes to turn ``old`` into ``new``: the fields that changed."""
     out: dict[str, Any] = {
         "request": {k: v for k, v in new["request"].items() if old["request"].get(k) != v}
     }
     for name in RECORD_MAPS:
+        # The same words can account for a new value: a second figure of the planner's own.
         changed = {
-            k: v for k, v in (new.get(name) or {}).items() if (old.get(name) or {}).get(k) != v
+            k: v
+            for k, v in (new.get(name) or {}).items()
+            if (old.get(name) or {}).get(k) != v or _at(old["request"], k) != _at(new["request"], k)
         }
         if changed:
             out[name] = changed
@@ -195,6 +207,8 @@ def amendment(old: dict, new: dict) -> dict:
 def _rebuilt(run: Recorded, call: dict, dest: str, index: int) -> dict | None:
     """A call's file input rebuilt from what the call wrote, or None where it cannot be."""
     command = call["command"]
+    if command == "apply-change":
+        return _rebuilt_change(run, call)
     if command == "save-request":
         row = run.wrote(call, "request-record")
         if row is None:
@@ -281,10 +295,57 @@ def _rebuilt(run: Recorded, call: dict, dest: str, index: int) -> dict | None:
     return None
 
 
+def _rebuilt_change(run: Recorded, call: dict) -> dict | None:
+    """An ``apply-change`` draft rebuilt from the documents its steps wrote (D-122).
+
+    A step that found its document current wrote none, and its part is left
+    out: replayed, it changes nothing either. None for a refused call.
+    """
+    if call.get("status") == "error" and not call.get("steps"):
+        return None
+    wrote: dict[str, list[dict]] = {}
+    for row in run.written(call):
+        wrote.setdefault(row["kind"], []).append(row)
+    draft: dict[str, Any] = {}
+    for row in wrote.get("request-record", []):
+        older = run.previous(row)
+        if older is None:
+            return None
+        draft["amendment"] = amendment(run.json(older["path"]), run.json(row["path"]))
+    for row in wrote.get("stop-candidates", []):
+        lines = {c["candidate_id"]: c["reading"] for c in run.json(row["path"])["candidates"]}
+        parameters = row.get("parameters") or {}
+        if "readings" in parameters:
+            draft["readings"] = [
+                {k: v for k, v in reading.items() if v not in (None, [])}
+                for reading in lines.values()
+            ]
+            continue
+        line = lines[parameters["candidate_id"]]
+        chosen = {k: parameters.get(k) for k in ("place", "position", "category")}
+        draft.setdefault("settled", []).append(
+            {
+                "field": line["field"],
+                "line": line["line"],
+                **{k: v for k, v in chosen.items() if v is not None},
+            }
+        )
+    for row in wrote.get("selection", []):
+        source = str((row.get("parameters") or {}).get("selection"))
+        # A choice the call repeated names the selection it repeats, no draft of the agent's.
+        if source not in {r["path"] for r in run.rows}:
+            draft["selection"] = _keep(run.json(row["path"]), SELECTION_KEYS)
+    days = [run.json(row["path"])["day"] for row in wrote.get("ranking", [])]
+    if days:
+        draft["rank_days"] = days
+    return draft
+
+
 def _file_arguments(parser: argparse.ArgumentParser, command: str) -> set[str]:
     """The arguments of a command that name a file it reads."""
     return {
         "save-request": {"record"},
+        "apply-change": {"change"},
         "resolve-stops": {"readings"},
         "save-stop-candidates": {"candidates"},
         "select-variant": {"selection"},

@@ -159,13 +159,24 @@ def test_the_summary_lists_the_stops_of_the_selected_variant_or_of_each():
 
 def test_the_step_is_the_last_call_that_moved_the_run():
     calls = [
-        {"command": "propose-stages", "exit_code": 0},
-        {"command": "save-plan", "exit_code": 1},
-        {"command": "append-note", "exit_code": 0},
-        {"command": "query-research", "exit_code": 0},
+        {"kind": "tool_call", "command": "propose-stages", "exit_code": 0},
+        {"kind": "tool_call", "command": "save-plan", "exit_code": 1},
+        {"kind": "tool_call", "command": "append-note", "exit_code": 0},
+        {"kind": "tool_call", "command": "query-research", "exit_code": 0},
     ]
     assert restart_summary.step(calls) == "§4 Propose stages"
     assert restart_summary.step([]) is None
+    # A call that ran several steps is at the last that succeeded.
+    steps = [
+        {"command": "select-variant", "exit_code": 0},
+        {"command": "rank-candidates", "exit_code": 3},
+    ]
+    inside = {"kind": "tool_call", "command": "apply-change", "exit_code": 3, "steps": steps}
+    assert restart_summary.step([*calls, inside]) == "§4 Propose stages"
+    steps.pop()
+    calls.append({"kind": "tool_call", "command": "rank-candidates", "exit_code": 0})
+    assert restart_summary.step(calls) == "§4.1 Ask the rider before research"
+    assert restart_summary.step([*calls, inside]) == "§4 Propose stages"
 
 
 def test_the_summarys_revision_is_its_files_digest():

@@ -529,7 +529,8 @@ that states others (12-21: «15 min» onto «Zamek w Smoleniu, 20 min»).
     inbox, `<worker>-plan-<v>-repair-<k>.json`, saved through
     `save-worker-result`. That is a procedure obligation, since no check can
     tell an edited raw file from an untouched one.
-- **The stop readings** (`resolve-stops`), a line named by its id (D-55):
+- **The stop readings** (`resolve-stops`, `apply-change`), a line named as
+  D-55 says:
   - *Repaired*: a reading of a line an earlier request version held and this
     one does not is dropped (`stop_reading_line_gone`); a reading of a lock
     identical to a stop line is dropped, the stop read once from its stop line
@@ -539,7 +540,7 @@ that states others (12-21: «15 min» onto «Zamek w Smoleniu, 20 min»).
     correction changed.
   - *Refused*: an id no request version of the run held, and a new or edited
     `mandatory_stops` line with no reading: the reading is the agent's.
-- **A request amendment** (`save-request --amend`): a field of the amendment
+- **A request amendment** (`save-request --amend`, `apply-change`): a field of the amendment
   written inside `request` is moved to its place (`amend_field_moved`); one
   given in both places with different values is refused as an unknown request
   field.

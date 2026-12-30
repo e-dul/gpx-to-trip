@@ -117,6 +117,44 @@ def check_selection(
     return chosen, issues
 
 
+def choice_to_make(
+    selection: StageSelection, before: StageProposal, now: StageProposal
+) -> tuple[str, str] | None:
+    """Why ``selection``, made from ``before``, is not repeated for ``now``: a code and its words.
+
+    None where it is the same choice (D-59): ``now`` holds its variant, each
+    day ends at the same kilometre, no hard limit is broken, and no stop of
+    the rider's has other minutes than the last plan gave it, which they are
+    asked before a selection (D-89).
+    """
+    chosen = selection.variant_id
+    old = next((v for v in before.variants if v.variant_id == chosen), None)
+    new = next((v for v in now.variants if v.variant_id == chosen), None)
+    if new is None or old is None:
+        held = ", ".join(v.variant_id for v in now.variants)
+        return "variant_gone", (
+            f"the new proposal holds no variant {chosen}, only {held}"
+            if held
+            else "the new proposal holds no variant: the nights are the rider's to pin first"
+        )
+    if [day.end_km for day in old.days] != [day.end_km for day in new.days]:
+        return "days_moved", f"the days of {chosen} end elsewhere now"
+    if not new.meets_hard_limits:
+        return "breaks_hard_limits", f"{chosen} breaks a hard limit now"
+    asked = [
+        issue["detail"]["name"]
+        for day in new.days
+        for issue in (day.schedule or {}).get("violations") or []
+        if issue.get("code") == "planned_stop_minutes_changed"
+    ]
+    if asked:
+        return "stop_minutes_to_ask", (
+            f"{', '.join(asked)} would hold other minutes than the last plan gave, its line "
+            "unchanged: ask the rider which it keeps"
+        )
+    return None
+
+
 def research_not_merged(
     late: Sequence[str],
     open_plans: Sequence[OpenPlan],

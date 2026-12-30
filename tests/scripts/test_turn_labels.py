@@ -54,6 +54,12 @@ def _bash(command):
             "running commands",
             "§4 stages",
         ),
+        # A rider's answer written and taken in one call.
+        (
+            _bash(f"cat > {R}/drafts/change-4.json <<'E'\n{{}}\nE\ngpx-to-trip apply-change x"),
+            "mapping",
+            "§4 stages",
+        ),
         # A response saved to the temporary folder is no document.
         (
             _bash(f"gpx-to-trip propose-stages --run {R} > $TMPDIR/st.json"),

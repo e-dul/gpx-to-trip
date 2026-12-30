@@ -53,8 +53,8 @@ its workers are `<session-id>/subagents/agent-*.jsonl`, each with a
   and how many were over a minute, over the messages sent after the first
   proposal was put to the rider. That proposal is a wait of its own: seconds
   from the request to the end of the turn that put it, the first to end after
-  `propose-stages` returned, and how much of them the planner waited for the
-  rider. A message with no ended turn after it in the span has no wait and is
+  `propose-stages` or `apply-change` returned, and how much of them the planner
+  waited for the rider. A message with no ended turn after it in the span has no wait and is
   not counted.
 
 - **Context summarised**, where the harness replaced an agent's conversation
@@ -122,6 +122,8 @@ from gpx_to_trip_tools.paths import REPO
 TOKENS_PER_BYTE = 0.25
 FIRST_CALLS = 3
 LONG_WAIT_S = 60.0
+# The calls that return a proposal.
+PROPOSING = ("tool propose-stages", "tool apply-change")
 SKILL_TEXT = "Base directory for this skill:"
 CLOSE = re.compile(r"\bgpx-to-trip\s+close-run\b")
 
@@ -1015,9 +1017,7 @@ def waits(replies: list[Reply], ended: list[float], calls: list[Call]) -> Waits 
         (
             call.start_s + call.seconds
             for call in calls
-            if call.klass.startswith("tool propose-stages")
-            and not call.error
-            and call.start_s is not None
+            if call.klass.startswith(PROPOSING) and not call.error and call.start_s is not None
         ),
         default=None,
     )

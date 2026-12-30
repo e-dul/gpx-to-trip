@@ -72,6 +72,17 @@ def test_calls_are_summed_per_command_with_the_largest_response(tmp_path):
     assert (stats.overpass_queries, stats.overpass_cached) == (2, 1)
 
 
+def test_a_call_that_ran_steps_is_one_call_with_its_steps_listed(tmp_path):
+    steps = [{"command": "save-request"}, {"command": "settle-stop"}, {"command": "settle-stop"}]
+    calls = [(1, {"command": "apply-change", "duration_ms": 90.0, "steps": steps})]
+    stats = stats_module.run_stats(_with_calls(tmp_path, calls))
+    assert list(stats.commands) == ["apply-change"] and stats.commands["apply-change"].calls == 1
+    assert (
+        "Run inside `apply-change`: `save-request` 1, `settle-stop` 2."
+        in stats_module.render_markdown([stats])
+    )
+
+
 def test_an_agents_reads_are_reported_as_unknown_not_as_none_read(tmp_path):
     stats = stats_module.run_stats(_run(tmp_path))
     (record,) = json.loads(stats_module.to_json([stats]))

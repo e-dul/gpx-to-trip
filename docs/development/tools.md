@@ -155,7 +155,9 @@ uv run gpx-to-trip inspect-route example/multi-day.gpx --run runs/20261031T19224
 
 Each event holds the command, its arguments, how long it took, how large the
 response was, the status, and any issue codes — so a finished run shows what
-planning actually did, not only what it produced. Omit `--run` and the call
+planning actually did, not only what it produced. A call that ran several
+commands' steps lists them in `steps`; a reader asking which commands a run made
+goes through `runs.performed`, one measuring calls reads the events (D-122). Omit `--run` and the call
 simply goes unrecorded. A `--run` that is not a run directory gives you a
 `run_log_unwritable` warning, not a failed call.
 
@@ -181,8 +183,7 @@ records the call, narrows the response if the caller passed `--field`, and
 serialises it with `cli.parsing.emit`, returning the `exit_code`. Handlers
 never choose an exit code themselves.
 
-`cli.app` holds only what belongs to no one command: `main`, the exception
-mapping below, the event-log record every call goes through, and a
+`cli.app` holds only what belongs to no one command: `main`, the event-log record every call goes through, and a
 `_build_parser` that asks each `cli.<group>` module to register its own
 subcommands. A group module owns its parsers, its handlers, and the prose of
 its responses; `cli.parsing` holds the parser every group builds on --
@@ -193,8 +194,9 @@ its responses; `cli.parsing` holds the parser every group builds on --
 `steps.reading` what a handler reads a run through. They are separate so a
 group can use them without importing the module that imports it.
 
-Seven commands are thin: `save-request`, `resolve-stops`, `save-stop-candidates`,
-`settle-stop`, `propose-stages`, `select-variant` and `rank-candidates`. The
+Eight commands are thin: `save-request`, `resolve-stops`, `save-stop-candidates`,
+`settle-stop`, `propose-stages`, `select-variant`, `rank-candidates` and
+`apply-change`, which runs the others' functions in order (D-122). The
 handler reads the agent's draft and calls a function of `steps/`, which reads the
 run, calls the core, writes the document and returns the `Result` (D-102).
 
@@ -242,7 +244,9 @@ the run's newest of that kind, resolved through `run_inputs.document_read`, refu
 when it comes from outside the run where `runs._TOOL_WRITTEN_ROLES` says so,
 and recorded in the row's `derived_from` and in the response. A path written
 inside the draft would be a second statement of which version was read, and
-the one nothing resolves.
+the one nothing resolves. `apply-change` takes several commands' drafts in one,
+each part its command's own type and checked by its step's code, and names a stop
+line by its words, since a line the same draft adds has no id yet.
 
 **A revision runs the check its creation ran**, through the same core
 function: a save path with a weaker check is a way round the rule the compute
@@ -260,7 +264,8 @@ It answers an outline of the model by the document's own paths (`outline`),
 one line a field, and keeps the JSON Schema in its data out of the short view,
 for `--field schema…` (D-92).
 
-`main` translates exceptions into `Result.input_error` with a stable code:
+`refusals.attempted` translates exceptions into `Result.input_error` with a stable
+code, for `main` and for each step `apply-change` runs:
 
 | Exception | Code |
 |---|---|

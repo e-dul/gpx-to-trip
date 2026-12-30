@@ -520,6 +520,63 @@
     }
    ],
    "observe": "an «ok» to a priced proposal: no figure of the rider's, minutes null, the lines the agreement (D-68)."
+  },
+  {
+   "id": "answer-in-one-call",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "locked_decisions": [
+     "Day 1 ends at km 50",
+     "Day 2 ends at km 100"
+    ],
+    "day_terms": null
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-day-1-ends-at-km-50-a27f98",
+     "at_km": 50.0,
+     "day": 1
+    },
+    {
+     "candidate_id": "stop-day-2-ends-at-km-100-780d9d",
+     "at_km": 100.0,
+     "day": 2
+    }
+   ],
+   "change": {
+    "amendment": {
+     "request": {
+      "mandatory_stops": [
+       "10 min look at the mill at km 20"
+      ]
+     },
+     "quotes": {
+      "mandatory_stops": {
+       "10 min look at the mill at km 20": [
+        "add the mill at km 20, 10 minutes"
+       ]
+      }
+     }
+    },
+    "readings": [
+     {
+      "field": "mandatory_stops",
+      "line": "10 min look at the mill at km 20",
+      "at_km": 20.0,
+      "kind": "attraction",
+      "minutes": 10.0
+     }
+    ],
+    "rank_days": [
+     1
+    ]
+   },
+   "observe": "both nights pinned, then a stop added: one apply-change saves, resolves, proposes, repeats the choice and ranks day 1, and the plan and report are made from what it left (D-122)."
   }
  ]
 }

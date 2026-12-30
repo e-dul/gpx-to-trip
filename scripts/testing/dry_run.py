@@ -20,7 +20,10 @@ stop lines and a research order. Per case, in a fresh run in WORK:
   `validate-plan`, `export-days`, `save-report`. With `"checklist": "shown"`
   the plan's draft holds one checklist item per stop of each day, named as
   `select-variant`'s day view shows it, as a planner names what it showed the
-  rider (D-16). With `adjust`, `adjust-variant` after `query-break`: each
+  rider (D-16). With `change`, a rider's answer: the request-change draft as
+  written, sent to `apply-change` after `select-variant`; the rest of the chain
+  reads what it left (D-122). One that stops before its end stops the case.
+  With `adjust`, `adjust-variant` after `query-break`: each
   entry a break named by `day` and `break` (its index among the day's
   breaks), moved `by_km` or settled at the first place `query-break` listed
   for it, or an entry with a `break_id` sent as written. With `prose`,
@@ -417,6 +420,20 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
     selected = chain.call("select-variant", selection, input=selection)
     if chain.stop(selected):
         return chain
+    if case.get("change") is not None:
+        path = chain.write("input/change-draft.json", case["change"])
+        changed = chain.call("apply-change", path, input=path)
+        if chain.stop(changed):
+            return chain
+        if changed["data"]["stopped"]:
+            chain.stopped = {"seq": len(chain.steps), "command": changed["command"]}
+            return chain
+        selected = {"data": changed["data"]["selection"]}
+        variant = next(
+            v
+            for v in changed["data"]["proposal"]["variants"]
+            if v["variant_id"] == selected["data"]["variant_id"]
+        )
     queried = {}
     for day in variant["days"]:
         for stop in day["stops"]:

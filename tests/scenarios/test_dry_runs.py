@@ -381,3 +381,22 @@ def test_a_draft_folding_a_settled_break_is_answered(multi_day):
     assert adjusted["status"] == "ok"
     assert fit["status"] in ("ok", "warning"), fit["message"]
     assert ("settle_not_carried", "warning") in {tuple(c) for c in fit["codes"]}, fit
+
+
+def test_an_answer_taken_in_one_call_reaches_the_report(multi_day):
+    """D-122: the plan is made from what apply-change left, and every grader passes."""
+    case = multi_day["cases"]["answer-in-one-call"]
+    _reached_the_report(case)
+    (call,) = _steps(case, "apply-change")
+    assert call["status"] != "error", call["message"]
+    events = [json.loads(line) for line in (Path(case["run"]) / "events.jsonl").open()]
+    (event,) = [e for e in events if e.get("command") == "apply-change"]
+    assert [step["command"] for step in event["steps"]] == [
+        "save-request",
+        "resolve-stops",
+        "propose-stages",
+        "select-variant",
+        "rank-candidates",
+    ]
+    (report,) = Path(case["run"]).glob("report/report-v*.md")
+    assert "| Sightseeing at km 20.0 | yours | 10 |" in report.read_text(encoding="utf-8")

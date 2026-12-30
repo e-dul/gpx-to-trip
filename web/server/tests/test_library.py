@@ -187,6 +187,22 @@ def test_an_open_run_is_read_again_when_it_grows(replayed_files, tmp_path):
     assert len(library.open(run.name).commands) == len(before.commands) + 1
 
 
+def test_a_call_that_ran_steps_is_recorded_as_its_steps(replayed_files, tmp_path):
+    run, transcript = replayed_files
+    copy = shutil.copytree(run, tmp_path / run.name)
+    before = load(run, transcript)
+    steps = [
+        {"command": "save-request", "status": "ok"},
+        {"command": "propose-stages", "status": "error"},
+    ]
+    call = {"kind": "tool_call", "ts": "2100-01-01T00:00:00Z", "command": "apply-change"}
+    with (copy / "events.jsonl").open("a", encoding="utf-8") as events:
+        events.write(json.dumps(call | {"status": "error", "steps": steps}) + "\n")
+    after = load(copy, transcript)
+    assert [c.name for c in after.commands[len(before.commands) :]] == ["save-request"]
+    assert [c.name for c in after.failed[len(before.failed) :]] == ["propose-stages"]
+
+
 def test_a_run_without_its_transcript_is_shown_where_its_dialogue_tells_the_turns(
     replayed_files, tmp_path
 ):

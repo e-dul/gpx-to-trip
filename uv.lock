@@ -291,7 +291,7 @@ wheels = [
 
 [[package]]
 name = "gpx-to-trip"
-version = "1.2.0"
+version = "1.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "gpxpy" },
@@ -341,7 +341,7 @@ requires-dist = [{ name = "gpx-to-trip", editable = "." }]
 
 [[package]]
 name = "gpx-to-trip-web"
-version = "0.1.7"
+version = "0.1.8"
 source = { editable = "web/server" }
 dependencies = [
     { name = "claude-agent-sdk" },

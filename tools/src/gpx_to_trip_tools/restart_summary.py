@@ -16,7 +16,7 @@ construction, and reading it is the planner's judgement.
 The summary is the harness, not the test: a change to it starts a new
 baseline, as a model change does, so a trial records ``revision()``.
 
-Standard library only. Reads the run; writes nothing.
+Reads the run; writes nothing.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from gpx_to_trip.runs import performed
 from gpx_to_trip_tools import grade_run
 
 # A trial runs after the recorded run, often after its ride date: without this the
@@ -95,8 +96,11 @@ def _calls(run: Path) -> list[dict]:
 
 
 def step(calls: list[dict]) -> str | None:
-    """The step of the last call that moved the run: one that succeeded and is not a read."""
-    for call in reversed(calls):
+    """The step of the last command that moved the run: one that succeeded and is not a read.
+
+    A command run inside ``apply-change`` counts as itself (D-122).
+    """
+    for call in reversed(performed(calls)):
         if call.get("command") in PASSIVE or call.get("exit_code") not in (0, None):
             continue
         if call.get("command") in STEPS:

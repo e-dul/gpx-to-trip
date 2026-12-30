@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.runs import open_run
+from gpx_to_trip.runs import open_run, performed
 from gpx_to_trip.utils.geo import Point
 from gpx_to_trip_web.library.conversation import DIALOGUE, losses, spoken, spoken_before_a_run
 
@@ -107,7 +107,7 @@ def load(folder: Path, transcript: Path | None) -> Recording:
         if transcript is None
         else spoken(transcript, folder, None if closed_at is None else _at(closed_at))
     )
-    called = [e for e in events if e["kind"] == "tool_call"]
+    called = performed(events)
     return Recording(
         run_id=run.run_id,
         folder=folder,

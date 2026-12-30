@@ -227,7 +227,7 @@ by its bare id; the table below says which file holds it, and
 
 | File | Topic | Decisions |
 |---|---|---|
-| [tools.md](tools.md) | Tools and the envelope | 14 |
+| [tools.md](tools.md) | Tools and the envelope | 15 |
 | [runs.md](runs.md) | Runs and their documents | 14 |
 | [route.md](route.md) | The route and its terrain | 5 |
 | [places.md](places.md) | Place discovery | 14 |
@@ -381,6 +381,7 @@ by its bare id; the table below says which file holds it, and
 | D-119 | A message is taken when no turn runs and it answers the newest question | [web-ui.md](web-ui.md) |
 | D-120 | The web UI holds the launcher's session, taken up again by the rider | [web-ui.md](web-ui.md) |
 | D-121 | A trip starts in the web UI from a track file and a sentence | [web-ui.md](web-ui.md) |
+| D-122 | A rider's answer goes to a new proposal in one call | [tools.md](tools.md) |
 
 ## 10. Retired ids
 

@@ -20,7 +20,7 @@ track is edited. `runs/` is excluded from version control.
 **Rule.** Each run keeps two chronological records beside its artifacts.
 `events.jsonl` is machine-written: the CLI appends one event per call into an
 open run (D-47), with the arguments, duration, response size, status, and issue
-codes. The manifest names the code that produced the run: `tool_version`, and
+codes, and the steps the call ran where it ran several (D-122). The manifest names the code that produced the run: `tool_version`, and
 `source_commit` with `source_dirty` when the run came from a checkout, both
 `null` when it did not. `notes.md` is agent-written through `append-note`: why
 a candidate was rejected, what is still unresolved. Every subcommand takes an

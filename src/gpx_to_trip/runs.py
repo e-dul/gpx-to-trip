@@ -39,7 +39,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -551,6 +551,28 @@ class Run:
         return sum(1 for line in lines if line.strip()) + 1
 
 
+def performed(events: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The commands ``events`` ran, in order: each ``tool_call``, one that ran steps as its steps.
+
+    For a reader asking what a run did, or how far it is, to which a step
+    inside ``apply-change`` is the command it stands for (D-122). A step has
+    its call's ``ts`` and ``seq``, its own command, status, exit code, time and issue
+    codes, and the call's command as ``within``. A call refused before any
+    step is itself. A reader measuring calls reads the events.
+    """
+    out: list[dict[str, Any]] = []
+    for event in events:
+        if event.get("kind") != "tool_call":
+            continue
+        steps = event.get("steps")
+        if not steps:
+            out.append(dict(event))
+            continue
+        shared = {key: event.get(key) for key in ("kind", "seq", "ts")}
+        out += [{**shared, "within": event.get("command"), **step} for step in steps]
+    return out
+
+
 def missing_required_commands(run: Run) -> list[str]:
     """The required commands this run's event log holds no ``tool_call`` for.
 
@@ -559,11 +581,7 @@ def missing_required_commands(run: Run) -> list[str]:
     per command in ``validate-plan``: a plan is not where a run's own
     completeness belongs, and `validate` is not the place every lesson lands.
     """
-    called = {
-        event.get("command")
-        for event in run.events()
-        if event.get("kind") == "tool_call" and event.get("exit_code") == 0
-    }
+    called = {call.get("command") for call in performed(run.events()) if call.get("exit_code") == 0}
     return [command for command in REQUIRED_FOR_COMPLETE if command not in called]
 
 

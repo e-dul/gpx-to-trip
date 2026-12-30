@@ -273,7 +273,9 @@ no days in the draft builds the plan from the selection.
 so it cannot wait for `save-plan`; and since one proposal holds every variant,
 naming a document no longer names a variant. The split is the rider's
 (D-103), so what is left to choose is how its days are filled. The reason rule
-(R-07) was prose nothing checked.
+(R-07) was prose nothing checked. In six recorded runs every later selection
+repeated the first, its reason written anew; the one case to stop for was a
+meal grown from 31 to 34 min by a change elsewhere.
 
 **Rejected.** `save-plan --variant`, which records the choice after the steps
 that need it; a `stages` field on the selection or a variant field on `Plan`,
@@ -281,10 +283,15 @@ second sources for what a row states; exempting the last day from the reason
 check, a second rule to follow; and reading the tolerance from the stages
 document, which a plan on the rider's own boundaries does not have.
 
-**Rests on.** R-07, D-13, D-15, D-57, D-103.
+**Rests on.** R-07, D-13, D-15, D-57, D-89, D-103.
 
 **Detail.**
 
+- **The choice on a later proposal** is taken again without the agent, by the
+  call of D-122, only where it is the same choice: the proposal holds the
+  variant, its days end at the same kilometres, it is inside every hard limit,
+  and no planned stop has other minutes, which the rider is asked before a
+  selection (D-89). Otherwise, and the first time, the agent chooses.
 - **The plan from the selection** is the variant's `DayPlan`s, from the
   proposal the selection names, with an optional day judgement laid over each,
   in riding order. A judgement names the overnight area for the rider, gives
