@@ -444,7 +444,11 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** MessageDebug */
+        /**
+         * MessageDebug
+         * @description ``cost_usd``: the planner's own turns at API prices, an estimate, its workers' not
+         *     in it; None where a turn's model has no price.
+         */
         MessageDebug: {
             /** Message */
             message: number;
@@ -466,6 +470,8 @@ export interface components {
             model_s: number;
             /** Tool S */
             tool_s: number;
+            /** Cost Usd */
+            cost_usd: number | null;
             /** Documents */
             documents: string[];
         };

@@ -90,7 +90,7 @@ def _script(path: str):
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
     spec.loader.exec_module(module)
-    return module
+    return sys.modules[name]  # a measure's script puts its module there
 
 
 planner_trial = _script("testing/planner_trial")

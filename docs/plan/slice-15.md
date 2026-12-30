@@ -1,9 +1,9 @@
 # Slice 15 — the live console over today's planner
 
-**Status: designed, tasks 1 to 8 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
+**Status: designed, tasks 1 to 9 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
 docs/plan/future/v2.md § *V2's scope*.
 
-**To pick up:** task 9, the measures. Read the task.
+**To pick up:** task 9a, the shared scripts as a package. Read the task.
 
 ## What it is for
 
@@ -407,25 +407,80 @@ client, never `runs/`, which git ignores at any depth.
   `background`, `researching`, `commands`, `State(` over `web/`, `scripts/`,
   `tests/`): `smoke_web.py` reads whether any work is out and its descriptions, as a
   set, and is unchanged. **Not seen live.**
-- [ ] **9. The measures.** `transcript_stats.py`, `turn_labels.py` and
+- [x] **9. The measures.** `transcript_stats.py`, `turn_labels.py` and
   `session_cost.py` move into `debug/`, the scripts calling them there; the
   debug view shows a message's cost, as an estimate. `transcript_stats.py`
   already times each reply: it gains the median and the count over a minute,
   the first proposal apart. *Done when* the scripts print what they printed
   before on a written transcript, and the median is tested.
+  *Built 2026-12-30.* The three modules are in `debug/`, on the standard library
+  alone; the scripts of the same names stay in `scripts/measure/` as their commands,
+  found by path, so the core's checks run them with no web UI installed, and a script
+  that loads one by path gets the module. Over three recorded runs every mode of the
+  three prints what it printed, but for the added line and JSON key of the waits. The
+  web UI is 0.1.5, the core did not move. Decided while building:
+  - *A wait* is from the rider's message to the end of the next turn that ends, as the
+    replies table has it. The median and the count over a minute take the messages sent
+    after the first proposal was put; a message with no answer is not counted.
+  - *The first proposal* is the time from the request to the end of the turn that put
+    it, with the rider's own part in it stated. The runs of 2026-12-30, 12-26 and 12-21:
+    median 96, 69 and 64 s, 5 of 7, 3 of 6 and 12 of 20 over a minute, the first
+    proposal after 87, 220 and 82 s.
+  - *A message's cost* is its planner turns' alone, and the line says so: research
+    workers are not in it (on the run of 2026-12-30, $0.06 beside $4.90). A turn whose
+    model has no price makes it unknown.
+
+  Readers (grep for `measure/`, `transcript_stats`, `turn_labels`, `session_cost`, `_script(`
+  over `web/`, `scripts/`, `tests/`, `docs/`, `.claude/`): the benchmark, the two trials and
+  the smoke run load the scripts by path; only `smoke_run.py`'s loader changed, to take the
+  module as the others do. Every command in the documents keeps its path. **Not seen live.**
+- [ ] **9a. The shared scripts as a package** (owner, 2026-12-30, from task 9).
+  45 files load a script by its path, 10 scripts and 35 test files, the scripts
+  through copies of one loader that had come to differ. After task 9 the paths also
+  run in a ring: `scripts/measure/` finds the web UI's `debug/`, whose
+  `library/conversation.py` finds `scripts/runtime/`.
+  - *The package*: a third member of the uv workspace, `tools/`, imported as
+    `gpx_to_trip_tools`, on the core and the standard library alone. The root project
+    has it in its `dev` group, the web UI among its dependencies; the core never
+    imports it.
+  - *First what the web UI shares*: `export_dialogue`, `planner_session` and the three
+    measures, which leave `debug/`. No `sys.path` line is left in `web/server/src`, and
+    the debug view only arranges what the measures return.
+  - *Then what the scripts share*: `run_stats`, `run_benchmark`, `grade_run`,
+    `replay_scenario`, `probes`, and what `smoke_run.py` and `planner_trial.py` take
+    from the trials. What needs a package the core lacks (`time-machine`, the trials'
+    agent framework) is imported where it is used, or stays a script.
+  - *The commands stay*: each file in `scripts/` that a document, the launcher or the
+    skill names keeps its path, as a few lines that call the package. A script nothing
+    imports is not moved.
+  - *Loading by path stays* where another version's code is meant:
+    `replay_versions.py` and `sweep.py`.
+
+  To check first: `scripts/runtime/` is started by `uv run python` in
+  `plan_trip.sh` and the skill, so an installed package is found, but an install
+  with `--no-dev` would lack it; that the planner's sandbox and read rules
+  (`planner_session.py`) let `export_dialogue` import it; that a trial worktree
+  imports its own copy, not the main checkout's; and every constant that counts
+  parent folders to the repository's root. D-111 is rewritten with it. The web UI
+  takes a patch, the core none.
+
+  *Done when* no script or test loads a shared module by path but the two above; every
+  command in the documents runs from its old path; the three measures print what they
+  printed before on a recorded run; and both CI jobs pass from a fresh `uv sync`.
 - [ ] **10. The documents.** New `D-` entries for rules 1, 4, 5 and 6; D-97 and
   D-113 rewritten; `ui.md`, README.md and QuickStart.md; testing § 11's
   versions. *Done when* the repository's checks pass.
 - [ ] **11. The closing run**, driven by the owner: § *Done when*, line by line.
 
 **Versions**: patch by default (owner, 2026-12-30), for each package a task
-changes: the web UI has its own version, raised by tasks 5, 7, 7a, 8 and 9 (owner,
+changes: the web UI has its own version, raised by tasks 5, 7, 7a, 8, 9 and 9a (owner,
 2026-12-30). Only task 3 changes the core, so it alone moves that one, to
 1.0.1, though a new manifest field is a minor by self-review.md's rule: it is
 optional and refuses nothing. Scripts and documents move none. A later task that
 finds it must change the core bumps a patch of its own.
 
-Order: 2, 3, 4, 5, 6, then 7, 7a and 8. 9 can go anywhere. 10 goes with each.
+Order: 2, 3, 4, 5, 6, then 7, 7a and 8. 9 can go anywhere, 9a after it and before
+11, so the closing run is made on the moved code. 10 goes with each.
 
 ## What it deliberately leaves out
 

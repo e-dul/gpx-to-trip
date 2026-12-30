@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from gpx_to_trip_web.api.app import create_app
 from gpx_to_trip_web.api.schema import schema
+from gpx_to_trip_web.debug import session_cost
 from gpx_to_trip_web.debug.turns import analysis, message_debug, turn_content
 from gpx_to_trip_web.library.recording import Document
 from gpx_to_trip_web.library.runs import Library, NotFound
@@ -47,6 +48,19 @@ def test_the_debug_view_counts_every_turn_once(played):
     assert len(indexes) == len(set(indexes)) > 0
     assert set(indexes) <= {t["index"] for t in analysis(played)["turns"]}
     assert turn_content(played, indexes[0]).calls
+
+
+def test_a_messages_cost_is_its_turns_and_unknown_where_one_has_no_price(played):
+    ids = {t["index"]: t["message_id"] for t in analysis(played)["turns"]}
+    priced = session_cost.turn_costs(played.transcript)
+    view = message_debug(played, 0)
+    turns = [ids[t.index] for t in view.turns]
+    assert view.cost_usd == sum(priced[t] for t in turns) > 0
+    played.keep("costs", dict)[turns[-1]] = None
+    try:
+        assert message_debug(played, 0).cost_usd is None
+    finally:
+        played.keep("costs", dict)[turns[-1]] = priced[turns[-1]]
 
 
 def test_the_server_answers_for_the_run_and_nothing_else(played):

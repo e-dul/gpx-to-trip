@@ -121,7 +121,7 @@ def _entry(number: int, ts: str, role: str, text: str, run: Path) -> str:
         entry["message"] = {
             "id": f"m{number}",
             "role": "assistant",
-            "model": "a-model",
+            "model": "claude-opus-5-5",
             "stop_reason": "tool_use" if number == 1 else "end_turn",
             "usage": {"input_tokens": 10, "output_tokens": 5},
             "content": content,

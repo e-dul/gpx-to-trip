@@ -108,6 +108,10 @@ export function DebugPane({ run, message, of }: Props) {
         <Fact name="Tool time" value={lasted(found.tool_s)} />
         <Fact name="Output tokens" value={thousands(found.output_tokens)} />
         <Fact name="Context tokens read" value={thousands(found.context_tokens)} />
+        <Fact
+          name="Planner's cost, estimated"
+          value={found.cost_usd == null ? "unknown" : `$${found.cost_usd.toFixed(2)}`}
+        />
         {Object.entries(found.labels).map(([name, n]) => (
           <Fact key={name} name={name} value={`${n} ${n === 1 ? "turn" : "turns"}`} />
         ))}

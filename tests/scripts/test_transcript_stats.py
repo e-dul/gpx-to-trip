@@ -13,6 +13,7 @@ _spec = importlib.util.spec_from_file_location("transcript_stats", _SCRIPT)
 stats_module = importlib.util.module_from_spec(_spec)
 sys.modules["transcript_stats"] = stats_module
 _spec.loader.exec_module(stats_module)
+stats_module = sys.modules["transcript_stats"]  # the module the script runs
 
 RUN = "20261120T000000Z-x"
 
@@ -479,6 +480,67 @@ def test_a_notification_queued_during_a_turn_ends_its_task(tmp_path):
         0.0,
         19.0,
     )
+
+
+def _proposal(message_id, second, error=False):
+    call = _assistant(
+        message_id, [(message_id, "Bash", {"command": "gpx-to-trip propose-stages x"})], 100, 1
+    )
+    result = _results((message_id, "x"))
+    result["message"]["content"][0]["is_error"] = error
+    return [_at(call, second), _at(result, second + 5)]
+
+
+def test_the_waits_are_the_answers_after_the_first_proposal_and_that_proposal_apart(tmp_path):
+    stats = _timeline(
+        tmp_path,
+        [
+            _at(_rider("plan it"), 0),
+            *_proposal("p0", 10, error=True),
+            *_ended("t1", "Which day do you start?", 20),
+            _at(_rider("the first"), 50),
+            # A second message with no turn between them: the pause is counted once.
+            _at(_rider("of May"), 55),
+            *_proposal("p1", 60),
+            *_ended("t2", "Here are the stages.", 100),
+            _at(_rider("shorter days"), 200),
+            *_proposal("p2", 210),
+            *_ended("t3", "Shorter.", 230),
+            _at(_rider("and a museum"), 300),
+            *_ended("t4", "Added.", 360),
+            _at(_rider("which hotel"), 400),
+            *_ended("t5", "This one.", 520),
+            _at(_rider("thanks"), 530),
+        ],
+    )
+    waits = stats.waits
+    # 30, 60 and 120 s; the last message has no answer, and 60 s is not over a minute.
+    assert (waits.answers, waits.median_s, waits.over_a_minute) == (3, 60.0, 1)
+    assert (waits.first_proposal_s, waits.rider_s) == (100.0, 30.0)
+
+
+def test_without_a_proposal_every_reply_but_the_requests_is_a_wait(tmp_path, capsys):
+    transcript = tmp_path / "timeline.jsonl"
+    entries = [
+        _at(_rider("plan it"), 0),
+        *_ended("t1", "Which day?", 200),
+        _at(_rider("the first"), 210),
+        *_ended("t2", "Good.", 220),
+    ]
+    _write(transcript, entries)
+    waits = stats_module.session_stats(transcript)[0].waits
+    assert (waits.answers, waits.median_s, waits.over_a_minute) == (1, 10.0, 0)
+    assert (waits.first_proposal_s, waits.rider_s) == (None, None)
+    assert stats_module.main([str(transcript)]) == 0
+    assert (
+        "**Waits**: median 10 s over 1 answers, 0 over a minute; no first proposal in the span."
+        in capsys.readouterr().out
+    )
+
+
+def test_no_answer_has_no_median(tmp_path):
+    waits = _timeline(tmp_path, [_at(_rider("plan it"), 0)]).waits
+    assert (waits.answers, waits.median_s) == (0, None)
 
 
 def test_a_worker_has_no_timeline(tmp_path):

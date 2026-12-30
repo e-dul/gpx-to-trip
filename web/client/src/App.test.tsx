@@ -37,7 +37,7 @@ const state = (index: number): State => ({
 });
 const DEBUG = {
   message: 0, rider: "Plan this", flags: [], labels: { mapping: 1 }, documents: ["plans/plan-v1.json"],
-  output_tokens: 1200, context_tokens: 9, model_s: 3, tool_s: 1,
+  output_tokens: 1200, context_tokens: 9, model_s: 3, tool_s: 1, cost_usd: 1.234,
   turns: [{
     index: 7, label: "mapping", step: "3", output_tokens: 1200, context_tokens: 9, model_s: 3,
     tool_s: 1, calls: ["uv run gpx-to-trip inspect-route"],
@@ -171,6 +171,7 @@ test("a message opens its turns, and a turn its content", async () => {
   render(<App />);
   fireEvent.click(await screen.findByText("What the planner did"));
   fireEvent.click(await screen.findByRole("button", { name: "7" }));
+  expect(screen.getByText("Planner's cost, estimated").nextSibling!.textContent).toBe("$1.23");
   await screen.findByText(/whole/);
   expect(screen.getByText("gpx-to-trip inspect-route")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "7" }));

@@ -14,6 +14,7 @@ _spec = importlib.util.spec_from_file_location("turn_labels", _SCRIPT)
 labels = importlib.util.module_from_spec(_spec)
 sys.modules["turn_labels"] = labels
 _spec.loader.exec_module(labels)
+labels = sys.modules["turn_labels"]  # the module the script runs
 
 RUN = "20261120T000000Z-x"
 R = f"runs/{RUN}"

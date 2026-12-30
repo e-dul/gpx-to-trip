@@ -1,14 +1,14 @@
 """The debug view: what the planner did after one rider message, from the session transcript.
 
-The labels are `scripts/measure/turn_labels.py`'s and a turn's content is
-`transcript_stats.py`'s; this only arranges them per message.
+The labels are `turn_labels`', a turn's content is `transcript_stats`' and its
+cost `session_cost`'s; this only arranges them per message.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from gpx_to_trip_web.debug.measure import transcript_stats, turn_labels
+from gpx_to_trip_web.debug import session_cost, transcript_stats, turn_labels
 from gpx_to_trip_web.library.recording import Recording
 from gpx_to_trip_web.shown import Shown
 
@@ -25,6 +25,10 @@ class Turn(Shown):
 
 
 class MessageDebug(Shown):
+    """``cost_usd``: the planner's own turns at API prices, an estimate, its workers' not
+    in it; None where a turn's model has no price.
+    """
+
     message: int
     rider: str
     flags: list[str]
@@ -34,6 +38,7 @@ class MessageDebug(Shown):
     context_tokens: int
     model_s: float
     tool_s: float
+    cost_usd: float | None
     documents: list[str]
 
 
@@ -73,6 +78,8 @@ def message_debug(recording: Recording, message: int) -> MessageDebug | None:
     ]
     said = [m.at for m in recording.messages if m.role == "rider"]
     after = said[message + 1] if message + 1 < len(said) else None
+    costs = recording.keep("costs", lambda: session_cost.turn_costs(recording.transcript))
+    spent = [costs.get(by_index[i]["message_id"]) for i in rider["turns"]]
     labels: dict[str, int] = {}
     for turn in turns:
         labels[turn.label] = labels.get(turn.label, 0) + 1
@@ -86,6 +93,7 @@ def message_debug(recording: Recording, message: int) -> MessageDebug | None:
         context_tokens=sum(t.context_tokens for t in turns),
         model_s=sum(t.model_s for t in turns),
         tool_s=sum(t.tool_s for t in turns),
+        cost_usd=None if None in spent else sum(spent),
         documents=[
             d.path
             for d in recording.documents

@@ -1114,6 +1114,17 @@
             "type": "number",
             "title": "Tool S"
           },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
           "documents": {
             "items": {
               "type": "string"
@@ -1133,9 +1144,11 @@
           "context_tokens",
           "model_s",
           "tool_s",
+          "cost_usd",
           "documents"
         ],
-        "title": "MessageDebug"
+        "title": "MessageDebug",
+        "description": "``cost_usd``: the planner's own turns at API prices, an estimate, its workers' not\nin it; None where a turn's model has no price."
       },
       "Moment": {
         "properties": {
