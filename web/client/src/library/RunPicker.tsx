@@ -9,7 +9,7 @@ const DAY = new Intl.DateTimeFormat("en-GB", {
 });
 
 export const runLine = (run: RunEntry): string =>
-  [DAY.format(new Date(run.created_at)), run.title, run.version, run.problem]
+  [DAY.format(new Date(run.created_at)), run.title, run.version, run.in_progress && "in progress", run.problem]
     .filter(Boolean)
     .join(" · ");
 

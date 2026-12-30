@@ -361,7 +361,8 @@ def _relative(path: str) -> str:
 def _entries(transcript: Path) -> list[tuple[str, dict]]:
     """Each record with its line, the main chain's or a worker's own."""
     out = []
-    for line in transcript.read_text(encoding="utf-8").splitlines():
+    # A session still running can be read in the middle of its last line.
+    for line in transcript.read_text(encoding="utf-8", errors="replace").splitlines():
         try:
             entry = json.loads(line)
         except ValueError:

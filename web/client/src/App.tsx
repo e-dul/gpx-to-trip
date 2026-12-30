@@ -18,6 +18,7 @@ export function App() {
     return <p className="opening">{error ? `The runs did not load: ${error}` : "Opening…"}</p>;
   }
   const shown = address.run ?? list.opened;
+  const open = list.runs.some((run) => run.name === shown && run.in_progress);
   return (
     <>
       <header>
@@ -29,7 +30,7 @@ export function App() {
             location.hash = writeAddress(run, 0); // Back returns to the run before
           }}
         />
-        <span className="tag">Playback of a recorded run</span>
+        <span className="tag">{open ? "Run in progress" : "Playback of a recorded run"}</span>
       </header>
       <Playback key={shown} name={shown} address={address} tiles={list.tiles} />
     </>

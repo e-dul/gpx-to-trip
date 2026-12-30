@@ -9,8 +9,8 @@
 # scripts/runtime/planner_session.py -- the session the smoke run measures
 # (testing § 13). Its first call is about 18k below a VS Code chat's (testing
 # § 11). The model and effort default to Sonnet at high, the smoke runs' setting
-# (owner, 2026-12-29); both reach `new-run` through the environment, and the
-# run's manifest records them.
+# (owner, 2026-12-29); both reach `new-run` through the environment with the
+# session's id, and the run's manifest records them.
 set -euo pipefail
 
 model=sonnet
@@ -31,7 +31,10 @@ settings="$(uv run python scripts/runtime/planner_session.py settings)"
 
 export GPX_TO_TRIP_PLANNER_MODEL="$model"
 export GPX_TO_TRIP_PLANNER_EFFORT="$effort"
+GPX_TO_TRIP_PLANNER_SESSION="$(uv run python -c 'import uuid; print(uuid.uuid4())')"
+export GPX_TO_TRIP_PLANNER_SESSION
 exec claude \
+    --session-id "$GPX_TO_TRIP_PLANNER_SESSION" \
     --setting-sources project \
     --strict-mcp-config \
     --tools "$tools" \

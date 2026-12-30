@@ -29,11 +29,14 @@ close, or to the transcript's end for an open run:
   without the harness's wording around it. Blocks that are wholly IDE context
   or a system reminder are left out.
 - **planner**: the main chain's assistant text, less the harness's filler.
+  Its rows hold `ends_turn` too: whether the planner stopped there, by the
+  transcript's stop reason, or went on to a call.
 - **note**: one first row where the session began after the run was created,
   marking the dialogue partial: the rider's earlier words are in another
   session's transcript.
 - **left out**: tool calls and results, thinking, workers, task notifications
-  and worker hand-backs.
+  and worker hand-backs, and the marker the harness leaves where a turn was
+  stopped.
 
 Known gaps: the transcript is written asynchronously, so the turn's last
 planner text can be missing; a rewound message is kept beside the one that
@@ -61,6 +64,8 @@ DIALOGUE = "dialogue.jsonl"
 HARNESS_BLOCK = re.compile(r"\s*<(ide_\w+|system-reminder)>(?:(?!</\1>).)*</\1>\s*", re.DOTALL)
 INVOKED = "<command-name>/plan-trip</command-name>"
 ARGUMENTS = re.compile(r"<command-args>(.*)</command-args>", re.DOTALL)
+# What the harness writes, as a user record, where the rider stopped a turn.
+STOPPED = re.compile(r"\[Request interrupted by user(?: for tool use)?\]")
 REJECTED = "The user provided the following reason for the rejection:"
 # A headless session records the rider's message with no ``origin``; an
 # interactive one marks it ``human`` (D-97).
@@ -128,7 +133,7 @@ def _rider_texts(record: dict) -> list[str]:
         return []
     kept = []
     for text in texts:
-        if HARNESS_BLOCK.fullmatch(text):
+        if HARNESS_BLOCK.fullmatch(text) or STOPPED.fullmatch(text.strip()):
             continue
         if INVOKED in text:
             arguments = ARGUMENTS.search(text)
@@ -151,8 +156,11 @@ def _session(transcript: Path, run_id: str) -> tuple[list[dict], int]:
     named = _names(run_id)
     records: list[dict] = []
     first = None
-    with transcript.open(encoding="utf-8") as stream:
-        for line in stream:
+    with transcript.open("rb") as stream:
+        for written in stream:
+            if not written.endswith(b"\n"):
+                break  # the session is writing it
+            line = written.decode("utf-8")
             if not line.strip():
                 continue
             record = json.loads(line)
@@ -168,12 +176,13 @@ def _session(transcript: Path, run_id: str) -> tuple[list[dict], int]:
     return records, first
 
 
-def dialogue(transcript: Path, run: Path, until: datetime | None = None) -> list[dict[str, str]]:
+def dialogue(transcript: Path, run: Path, until: datetime | None = None) -> list[dict]:
     """The dialogue's rows up to ``until`` (the whole session where None), or a ValueError."""
-    records, first = _session(transcript, run.name)
-    start = next((index for index in range(first, -1, -1) if _rider_texts(records[index])), first)
-    rows: list[dict[str, str]] = []
     manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    # Its own id: the folder may have been copied under another name.
+    records, first = _session(transcript, manifest.get("run_id") or run.name)
+    start = next((index for index in range(first, -1, -1) if _rider_texts(records[index])), first)
+    rows: list[dict] = []
     created = manifest.get("created_at")
     if created and _instant(records[0]["timestamp"]) > _instant(created):
         rows.append(
@@ -190,20 +199,22 @@ def dialogue(transcript: Path, run: Path, until: datetime | None = None) -> list
     return rows
 
 
-def _rows(records: list[dict], until: datetime | None) -> Iterator[dict[str, str]]:
+def _rows(records: list[dict], until: datetime | None) -> Iterator[dict]:
     for record in records:
         if until is not None and _instant(record["timestamp"]) > until:
             return
-        for role, texts in (("rider", _rider_texts(record)), ("planner", _planner_texts(record))):
-            for text in texts:
-                yield {"ts": record["timestamp"], "role": role, "text": text}
+        for text in _rider_texts(record):
+            yield {"ts": record["timestamp"], "role": "rider", "text": text}
+        ends = (record.get("message") or {}).get("stop_reason") == "end_turn"
+        for text in _planner_texts(record):
+            yield {"ts": record["timestamp"], "role": "planner", "text": text, "ends_turn": ends}
 
 
-def _body(rows: list[dict[str, str]]) -> str:
+def _body(rows: list[dict]) -> str:
     return "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
 
 
-def write_inside(run: Path, rows: list[dict[str, str]]) -> Path:
+def write_inside(run: Path, rows: list[dict]) -> Path:
     """``dialogue.jsonl`` in an open run, replacing an earlier export, readable by its owner."""
     descriptor, temporary = tempfile.mkstemp(dir=run, prefix=".dialogue-")
     with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
@@ -213,7 +224,7 @@ def write_inside(run: Path, rows: list[dict[str, str]]) -> Path:
     return run / DIALOGUE
 
 
-def write_beside(run: Path, rows: list[dict[str, str]]) -> Path:
+def write_beside(run: Path, rows: list[dict]) -> Path:
     """``<run>-dialogue.jsonl`` beside a closed run, which takes no write (D-47); never replaced."""
     out = run.parent / f"{run.name}-{DIALOGUE}"
     descriptor = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

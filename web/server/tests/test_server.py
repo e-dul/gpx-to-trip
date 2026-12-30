@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -69,6 +70,15 @@ def test_the_server_answers_for_the_run_and_nothing_else(played):
         f"{newest}/..%2F..%2Fmanifest.svg",
     ):
         assert client.get(missing).status_code == 404, missing
+
+
+def test_without_its_transcript_a_run_is_shown_and_its_debug_view_says_why(replayed):
+    client = client_of(replace(replayed, transcript=None))
+    api = f"/api/runs/{replayed.run_id}"
+    assert client.get(f"{api}/state/0").status_code == 200
+    for view in ("message/0", "turn/1"):
+        answer = client.get(f"{api}/debug/{view}")
+        assert (answer.status_code, "transcript is not here" in answer.text) == (404, True)
 
 
 def test_a_report_is_read_where_its_run_holds_it(written):

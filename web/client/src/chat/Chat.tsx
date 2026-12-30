@@ -2,9 +2,19 @@ import { useLayoutEffect, useRef } from "react";
 import type { ChatItem, State, Worker } from "../api/client";
 import { lasted } from "../format";
 
+/** Where the run stands after the moment shown: later steps follow, or it is the last one. */
+export type Now = "later steps" | "closed" | "open";
+
+export function turnLine(state: State, now: Now): string {
+  if (now === "closed") return "The run is closed";
+  // Nobody here holds the session, so whether it still works is not known.
+  if (now === "open" && state.working) return "The planner has not finished its turn";
+  return state.working ? "The planner is working" : "Your turn";
+}
+
 interface Props {
   state: State;
-  closed: boolean;
+  now: Now;
   onInspect: (message: number) => void;
 }
 
@@ -53,7 +63,7 @@ function Item({ item, onInspect }: { item: ChatItem; onInspect: Props["onInspect
 const named = (w: Worker) =>
   `${w.topic}${w.day ? `, day ${w.day}` : ""} (${lasted(w.seconds)})`;
 
-export function Chat({ state, closed, onInspect }: Props) {
+export function Chat({ state, now, onInspect }: Props) {
   const list = useRef<HTMLDivElement>(null);
   const out = state.workers.filter((w) => !w.finished);
 
@@ -77,9 +87,7 @@ export function Chat({ state, closed, onInspect }: Props) {
       {out.length > 0 && (
         <div id="workers">Researching in the background: {out.map(named).join("; ")}</div>
       )}
-      <div id="turn">
-        {closed ? "The run is closed" : state.working ? "The planner is working" : "Your turn"}
-      </div>
+      <div id="turn">{turnLine(state, now)}</div>
     </section>
   );
 }

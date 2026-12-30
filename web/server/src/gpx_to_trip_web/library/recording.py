@@ -1,7 +1,8 @@
 """A run as a recording: what was said, called and written, each with its time.
 
-Read once, never written. `view` turns a recording and a moment into what the
-web UI shows; nothing here knows about the web UI or the server.
+A run in progress is a recording up to now, loaded again when its files grow.
+Never written. `view` turns a recording and a moment into what the web UI
+shows; nothing here knows about the web UI or the server.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from typing import Any
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.utils.geo import Point
+from gpx_to_trip_web.library.conversation import DIALOGUE, spoken
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,7 @@ class Recording:
     track: list[Point]
     version: str = ""
     transcript: Path | None = None
+    closed: bool = True
     _kept: dict[str, Any] = field(default_factory=dict)
 
     def keep(self, key: str, make: Callable[[], Any]) -> Any:
@@ -73,18 +76,23 @@ class Recording:
         )
 
 
-def load(folder: Path, transcript: Path) -> Recording:
+def load(folder: Path, transcript: Path | None) -> Recording:
     run = open_run(folder)
     manifest = json.loads(run.manifest_path.read_text(encoding="utf-8"))
-    ends, summaries = _marks(transcript)
+    events = run.events()
+    closed_at = next((e["ts"] for e in events if e["kind"] == "run_closed"), None)
+    rows = (
+        _lines(folder / DIALOGUE)
+        if transcript is None
+        else spoken(transcript, folder, None if closed_at is None else _at(closed_at))
+    )
     return Recording(
         run_id=run.run_id,
         folder=folder,
         created_at=_at(manifest["created_at"]),
         messages=[
-            Message(_at(r["ts"]), r["role"], r["text"], r["role"] == "rider" or r["ts"] in ends)
-            for r in _lines(folder / "dialogue.jsonl")
-            if r["ts"] not in summaries
+            Message(_at(r["ts"]), r["role"], r["text"], r.get("ends_turn", r["role"] == "rider"))
+            for r in rows
         ],
         documents=[
             Document(
@@ -99,33 +107,14 @@ def load(folder: Path, transcript: Path) -> Recording:
         ],
         commands=[
             Command(_at(e["ts"]), e["command"])
-            for e in _lines(folder / "events.jsonl")
+            for e in events
             if e["kind"] == "tool_call" and e["status"] != "error"
         ],
         track=load_track(folder / manifest["inputs"]["track"]).points,
         version=manifest.get("tool_version") or "",
         transcript=transcript,
+        closed=manifest.get("status") != "in_progress",
     )
-
-
-def _marks(transcript: Path) -> tuple[set[str], set[str]]:
-    """The times the planner ended its turn, and those of the harness's own summaries.
-
-    The last text before the rider's reply is not where a turn ends: the planner
-    also stops while workers run («Day 2 is settled and research is running»),
-    and goes on without the rider (D-116). A summary of a compacted context
-    stands in some runs' dialogue as a rider's message.
-    """
-    ends, summaries = set(), set()
-    for entry in _lines(transcript):
-        if entry.get("isCompactSummary"):
-            summaries.add(entry["timestamp"])
-        elif (
-            entry.get("type") == "assistant"
-            and (entry.get("message") or {}).get("stop_reason") == "end_turn"
-        ):
-            ends.add(entry["timestamp"])
-    return ends, summaries
 
 
 def _lines(path: Path) -> list[dict[str, Any]]:

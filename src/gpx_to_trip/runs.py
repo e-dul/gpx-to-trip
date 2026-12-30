@@ -37,6 +37,7 @@ is its own process.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -120,21 +121,24 @@ class Run:
 
     def write_json(self, relative_path: str, data: Any) -> Path:
         """Write ``data`` as JSON inside the run directory."""
-        self._refuse_if_closed(relative_path)
-        target = self.path / relative_path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(
-            dumps(data) + "\n",
-            encoding="utf-8",
-        )
-        return target
+        return self.write_text(relative_path, dumps(data) + "\n")
 
     def write_text(self, relative_path: str, text: str) -> Path:
-        """Write ``text`` inside the run directory."""
+        """Write ``text`` inside the run directory.
+
+        To a temporary file that then takes the name, so whoever reads the run
+        while it is planned finds the old document or the new one, never part
+        of one.
+        """
         self._refuse_if_closed(relative_path)
         target = self.path / relative_path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
+        temporary = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+        try:
+            temporary.write_text(text, encoding="utf-8")
+            os.replace(temporary, target)
+        finally:
+            temporary.unlink(missing_ok=True)
         return target
 
     def _refuse_if_closed(self, relative_path: str) -> None:
@@ -573,6 +577,7 @@ def create_run(
     source_dirty: bool | None = None,
     planner_model: str | None = None,
     planner_effort: str | None = None,
+    planner_session: str | None = None,
 ) -> Run:
     """Create a timestamped run directory and copy the inputs into it.
 
@@ -585,9 +590,10 @@ def create_run(
     manifest records them as ``null`` -- a run from a deployed package has no
     commit to name, and ``tool_version`` is what identifies the code there.
 
-    ``planner_model`` and ``planner_effort`` are the coordinator's, as the
-    launcher that started its session gave them; unset where no launcher
-    did, and the manifest records them as ``null``.
+    ``planner_model``, ``planner_effort`` and ``planner_session``, the
+    session's id, are the coordinator's, as the launcher that started its
+    session gave them; unset where no launcher did, and the manifest records
+    them as ``null``.
     """
     timestamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
     run_id = f"{timestamp}-{_slugify(slug)}"
@@ -631,6 +637,7 @@ def create_run(
             "tool_version": __version__,
             "planner_model": planner_model,
             "planner_effort": planner_effort,
+            "planner_session": planner_session,
             "source_commit": source_commit,
             "source_dirty": source_dirty,
             "status": "in_progress",

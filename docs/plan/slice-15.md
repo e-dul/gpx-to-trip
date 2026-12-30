@@ -1,11 +1,10 @@
 # Slice 15 — the live console over today's planner
 
-**Status: designed, the live probe run, the folders tidied
-(2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
+**Status: designed, tasks 1 to 4 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
 docs/plan/future/v2.md § *V2's scope*.
 
-**To pick up:** task 3, the core's part; then task 4. Read § *The design*,
-§ *What the probe showed* and the task.
+**To pick up:** task 5, `session/`. Read § *The design*, § *What the probe
+showed* and the task.
 
 ## What it is for
 
@@ -201,19 +200,34 @@ client, never `runs/`, which git ignores at any depth.
   the server), the page's layout in `layout/RunPanes.tsx`, D-111's list of
   folders. `live/` and `session/` come with the tasks that fill them. A clone of
   `b074584` failed to compile on the three files; no version moved.
-- [ ] **3. The core's part.** `Run.write_json` and `write_text` write a
+- [x] **3. The core's part.** `Run.write_json` and `write_text` write a
   temporary file and rename it. `planner_session` in the manifest (model,
   `create_run`, `new-run`, the launcher, `run-layout.md`). `ends_turn` in the
   export, and both of a stop's markers kept out of the rider's words. A patch
   version. *Done when* unit tests show a reader never sees a partial document,
   a launched run names its session, an unlaunched one holds null, and the
   scenarios' replays differ in nothing but the new manifest field.
-- [ ] **4. An open run in the library.** Runs in progress listed beside the
+  *Built 2026-12-30, 1.0.1.* Readers of the dialogue's rows (grep over `src/`,
+  `scripts/`, `tests/`, `web/server`): the rider model, the graders and the
+  trials take `role` and `text` and ignore the new key; `render.py`,
+  `transcript_stats.py` and `turn_labels.py` read the rider's words through the
+  export, so a stop's marker leaves their counts too. The export matches a run
+  by its own id, no longer by its folder's name, and leaves a line the session
+  is still writing.
+- [x] **4. An open run in the library.** Runs in progress listed beside the
   closed ones; the session by its name, else by time; the conversation from the
   transcript, else from the dialogue, the debug view then off with its reason;
   rule 5's state. *Done when* server tests cut a replayed run and its written
   transcript at several points, and each cut shows what the closed run shows at
   that moment.
+  *Built 2026-12-30.* On the 11 recorded runs with a transcript, nothing of the
+  stored dialogue is missing and only the planner's words after the close are
+  added. Decided while building: an open run is listed only where it names its
+  session, so the old unfinished ones stay out; a closed run's conversation
+  goes to the rider's next message, not to the closing turn's end; a run is
+  read again when one of its files grows. An open run whose last turn has no
+  end says so: whether the planner still works is known only to task 5's
+  `session/`, which gives rule 5's state its name.
 - [ ] **5. `session/`.** One planner per run over the SDK client, in one task of
   its own: start, message, stop, prompt, resume. The SDK is a dependency of
   `web/server` only. Until `new-run` has made the run, the conversation is

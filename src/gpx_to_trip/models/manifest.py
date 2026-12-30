@@ -76,6 +76,11 @@ class RunManifest(StrictModel):
         default=None,
         description="The coordinator's effort level, as the launcher gave it; null where none did.",
     )
+    planner_session: str | None = Field(
+        default=None,
+        description="The id of the coordinator's session, as the launcher gave it; null where "
+        "none did.",
+    )
     source_commit: str | None = Field(
         default=None,
         description="The commit the run was planned from, or null where there is none to name.",

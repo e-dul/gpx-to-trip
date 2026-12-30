@@ -283,6 +283,8 @@ export interface components {
          * @description A line of the run list. ``problem``: why the run cannot be opened.
          */
         RunEntry: {
+            /** In Progress */
+            in_progress: boolean;
             /** Name */
             name: string;
             /** Title */
@@ -301,6 +303,8 @@ export interface components {
         RunInfo: {
             /** Version */
             version: string;
+            /** Closed */
+            closed: boolean;
             /** Moments */
             moments: components["schemas"]["Moment"][];
         };

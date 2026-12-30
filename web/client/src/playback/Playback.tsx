@@ -18,10 +18,11 @@ export function Playback({ name, address, tiles }: Props) {
       <p className="opening">{error ? `The run did not open: ${error}` : "Opening the run…"}</p>
     );
   }
+  const now = index < last ? "later steps" : run.closed ? "closed" : "open";
   return (
     <>
       {error && <p className="opening">This step did not load: {error}</p>}
-      <RunPanes name={name} state={state} closed={index === last} tiles={tiles} />
+      <RunPanes name={name} state={state} now={now} tiles={tiles} />
       <Transport run={run} index={index} playing={playing} onStep={step} onPlay={setPlaying} />
     </>
   );

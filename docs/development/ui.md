@@ -10,15 +10,16 @@ from the repository root.
 | The planner in the terminal | a live planning session | `scripts/runtime/plan_trip.sh`, then `/plan-trip` and the trip |
 | The rider page | a report version, in the browser | open `runs/<run-id>/report/report-v<N>.html` |
 | The dev page | a run's intermediate data, step by step | `uv run python scripts/inspect/dev_page.py runs/<run-id>`, then open `runs/<run-id>-dev.html` |
-| The web UI | a closed run stepped through: chat, route, reports, the planner's turns | below |
+| The web UI | a run, closed or in progress, stepped through: chat, route, reports, the planner's turns | below |
 
 Only the first calls a model. The rider page and the dev page are files with
 no server.
 
-## The web UI, played back from a closed run
+## The web UI
 
 It is in `web/`: a Python server and a React client. It needs Node 18.19 or
-newer beside uv, and a run closed with its dialogue (`dialogue.jsonl`).
+newer beside uv, and a run started by `plan_trip.sh`, in progress or closed, or
+an earlier one closed with its dialogue (`dialogue.jsonl`).
 
 **Build the client**, once and after each change to it:
 
@@ -34,10 +35,12 @@ uv run --package gpx-to-trip-web gpx-to-trip-web                 # the newest ru
 uv run --package gpx-to-trip-web gpx-to-trip-web <run-id>        # that run first
 ```
 
-The list in the header switches to another run: those in `runs/` closed with
-their dialogue, newest first. The session that planned a run is found by
-itself, among the Claude Code transcripts on this machine; a run without one is
-greyed out, with the reason.
+The list in the header switches to another run in `runs/`, newest first. The
+session that planned a run is found by itself, among the Claude Code
+transcripts on this machine. Where it is gone, the run is shown from its
+dialogue, without the planner's turns; a run closed before 1.0.1 is then greyed
+out, with the reason. A run in progress is shown up to now: reload the page for
+what came since.
 
 | Option | For |
 |---|---|
@@ -71,8 +74,8 @@ WEB_RUN=<absolute run folder> WEB_TRANSCRIPT=<session>.jsonl uv run --package gp
 
 **When it does not start or show:**
 
-- *No `dialogue.jsonl`*: the run was closed without its dialogue. Another run
-  has to be used.
+- *The run is not listed*: it names no session and has no `dialogue.jsonl`.
+  Another run has to be used.
 - *`The track only: another version wrote this run's days`*: the run is older
   than the shape its days are stored in now (the runs before 0.78.0 tried so
   far). The chat, the reports and the debug view still show.

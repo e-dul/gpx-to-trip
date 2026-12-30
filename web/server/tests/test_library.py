@@ -4,11 +4,18 @@ from __future__ import annotations
 
 import json
 import shutil
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 
+from gpx_to_trip_web.library.conversation import spoken
+from gpx_to_trip_web.library.recording import load
 from gpx_to_trip_web.library.runs import KEPT_OPEN, Library, NotFound
+from gpx_to_trip_web.view.conversation import moments
+from gpx_to_trip_web.view.state import state_at
+
+LAST = "The report is written."
 
 
 @pytest.fixture
@@ -78,6 +85,103 @@ def test_a_session_that_only_names_the_run_is_not_its_transcript(replayed_files,
     for copy in ("one", "two"):
         shutil.copy(transcript, projects / "a" / f"{copy}.jsonl")
     assert Library(runs, projects).entries()[0].problem == "several transcripts hold it"
+
+
+SESSION = "5dcd04fb-94d5-42aa-b74e-5514581ee305"
+
+
+def _cut(run: Path, transcript: Path, work: Path, until: datetime) -> Library:
+    """The run as it stood at a moment, in progress, its session in the middle of a line."""
+    folder = shutil.copytree(run, work / "runs" / run.name)
+    _change_manifest(folder, status="in_progress", planner_session=SESSION)
+    (folder / "dialogue.jsonl").unlink()
+    session = work / "projects" / "a" / f"{SESSION}.jsonl"
+    session.parent.mkdir(parents=True)
+    for source, target, key in (
+        (run / "events.jsonl", folder / "events.jsonl", "ts"),
+        (run / "documents.jsonl", folder / "documents.jsonl", "written_at"),
+        (transcript, session, "timestamp"),
+    ):
+        lines = source.read_text(encoding="utf-8").splitlines(keepends=True)
+        kept = [x for x in lines if datetime.fromisoformat(json.loads(x)[key]) <= until]
+        target.write_text("".join(kept), encoding="utf-8")
+    with session.open("a", encoding="utf-8") as stream:
+        stream.write('{"type": "assistant", "mess')
+    return Library(work / "runs", work / "projects")
+
+
+def test_an_open_run_shows_what_the_closed_one_shows_at_that_moment(replayed_files, tmp_path):
+    run, transcript = replayed_files
+    closed = load(run, transcript)
+    # The rider's request and the planner's first words come before the run itself.
+    points = [m for m in moments(closed) if m.at >= closed.created_at and m.label != LAST]
+    assert len(points) > 5
+    for moment in points:
+        library = _cut(run, transcript, tmp_path / str(moment.index), moment.at)
+        (entry,) = library.entries()
+        assert (entry.in_progress, entry.problem) == (True, None)
+        held = library.open(run.name)
+        assert not held.closed
+        found = moments(held)
+        assert found == moments(closed)[: len(found)]
+        assert found[-1].at == moment.at
+        assert state_at(held, found[-1]) == state_at(closed, moments(closed)[len(found) - 1])
+
+
+def test_an_open_run_is_read_again_when_it_grows(replayed_files, tmp_path):
+    run, transcript = replayed_files
+    closed = load(run, transcript)
+    library = _cut(run, transcript, tmp_path, moments(closed)[3].at)
+    before = library.open(run.name)
+    assert library.open(run.name) is before
+    with (tmp_path / "runs" / run.name / "events.jsonl").open("a", encoding="utf-8") as events:
+        event = {"kind": "tool_call", "ts": "2100-01-01T00:00:00Z", "command": "fit-stops"}
+        events.write(json.dumps(event | {"status": "ok"}) + "\n")
+    assert len(library.open(run.name).commands) == len(before.commands) + 1
+
+
+def test_a_run_without_its_transcript_is_shown_where_its_dialogue_tells_the_turns(
+    replayed_files, tmp_path
+):
+    run, transcript = replayed_files
+    whole = load(run, transcript)
+    folder = shutil.copytree(run, tmp_path / "runs" / run.name)
+    _change_manifest(folder, planner_session=SESSION)
+    rows = [json.dumps(row) + "\n" for row in spoken(transcript, run, None)]
+    (folder / "dialogue.jsonl").write_text("".join(rows), encoding="utf-8")
+    library = Library(tmp_path / "runs", tmp_path / "projects")
+    assert [entry.problem for entry in library.entries()] == [None]
+    alone = library.open(run.name)
+    assert (alone.messages, alone.transcript) == (whole.messages, None)
+
+
+def test_a_session_cleared_since_its_launch_is_found_by_time(replayed_files, tmp_path):
+    """The run names the session the launcher started; the one that planned it has another id."""
+    run, transcript = replayed_files
+    folder = shutil.copytree(run, tmp_path / "runs" / run.name)
+    _change_manifest(folder, planner_session=SESSION)
+    projects = tmp_path / "projects"
+    (projects / "a").mkdir(parents=True)
+    (projects / "a" / f"{SESSION}.jsonl").write_text("{}\n", encoding="utf-8")
+    shutil.copy(transcript, projects / "a" / "after-clear.jsonl")
+    opened = Library(tmp_path / "runs", projects).open(run.name)
+    assert opened.transcript.name == "after-clear.jsonl"
+
+
+def test_the_planners_words_after_the_close_are_kept_and_later_talk_is_not(
+    replayed_files, tmp_path
+):
+    run, transcript = replayed_files
+    longer = shutil.copy(transcript, tmp_path / "longer.jsonl")
+    later = {
+        "type": "user",
+        "timestamp": "2100-01-01T00:00:00Z",
+        "origin": {"kind": "human"},
+        "message": {"content": "now fix the code"},
+    }
+    with longer.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(later) + "\n")
+    assert load(run, longer).messages[-1].text == LAST
 
 
 def test_only_the_last_few_runs_are_kept_in_memory(replayed_files, tmp_path):

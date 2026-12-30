@@ -1,8 +1,8 @@
 # Specification: The web UI
 
 The planner's local web UI: where it lives, what it is made of and what it
-shows. Today it plays back a recorded run; it has no live planner session, so
-`session/` (D-111) does not exist yet. The requirements, assumptions and open
+shows. Today it plays back a closed run and shows one in progress up to now; it
+starts no planner session, so `session/` (D-111) does not exist yet. The requirements, assumptions and open
 questions every topic reads, and the index of decisions, are in
 [index.md](index.md).
 
@@ -53,16 +53,33 @@ layout, and this UI is a map, a profile and a chat that move together.
 ### D-113 — What the web UI shows is a function of what the run holds
 
 **Rule.** `view/` computes what the web UI shows at a moment from the run's
-documents, events and dialogue up to it. It imports no web framework, stores
+documents and events and the conversation up to it, for a run in progress and
+a closed one alike. The conversation is read from the transcript of the
+session the run names, by the dialogue export's reading (D-97); from the run's
+own dialogue where the transcript is gone. A closed run's goes on to the
+rider's next message after the close. `view/` imports no web framework, stores
 nothing and computes no figure of the trip: those come from the documents and
-the core.
+the core. The web UI writes nothing into a run.
 
-**Why.** The run folder is the only record of where a run stands, so a
-recorded run and a live one are read the same way, and a recorded run played
-back shows a change to the web UI at no cost. The function is tested without a
-server or a browser.
+**Why.** An open run and a closed one are read the same way, and a recorded
+run played back shows a change to the web UI at no cost. The function is
+tested without a server or a browser. The harness writes the transcript as the
+session goes, so it holds the conversation before any export, and the
+planner's last words, which come after the run's last write (D-47): in 11
+recorded runs nothing of the stored dialogue was missing from it.
 
-**Rests on.** D-94.
+**Rejected.** *The server writing the dialogue as it goes*: a second writer
+beside the skill's export, with rules for a restart, a stop and the words
+after the close.
+
+**Rests on.** D-47, D-94, D-97.
+
+**Detail.** Listed are the runs that name their session, and those with a
+dialogue. A run whose transcript is gone is shown only where its dialogue
+tells where the planner's turns ended, and without its debug view. A session
+cleared after its launch goes on under another id: its transcript is then
+found by the time of the dialogue's first message, as for a run that names no
+session.
 
 ### D-114 — The web UI's client is React with TypeScript, built with Vite
 

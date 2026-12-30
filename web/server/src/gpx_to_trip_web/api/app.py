@@ -30,6 +30,7 @@ class RunList(Shown):
 
 class RunInfo(Shown):
     version: str
+    closed: bool
     moments: list[Moment]
 
 
@@ -60,6 +61,15 @@ def create_app(
 
     Run = Annotated[Recording, Depends(named)]
 
+    def traced(recording: Run) -> Recording:
+        if recording.transcript is None:
+            raise HTTPException(
+                404, "its transcript is not here, so what the planner did is unknown"
+            )
+        return recording
+
+    Traced = Annotated[Recording, Depends(traced)]
+
     def steps(recording: Recording) -> list[Moment]:
         return recording.keep("moments", lambda: moments(recording))
 
@@ -77,7 +87,7 @@ def create_app(
 
     @app.get("/api/runs/{run}")
     def run_info(recording: Run) -> RunInfo:
-        return RunInfo(version=recording.version, moments=steps(recording))
+        return RunInfo(version=recording.version, closed=recording.closed, moments=steps(recording))
 
     @app.get("/api/runs/{run}/state/{index}")
     def state(recording: Run, index: int) -> State:
@@ -90,14 +100,14 @@ def create_app(
         return found
 
     @app.get("/api/runs/{run}/debug/message/{message}")
-    def debug_message(recording: Run, message: int) -> MessageDebug:
+    def debug_message(recording: Traced, message: int) -> MessageDebug:
         found = message_debug(recording, message)
         if found is None:
             raise HTTPException(404, "no such message")
         return found
 
     @app.get("/api/runs/{run}/debug/turn/{turn}")
-    def debug_turn(recording: Run, turn: int) -> TurnContent:
+    def debug_turn(recording: Traced, turn: int) -> TurnContent:
         found = turn_content(recording, turn)
         if found is None:
             raise HTTPException(404, "no such turn")

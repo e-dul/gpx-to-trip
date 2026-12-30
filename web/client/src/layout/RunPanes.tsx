@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { State } from "../api/client";
-import { Chat } from "../chat/Chat";
+import { Chat, type Now } from "../chat/Chat";
 import { DebugPane } from "../debug/DebugPane";
 import { ReportPane } from "../report/ReportPane";
 import { RoutePane } from "../route/RoutePane";
@@ -10,12 +10,12 @@ type Tab = "route" | "report" | "debug";
 interface Props {
   name: string;
   state: State;
-  closed: boolean;
+  now: Now;
   tiles: string | null;
 }
 
 /** What a run shows at a moment: the chat beside the route, the reports and the debug view. */
-export function RunPanes({ name, state, closed, tiles }: Props) {
+export function RunPanes({ name, state, now, tiles }: Props) {
   const [picked, setPicked] = useState<Tab>("route");
   const [message, setMessage] = useState(0);
   const reports = state.reports.length;
@@ -33,7 +33,7 @@ export function RunPanes({ name, state, closed, tiles }: Props) {
 
   return (
     <main>
-      <Chat state={state} closed={closed} onInspect={inspect} />
+      <Chat state={state} now={now} onInspect={inspect} />
       <section id="pane" aria-label="Trip">
         <nav role="tablist">
           {tabs.map(([key, title, open]) => (

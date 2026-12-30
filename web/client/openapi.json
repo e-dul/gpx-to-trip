@@ -675,6 +675,10 @@
       },
       "RunEntry": {
         "properties": {
+          "in_progress": {
+            "type": "boolean",
+            "title": "In Progress"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -706,6 +710,7 @@
         },
         "type": "object",
         "required": [
+          "in_progress",
           "name",
           "title",
           "created_at",
@@ -721,6 +726,10 @@
             "type": "string",
             "title": "Version"
           },
+          "closed": {
+            "type": "boolean",
+            "title": "Closed"
+          },
           "moments": {
             "items": {
               "$ref": "#/components/schemas/Moment"
@@ -732,6 +741,7 @@
         "type": "object",
         "required": [
           "version",
+          "closed",
           "moments"
         ],
         "title": "RunInfo"

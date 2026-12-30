@@ -91,9 +91,10 @@ def _source_provenance() -> tuple[str | None, bool | None]:
 
 
 # Set by the launcher that starts a planning session (scripts/runtime/plan_trip.sh):
-# the coordinator's model and effort, which no command can read for itself.
+# the coordinator's model, effort and session id, which no command can read for itself.
 PLANNER_MODEL_ENV = "GPX_TO_TRIP_PLANNER_MODEL"
 PLANNER_EFFORT_ENV = "GPX_TO_TRIP_PLANNER_EFFORT"
+PLANNER_SESSION_ENV = "GPX_TO_TRIP_PLANNER_SESSION"
 
 
 def _planner_setting(name: str) -> str | None:
@@ -118,6 +119,7 @@ def _handle_new_run(args: argparse.Namespace) -> Result:
         source_dirty=source_dirty,
         planner_model=_planner_setting(PLANNER_MODEL_ENV),
         planner_effort=_planner_setting(PLANNER_EFFORT_ENV),
+        planner_session=_planner_setting(PLANNER_SESSION_ENV),
     )
     data = {
         "run_id": run.run_id,

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from gpx_to_trip.runs import close_run, open_run
 from gpx_to_trip_web.library.recording import Command, Document, Message, Recording, load
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -95,6 +96,9 @@ def replayed_files(tmp_path_factory) -> tuple[Path, Path]:
             ts = when.isoformat().replace("+00:00", "Z")
             dialogue.write(json.dumps({"ts": ts, "role": role, "text": text}) + "\n")
             session.write(_entry(number, ts, role, text, run) + "\n")
+    held, closing = open_run(run), last + seconds / 2
+    close_run(held, "complete", now=closing)
+    held.append_event("tool_call", now=closing, command="close-run", status="ok")
     return run, transcript
 
 

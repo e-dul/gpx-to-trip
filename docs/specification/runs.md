@@ -343,7 +343,7 @@ kilometres already says which they are.
 
 **Rule.** `dialogue.jsonl` in the run holds the session's rider and planner
 text, one row per text block, `{ts, role, text}`, verbatim, in transcript
-order. It is written before `close-run --status complete`, by a logging tool
+order; a planner row's `ends_turn` says whether the planner stopped there. It is written before `close-run --status complete`, by a logging tool
 the skill runs (`scripts/runtime/export_dialogue.py`), and replaced where it
 runs again. It is a record, not run data: no command reads it and no hook runs
 it.
@@ -374,7 +374,7 @@ and most of it tool output the run holds).
 - **Span:** from the last rider message at or before the session's first
   record naming the run, to the transcript's end.
 - **Left out:** tool calls and results, thinking, workers, task notifications,
-  worker hand-backs and harness blocks. The event log holds the calls (D-06a).
+  worker hand-backs, harness blocks and the harness's mark of a stopped turn. The event log holds the calls (D-06a).
 - **When:** for a session that ended without a close, the same tool run by
   hand: into the run while it is open, beside it as `<run>-dialogue.jsonl` once
   closed (D-47), never replacing that file.

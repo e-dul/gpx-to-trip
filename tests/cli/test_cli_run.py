@@ -48,16 +48,20 @@ def test_new_run_creates_a_directory(capsys, tmp_path, example_request_path, mul
 def test_new_run_records_the_planner_setting_its_launcher_gave(capsys, tmp_path, monkeypatch):
     monkeypatch.setenv("GPX_TO_TRIP_PLANNER_MODEL", "opus")
     monkeypatch.setenv("GPX_TO_TRIP_PLANNER_EFFORT", "medium")
+    monkeypatch.setenv("GPX_TO_TRIP_PLANNER_SESSION", "a-session")
     launched = json.loads((Path(_new_run(capsys, tmp_path)) / "manifest.json").read_text())
     assert (launched["planner_model"], launched["planner_effort"]) == ("opus", "medium")
+    assert launched["planner_session"] == "a-session"
 
     monkeypatch.delenv("GPX_TO_TRIP_PLANNER_MODEL")
+    monkeypatch.delenv("GPX_TO_TRIP_PLANNER_SESSION")
     monkeypatch.setenv("GPX_TO_TRIP_PLANNER_EFFORT", "")
     _, created = _run(capsys, "new-run", "--slug", "other", "--runs-dir", str(tmp_path))
     unlaunched = json.loads(Path(created["data"]["manifest"]).read_text())
     # Null, not absent: no launcher said which (D-04).
     assert unlaunched["planner_model"] is None
     assert unlaunched["planner_effort"] is None
+    assert unlaunched["planner_session"] is None
 
 
 def test_new_run_missing_input_is_an_input_error(capsys, tmp_path):

@@ -1,4 +1,4 @@
-"""Play recorded runs back in the web UI, on this machine."""
+"""Show runs in the web UI, on this machine: closed ones played back, open ones up to now."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def _library(run: str | None, transcript: Path | None) -> tuple[Library, str]:
         return library, opened
     playable = next((entry for entry in library.entries() if entry.problem is None), None)
     if playable is None:
-        raise NotFound(f"no run in {RUNS} was closed with its dialogue and has a transcript here")
+        raise NotFound(f"no run in {RUNS} has a conversation to show")
     return library, playable.name
 
 

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ChatItem, Moment, State } from "./api/client";
 import { App } from "./App";
-import { workLine } from "./chat/Chat";
+import { turnLine, workLine } from "./chat/Chat";
 import { shortCall } from "./format";
 import { nextMessage } from "./playback/steps";
 import { readAddress, writeAddress } from "./library/address";
@@ -42,7 +42,7 @@ const DEBUG = {
 };
 
 const listed = (name: string, title: string, problem: string | null = null) => ({
-  name, title, problem, created_at: AT, version: "1.0.0",
+  name, title, problem, created_at: AT, version: "1.0.0", in_progress: name === "b-run",
 });
 const RUNS = [listed("a-run", "first"), listed("b-run", "second"), listed("c-run", "third", "no transcript")];
 
@@ -51,8 +51,8 @@ const held = new Map<string, () => void>();
 let hold: string[] = [];
 const answer = (path: string): unknown => {
   if (path === "/api/runs") return { runs: RUNS, opened: "a-run", tiles: null };
-  if (path === "/api/runs/a-run") return { version: "1.0.0", moments: MOMENTS };
-  if (path === "/api/runs/b-run") return { version: "0.9.0", moments: MOMENTS.slice(0, 2) };
+  if (path === "/api/runs/a-run") return { version: "1.0.0", closed: true, moments: MOMENTS };
+  if (path === "/api/runs/b-run") return { version: "0.9.0", closed: false, moments: MOMENTS.slice(0, 2) };
   if (path === "/api/runs/a-run/debug/message/0") return DEBUG;
   if (path === "/api/runs/a-run/debug/turn/7") {
     return { turn: 7, text: [], calls: [{ tool: "Bash", call: "whole", result: "ok", error: false }] };
@@ -194,4 +194,14 @@ test("a work line says what is done", () => {
   );
   expect(workLine(item("work", "b", { running: true, seconds: 4 }))).toBe("Working, 4 s");
   expect(shortCall('export PATH="x" && uv run gpx-to-trip a')).toBe("gpx-to-trip a");
+});
+
+test("an open run is said to be in progress, and never closed", async () => {
+  history.replaceState(null, "", "#b-run/1");
+  render(<App />);
+  expect(await screen.findByText("Run in progress")).toBeTruthy();
+  expect(await screen.findByText("The planner has not finished its turn")).toBeTruthy();
+  expect(turnLine(state(2), "open")).toBe("Your turn");
+  expect(turnLine(state(1), "later steps")).toBe("The planner is working");
+  expect(turnLine(state(3), "closed")).toBe("The run is closed");
 });

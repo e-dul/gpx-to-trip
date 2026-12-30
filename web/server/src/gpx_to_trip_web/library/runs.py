@@ -1,11 +1,13 @@
-"""The runs that can be played back, each with the transcript of the session that planned it.
+"""The runs that can be shown, each with the transcript of the session that planned it.
 
-A run is addressed by its folder's name. Runs closed without a dialogue are
-not listed: there is no conversation to play.
+A run is addressed by its folder's name. Listed are the runs that name their
+session, in progress or closed, and those closed with a dialogue: another holds
+no conversation that could be found.
 """
 
 from __future__ import annotations
 
+import glob
 import json
 import mmap
 import os
@@ -15,13 +17,18 @@ from collections import OrderedDict
 from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
+from gpx_to_trip_web.library.conversation import DIALOGUE, tells_turns
 from gpx_to_trip_web.library.recording import Recording, load
 from gpx_to_trip_web.shown import Shown
 
-DIALOGUE = "dialogue.jsonl"
 KEPT_OPEN = 4  # recordings held in memory: enough to compare a few
+GROWING = ("manifest.json", "events.jsonl", "documents.jsonl", DIALOGUE)
 TITLE = re.compile(r"\d{8}T\d{6}Z-(.+)")
+
+
+Stamp = tuple[tuple[int, int] | None, ...]
 
 
 class NotFound(Exception):
@@ -30,6 +37,8 @@ class NotFound(Exception):
 
 class RunEntry(Shown):
     """A line of the run list. ``problem``: why the run cannot be opened."""
+
+    in_progress: bool
 
     name: str
     title: str
@@ -48,7 +57,7 @@ class Library:
         self._projects = projects
         self._elsewhere: dict[str, Path] = {}
         self._transcripts: dict[str, Path] = {}
-        self._open: OrderedDict[str, Recording] = OrderedDict()
+        self._open: OrderedDict[str, tuple[Stamp, Recording]] = OrderedDict()
         self._lock = threading.Lock()  # the routes run in threads
         for folder, transcript in (transcripts or {}).items():
             self._transcripts[self.add(folder)] = transcript
@@ -62,12 +71,12 @@ class Library:
         return folder.name
 
     def entries(self) -> list[RunEntry]:
-        """Every run with a dialogue, newest first."""
+        """Every run whose conversation can be looked for, newest first."""
         folders = self._folders()
         problems = self._find_transcripts(folders.values())
         found = []
         for name, folder in folders.items():
-            manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+            manifest = _manifest(folder)
             title = TITLE.search(name)
             found.append(
                 RunEntry(
@@ -76,26 +85,36 @@ class Library:
                     created_at=manifest["created_at"],
                     version=manifest.get("tool_version") or "",
                     problem=problems.get(name),
+                    in_progress=manifest.get("status") == "in_progress",
                 )
             )
         return sorted(found, key=lambda entry: entry.created_at, reverse=True)
 
     def open(self, name: str) -> Recording:
-        """A run's recording, kept while it is among the last few opened."""
+        """A run's recording, kept while its files stand and it is among the last few opened."""
         with self._lock:
             if name in self._open:
-                self._open.move_to_end(name)
-                return self._open[name]
+                stamp, recording = self._open[name]
+                if stamp == _stamp(recording.folder, recording.transcript):
+                    self._open.move_to_end(name)
+                    return recording
+                del self._open[name]
             folder = self._folders().get(name)
             if folder is None:
-                raise NotFound(f"no run {name} that was closed with its dialogue")
+                raise NotFound(f"no run {name} with a conversation to show")
             problem = self._find_transcripts([folder]).get(name)
             if problem is not None:
                 raise NotFound(f"{name}: {problem}")
-            self._open[name] = load(folder, self._transcripts[name])
+            transcript = self._transcripts.get(name)
+            stamp = _stamp(folder, transcript)  # before the reading: what grows since is read next
+            try:
+                recording = load(folder, transcript)
+            except ValueError as problem:
+                raise NotFound(f"{name}: {problem}") from problem
+            self._open[name] = stamp, recording
             while len(self._open) > KEPT_OPEN:
                 self._open.popitem(last=False)
-            return self._open[name]
+            return recording
 
     def _folders(self) -> dict[str, Path]:
         inside = self._runs.iterdir() if self._runs is not None and self._runs.is_dir() else ()
@@ -103,20 +122,33 @@ class Library:
         return {
             name: folder
             for name, folder in folders.items()
-            if (folder / "manifest.json").is_file() and (folder / DIALOGUE).is_file()
+            if (folder / "manifest.json").is_file()
+            and ((folder / DIALOGUE).is_file() or _manifest(folder).get("planner_session"))
         }
 
     def _find_transcripts(self, folders: Iterable[Path]) -> dict[str, str]:
-        """Find what is not found yet; the problem of each run left without a transcript.
+        """Find what is not found yet; the problem of each run that cannot be shown.
 
-        The session is the one holding the dialogue's first message, by its
-        time. A run's name is not enough: a session that reviews a run names it.
+        The session is the one the run names, or the one holding the dialogue's
+        first message, by its time. A run's name is not enough: a session that
+        reviews a run names it. A run without its transcript is shown from its
+        dialogue, where that says where the planner's turns ended.
         """
         problems: dict[str, str] = {}
+        shown_alone: set[str] = set()
         wanted: dict[str, str] = {}
         for folder in folders:
             if folder.name in self._transcripts:
                 continue
+            named = _named(folder, self._projects)
+            if named is not None:
+                self._transcripts[folder.name] = named
+                continue
+            if not (folder / DIALOGUE).is_file():
+                problems[folder.name] = "its transcript is not here"
+                continue
+            if tells_turns(folder):
+                shown_alone.add(folder.name)
             with (folder / DIALOGUE).open(encoding="utf-8") as handle:
                 line = handle.readline()
             if line.strip():
@@ -127,7 +159,7 @@ class Library:
         for name, paths in holding.items():
             if len(paths) == 1:
                 self._transcripts[name] = paths[0]
-            else:
+            elif name not in shown_alone:
                 problems[name] = (
                     "several transcripts hold it" if paths else "its transcript is not here"
                 )
@@ -137,6 +169,32 @@ class Library:
 def projects_folder() -> Path:
     home = os.environ.get("CLAUDE_CONFIG_DIR")
     return (Path(home) if home else Path.home() / ".claude") / "projects"
+
+
+def _manifest(folder: Path) -> dict[str, Any]:
+    return json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+
+
+def _named(folder: Path, projects: Path | None) -> Path | None:
+    """The transcript of the session the run names.
+
+    None where that transcript never names the run back: a session cleared
+    since its launch goes on under another id.
+    """
+    manifest = _manifest(folder)
+    session = manifest.get("planner_session")
+    if not session or projects is None:
+        return None
+    found = next(projects.glob(f"*/{glob.escape(session)}.jsonl"), None)
+    run_id = str(manifest.get("run_id") or folder.name).encode()
+    return found if found is not None and run_id in found.read_bytes() else None
+
+
+def _stamp(folder: Path, transcript: Path | None) -> Stamp:
+    """What tells a run that has grown: each file's size and time, None where there is none."""
+    files = [folder / name for name in GROWING] + ([transcript] if transcript else [])
+    stats = [path.stat() if path.is_file() else None for path in files]
+    return tuple(None if s is None else (s.st_size, s.st_mtime_ns) for s in stats)
 
 
 def _holding(wanted: dict[str, str], projects: Path | None) -> dict[str, list[Path]]:

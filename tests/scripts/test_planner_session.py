@@ -75,3 +75,9 @@ def test_no_session_approves_a_file_write_by_path_unseen():
     assert set(session.allowed(session.TOOLS)) | {"Write", "Edit"} == set(session.TOOLS)
     launcher = (REPO_ROOT / "scripts" / "runtime" / "plan_trip.sh").read_text(encoding="utf-8")
     assert '--allowedTools "$allowed"' in launcher
+
+
+def test_the_launcher_starts_the_session_whose_id_the_run_records():
+    launcher = (REPO_ROOT / "scripts" / "runtime" / "plan_trip.sh").read_text(encoding="utf-8")
+    assert "export GPX_TO_TRIP_PLANNER_SESSION\n" in launcher
+    assert '--session-id "$GPX_TO_TRIP_PLANNER_SESSION"' in launcher
