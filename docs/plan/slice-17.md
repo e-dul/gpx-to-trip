@@ -2,7 +2,7 @@
 
 **Status: scoped, not designed (2026-12-31).** The scope is the owner's of
 2026-12-30, moved here from docs/plan/future/v2.md § *The slices*, widened on
-2026-12-31 (§ *Settled by the owner*). It starts after slice 16 closes.
+2026-12-31 (§ *Settled by the owner*). Slice 16 closed on 2026-12-31.
 
 **To pick up:** its design. Read § *Settled by the owner*, § *What it holds*, § *What is
 already known* and § *Open, for the design*. Each item's evidence is still where its row
@@ -93,7 +93,7 @@ Proposed with this draft, for the items that had no outcome:
 - The expected failure of 17 passes, its marker removed
 - The closing run is the first to follow two lines slice 16 added to the skill last: the
   read-back is sent before the nights, and a rest after a climb is named for it
-- One replay against slice 16's closing commit shows no difference that no task claimed,
+- One replay against slice 16's closing commit, `a971ffa`, shows no difference that no task claimed,
   and every claim is seen (12)
 
 ## What is already known
