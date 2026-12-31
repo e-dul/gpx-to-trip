@@ -94,7 +94,7 @@ finding, and a router is the only thing that could do better. A cost every
 tool can derive from what a run already holds is worth more than a correct
 cost that needs a service, a key and a network call at the one step that must
 stay cheap. Revisiting it means introducing routing, which is a V2+ question
-and is noted as one in docs/plan/future/v4.md § *A routed detour*.
+and is noted as one in docs/plan/future/v3.md § *A routed detour*.
 
 **Rests on.** R-01, D-04.
 

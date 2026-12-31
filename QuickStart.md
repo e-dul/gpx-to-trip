@@ -158,6 +158,14 @@ one exact-match statement per value, as the package sends (D-51, the
 default), and with the value-list regex it sent before. Only the filter
 differs.
 
+`bench_plan_forms.py` compares today's one query per kind of place with queries
+that combine them. It prints the queries unless given `--send`, which for the pilot sends 26
+timed requests and 25 small ones between them, over half an hour:
+
+```bash
+uv run python scripts/measure/bench_plan_forms.py --session pilot   # print the queries, send nothing
+```
+
 ## What this file does not cover
 
 Planning a trip, with the planner and its research workers on Claude Code, is

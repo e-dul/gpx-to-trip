@@ -18,8 +18,8 @@ version's file.
 | File | Version | Holds |
 | --- | --- | --- |
 | [v2.md](v2.md) | V2 — The planner as a core: a typed backend, its frontends and experiments | the scope in full: vision, targets, slices 15 to 24, what is in and out; then the detail by category |
-| [v3.md](v3.md) | V3 — Broader trip composition | feedback and preferences remembered, transport, information refresh, weather and time zones, scope needing separate decisions; reliability, runs compared, Overpass, places data, research across runs; what V2 left out |
-| [v4.md](v4.md) | V4 — Groups and collaboration | several tracks combined, a routed detour, group planning, collaboration |
+| [v3.md](v3.md) | V3 — Broader trip composition | feedback and preferences remembered, transport, a routed detour, information refresh, weather and time zones, scope needing separate decisions; reliability, runs compared, Overpass, places data, research across runs; what V2 left out |
+| [v4.md](v4.md) | V4 — Groups and collaboration | several tracks combined, group planning, collaboration |
 
 Beside the version files:
 
@@ -88,6 +88,7 @@ when*, what is in and what is not. Then the detail, by category (owner,
 | Section | What it is | Marks |
 | --- | --- | --- |
 | Multiple tracks and connections | deviations from supplied tracks explained | |
+| A routed detour | road distance from a routing engine; a place across a river, its use case | |
 | Outbound and return transport | transport to the start and from the finish | |
 | Information refresh | rechecking an existing plan's facts | |
 | Weather and time zones | weather as an optional service; routes across a zone boundary | |
@@ -128,6 +129,5 @@ when*, what is in and what is not. Then the detail, by category (owner,
 | Section | What it is | Marks |
 | --- | --- | --- |
 | Multiple tracks: sections and connectors | several tracks, sections combined and connected | |
-| A routed detour | road distance from a routing engine in place of the straight line | |
 | Basic group planning | an organiser and participant profiles | |
 | Advanced collaboration and planning, later | subgroups, collaborative editing, monitoring | |
