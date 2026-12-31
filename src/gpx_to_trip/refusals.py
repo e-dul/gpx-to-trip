@@ -7,14 +7,19 @@ refused in a chain carries the code its own command gives
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from pydantic import ValidationError
 
+from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.gpx_io import GpxError
 from gpx_to_trip.recorded import RecordingMissing
 from gpx_to_trip.runs import RunClosedError
 from gpx_to_trip.types.result import Refusal, Result
+
+# A wrong value is quoted up to this length; a longer text is told by its length.
+_QUOTED_CHARS = 60
 
 
 def attempted(command: str, call: Callable[[], Result]) -> Result:
@@ -29,7 +34,7 @@ def attempted(command: str, call: Callable[[], Result]) -> Result:
         return Result.input_error(
             command,
             "invalid_plan",
-            f"The input does not match the expected structure: {exc}",
+            f"The input does not match the expected structure: {shape_problems(exc)}",
         )
     except FileNotFoundError as exc:
         return Result.input_error(command, "not_found", str(exc))
@@ -53,3 +58,34 @@ def attempted(command: str, call: Callable[[], Result]) -> Result:
         return Result.input_error(command, "io_error", str(exc))
     except ValueError as exc:
         return Result.input_error(command, "invalid_input", str(exc))
+
+
+def unread(exc: Exception) -> str:
+    """Why a document could not be read: its fields' problems, or what the read raised."""
+    return shape_problems(exc) if isinstance(exc, ValidationError) else str(exc)
+
+
+def shape_problems(exc: ValidationError) -> str:
+    """Each field a document got wrong and how, by its path in the document, in one sentence.
+
+    The writer mends the document from it, so it leaves out the library's
+    links and type names. A value is quoted where it is short, and a text's
+    length given where it is not.
+    """
+    errors = exc.errors(include_url=False)
+    told = []
+    for error in errors[:MAX_REPORTED_ITEMS]:
+        path = ".".join(str(step) for step in error["loc"])
+        told.append(f"{path}: {error['msg']}{_given(error)}" if path else error["msg"])
+    if len(errors) > len(told):
+        told.append(f"and {len(errors) - len(told)} more")
+    return "; ".join(told)
+
+
+def _given(error: Mapping[str, Any]) -> str:
+    value = error.get("input")
+    if error["type"] == "missing" or not isinstance(value, str | int | float):
+        return ""
+    if isinstance(value, str) and len(value) > _QUOTED_CHARS:
+        return f" (given {len(value)} characters)"
+    return f" (given {value!r})"

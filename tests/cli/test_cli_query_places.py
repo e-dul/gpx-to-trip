@@ -70,6 +70,9 @@ def test_query_places_leaves_a_places_address_and_contact_to_the_worker(
 
     assert [p["name"] for p in envelope["data"]["places"]] == ["Dino"]
     assert "contact" not in envelope["data"]["places"][0]
+    # The kind as --tag takes it, and an hour nobody mapped as unknown.
+    assert envelope["data"]["places"][0]["kind"] == ["shop=supermarket"]
+    assert envelope["data"]["places"][0]["opening_hours"] is None
 
 
 def test_query_places_past_the_response_cap_keeps_the_cheapest_to_reach(

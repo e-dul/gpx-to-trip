@@ -1,10 +1,10 @@
 # Slice 16 — a cheaper planner, same control
 
 **Status: designed 2026-12-30, its decisions settled by the owner**
-(§ *Settled by the owner*). Tasks 1 to 4 are done, core 1.3.0.
+(§ *Settled by the owner*). Tasks 1 to 5 are done, core 1.4.0.
 
-**To pick up:** task 5, with § *The design*, rules 10 and 11, and what task 4's
-record leaves it; then tasks 6 to 8, all offline.
+**To pick up:** task 6, with § *The design*, rule 13; then tasks 7 and 8, all offline.
+Task 8 also takes what task 5's record leaves it.
 Task 9 is the next paid step: § *Repeating the smoke set*. Until then
 `~/gpx-trial-16-before` is kept as it is: it holds the recordings both sets need.
 
@@ -22,7 +22,7 @@ everything it decides today; code taking over the steps is slice 19.
   replaced by an assumption
 - Responses that need no cutting down, and fewer schema lookups
 - A stop with no minutes asked about before the first proposal
-- One query over several days or breaks
+- One query over several days
 - A stop's notes no longer repeating its placement
 - The page following the day the chat is about
 - Two small faults of the report
@@ -184,14 +184,23 @@ variant's `readings` (what §4.1 tells and asks), each ranked day's candidates b
 every issue. Where the call stops at the choice, every variant's rows instead of the chosen
 one's. The rest is under `omitted` (D-02e).
 
-**10. A query's short view is what callers asked it for.** `query-places` gives the
-reference, name, category, kilometre, offset, detour and hours; `query-ranking` the
-rank, name, reference, trigger, kilometre, standing and first line. The lists come from
-the recorded `--field` counts.
+**10. A query's short view is whole enough to read as it is.** Narrowing a first call
+costs no turn; coming back for another field does. So a default holds what the recorded
+`--field` calls asked for and what the skill shows the rider, and the skill (task 8) says
+to read it as it is.
+- `query-places`: reference, name, category, kilometre, offset, detour, the tags that say
+  what kind of place it is (`shop=convenience`) and `opening_hours` as OpenStreetMap
+  writes it.
+- `query-ranking`: rank, reference, name, kilometre, offset, trigger, first line, and a
+  sight's alternative, its cluster's other sights and the count of unnamed ones.
+  `standing` and `represented_by` only when asked by name or reference: a page of the
+  order holds ranked places alone.
+- `query-stages`: all but each day's settlement list.
+- `apply-change` names what it left out once per key of each part.
 
-**11. `schema --model` repeats**, and the skill asks for the examples in one call at
-the start. A draft refused for its shape comes back with its model's example, which also
-serves a planner whose context was summarised.
+**11. `schema --model` repeats**, one shape for one model or several, and the skill asks
+for the examples in one call at the start. A draft refused for its shape is told each
+field and what is wrong with it, in one sentence.
 
 **12. A note goes in the same turn as the next call**, as a second call beside it. Skill
 text only. «One command per call» stands.
@@ -553,10 +562,55 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
   - Tool candidates: the replay comparison run per scenario in parallel, done by hand once
     here (77 s for 16 scenarios, six at a time); `--jobs N` on `replay_versions.py` would
     replace it.
-- [ ] **5. Responses, queries and schemas** (rules 10, 11). `--day` repeats on
-  `query-stages`, `--break` on `query-break`. *Done when* L0 tests show one call over
-  two days equal to two calls, each new short view holding its listed fields, and a
-  misshapen draft refused with its example.
+- [x] **5. Responses, queries and schemas** (rules 10, 11). `--day` repeats on
+  `query-stages`. D-02e and D-92 amended. *Done when*
+  - L0 tests show one call over two days equal to two calls, two models in one `schema`
+    call equal to two calls, each new short view holding its listed fields, and a
+    misshapen draft refused with each field named and no library text;
+  - the `--field` calls of the six runs, read against the new defaults, are counted:
+    at most about five of the 97 `query-places` ones ask for a field left out.
+
+  *Reviewed against the code and the six runs before building* (2026-12-30), both rules
+  changed by it:
+  - 52 query calls came back for other fields, 36 of them after narrowing their own first
+    call. A smaller default would have saved none of those.
+  - The first lists missed 45 of 97 narrowed `query-places` calls, nearly all asking for
+    tags, and 22 of 75 of `query-ranking`, whose list also dropped what the skill shows
+    the rider with each sight.
+  - `query-stages` had no short view: 25 KB for three days, 3 to 6 KB of it settlement
+    lists no call asked for; 11 of its 34 calls were repeats.
+  - *Dropped:* the example on a misshapen draft. The planner's drafts were refused for
+    their shape about five times; the three that could be followed were each mended
+    straight from the message.
+  - *Dropped:* `--break` repeating. Two breaks in a row were asked twice, in one run, and
+    it changes the response's shape.
+
+  *Built 2026-12-30* (core 1.4.0; D-02e and D-92 amended):
+  - The recorded `--field` calls against the new defaults: of 97 `query-places` calls 66
+    ask only for fields the default holds and one for a position it leaves out. The other
+    30 read `tags` whole, which the default answers with `kind` and `opening_hours`;
+    whether that was all they wanted the record does not say. So the count is met if it
+    was, and not shown otherwise. `query-ranking`: 74 of 75.
+  - Default responses, the runs' queries replayed on copies: `query-places` 220 to 187 KB
+    over 91 calls, `query-ranking` 222 to 203 KB over 58, `query-stages` 139 to 118 KB
+    over 12. `apply-change` on one recorded answer: 20.1 to 18.3 KB, `omitted` 116 to 37.
+  - The replays of all 16 scenarios against `c40be9d`: no document differs, and three
+    responses, each a misshapen worker result's refusal in its new words.
+  - Decided while building: `kind` is a list, every filter of its category a place answers,
+    since one tag chosen hid a castle behind `tourism=attraction`. `query-stages` leaves
+    out each day's settlement list only; a stop's own town stays. `schema` answers
+    `models`, each by its name, for one model as for several, so a path says which it reads
+    (`models.plan.schema`; owner, 2026-12-30, a list before).
+  - Readers' grep: `["schema"]|["example"]|["settlements"]|data.schema|data.example` and
+    `"day"` beside `args` over `src`, `tools`, `scripts`, `tests/helpers`, `web`. Nothing
+    outside the CLI reads them; changed: the example path in `cli/parsing.py`, one line of
+    the skill, docs/development/tools.md.
+  - For task 8: the skill says to read a query's default as it is, and to ask for the
+    examples a step needs in one call.
+  - Only a driven run shows whether the planner stops asking again; task 9's do.
+  - Tool candidates: old and new default sizes of a run's recorded queries, and those
+    calls' `--field` paths against a view, both by scratch script here;
+    `replay_versions.py --jobs N`, needed a second time.
 - [ ] **6. A stop with no minutes** (rule 13). *Done when* an L0 test warns for a visit
   and not for a meal, a day end or a line with a length.
 - [ ] **7. The stop notes** (rule 14). Alone, so its difference in the replays is only
@@ -582,7 +636,8 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
 ## Versions
 
 Core 1.1.0 at task 3a, which adds a refusal; 1.2.0 at 3b, which removes an option; 1.3.0
-at task 4, which adds a command and a draft; tasks 5, 6 and 7 are patches. Web UI: a patch
+at task 4, which adds a command and a draft; 1.4.0 at task 5, which changes an option and
+the shape of a response; tasks 6 and 7 are patches. Web UI: a patch
 at task 4, whose steps the page reads as commands (0.1.8), and at task 10. Task 3 moved none, its replays showing no difference, and neither do 2, 8, 9
 and 11.
 

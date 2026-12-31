@@ -80,7 +80,10 @@ def test_the_short_view_holds_the_changed_lines_the_chosen_variant_and_its_days_
     assert "Castle" in data["selection"]["day_view"]
     places = data["ranking"]["days"][0]["topics"][0]["places"]
     assert places and set(places[0]) == {"rank", "ref", "name", "at_km", "trigger", "alternative"}
-    assert "stops.candidates" in data["omitted"]
+    # What was left out, once per key of a part.
+    assert "stops.candidates" in data["omitted"] and "proposal.variants" in data["omitted"]
+    assert all(path.count(".") == 1 for path in data["omitted"])
+    assert len(data["omitted"]) == len(set(data["omitted"]))
 
 
 def test_a_misshapen_draft_is_refused(capsys, run, tmp_path):

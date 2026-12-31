@@ -7,6 +7,7 @@ Overpass output, trimmed; nothing here reaches the network.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 from helpers.paths import FIXTURES as TEST_FIXTURES
@@ -20,6 +21,7 @@ from gpx_to_trip.survey import (
     dedupe,
     detail_dict,
     gaps,
+    kind_tags,
     longest_gap,
     place_from_element,
     query_places,
@@ -78,6 +80,18 @@ def test_an_address_and_a_contact_are_kept_apart_from_the_tags():
         TrackIndex(_line()),
     )
     assert "contact" not in bare.to_dict()
+
+
+def test_a_places_kind_is_every_filter_of_its_category_it_answers():
+    """D-02e: a castle mapped as an attraction too says both, in the filters' order."""
+    tags = {"tourism": "attraction", "historic": "castle", "name": "Zamek", "shop": "gift"}
+    castle = _place(1.0, category="attraction", tags=tags)
+    assert sorted(kind_tags(castle)) == ["historic=castle", "tourism=attraction"]
+    assert kind_tags(replace(castle, tags={"name": "Zamek"})) == []
+
+
+def test_a_place_of_no_searched_category_has_no_kind():
+    assert kind_tags(_place(1.0, category="rider", tags={"shop": "gift"})) == []
 
 
 def test_way_and_relation_are_read_from_their_centre():

@@ -191,10 +191,10 @@ rows, one object an item, at every `*`. An item lacking a path leaves it out of
 its row and is counted (`field_absent`); a path no item holds, or one that does
 not resolve, is a usage error (`field_unknown`), never a null. With no
 `--field`, `data` is the command's **short view**: what the next step reads,
-with `omitted` naming the paths it left out. The projection reads the whole
-data and any key the view adds, so the view hides nothing a caller can name.
-Both are read-only: the run's event records the call's message and size, the
-status, exit and issues its caller got, and the path a projection refused.
+**whole enough to read as it is**, with `omitted` naming the paths left out.
+The projection reads the whole data and any key the view adds. Both are
+read-only: the run's event records the call's message, size, status, exit and
+issues, and the path a projection refused.
 
 **Why.** A reader needing three figures out of a 6.4 kB response had to
 reprocess it with a throwaway script at nearly every step of a run, and the one
@@ -212,6 +212,12 @@ planner's `--field` calls only narrowed the short view. None followed an
 `omitted` list to fetch a path the view left out. Responses were 385 KB
 against the 443 KB of the same route's run on 0.49.0, and peak context 218k
 against 303k.
+
+Whole enough, because a call narrowed at once costs no turn and a call made
+again for another field costs one: in six runs 52 queries were asked again for
+other fields, 36 of them after the caller had narrowed its own first call. A
+place query's answer lacked what its callers named most, what kind of place it
+is and when it opens.
 
 Rows at every `*`, for one path as for several, and an absent key left out
 of its row, because the earlier rules made two shapes and a failure the
@@ -254,7 +260,13 @@ checks_passed`, refused, is why the projection reads the view's keys instead.
   `refused_path`.
 - In the short view a record of a document read is cut to that document's
   path, paths inside the run are relative to it, and `omitted` lists the paths
-  it left out, by name.
+  it left out, by name. A view made of other commands' parts names each key
+  left out of a part once.
+- A place's `kind` is every tag of its category's own filters it answers, as
+  `--tag` takes it: a castle is a `tourism=attraction` too, and one tag chosen
+  could be the one that says less.
+- A page of a ranking leaves out why a place stands where it does, every place
+  on it being ranked; a place asked for by name or reference says it.
 
 ### D-03 — Preferences and hard limits produce different severities
 
@@ -360,9 +372,9 @@ candidate — are not published on their own; a reader meets them nested in the
 document that carries them (`models.MODELS` lists what is). Every model
 rejects unknown fields, which the schema states as `additionalProperties:
 false`, and the length bounds of D-18 are in it as `maxLength` and `maxItems`.
-A field a tool fills in a document the caller drafts — the adjusted variant,
-the research plan's ranking, a worker result's timing — is left out of the
-schema the caller writes against.
+A field a tool fills in a document the caller drafts is left out of the schema
+the caller writes against. A draft refused for its shape is told each field at
+fault by its path, and what was wrong with it.
 
 **Why.** A caller that constructed a computed part would be inventing the
 arithmetic the tool exists to do, and a misspelled field silently dropped would
@@ -389,7 +401,10 @@ refused).
 
 **Rests on.** D-18.
 
-**Detail.** A model's description is its docstring's first paragraph: the
+**Detail.** `--model` repeats, so the shapes a step needs are one call: `models`
+holds each by its name, for one model as for several, so a path reads the same
+in both and says which model it reads. A model with no example refuses an `--example`
+call and is named. A model's description is its docstring's first paragraph: the
 rest, the closest type and the invariant it cannot hold, is the maintainer's,
 and a field's description says what to write, citing a decision rather than
 arguing it. `--example` gives a small valid document of a model the caller
@@ -401,4 +416,5 @@ of an object, `required`, and the first sentence of its description. A class
 is listed once, at its shallowest path, and every other field holding it
 names that path; each class a field may hold is listed under its own line.
 The JSON Schema stays in the data, out of the short view, read by `--field
-schema…`.
+models.<name>.schema…`. A refusal of a draft's shape lists at most 20 fields and
+counts the rest, quoting a short value and giving a long one's length.

@@ -343,6 +343,21 @@ def query_places(
     return sorted(matched, key=lambda place: (place.at_km, place.key))
 
 
+def kind_tags(place: Place) -> list[str]:
+    """The ``key=value`` tags that put ``place`` in its category: a shop, and which kind.
+
+    Every one of the category's own filters the place answers, not one chosen:
+    a castle is a ``tourism=attraction`` as well, and only the other tag says so.
+    """
+    category = CATEGORIES.get(place.category)
+    held = (
+        (key, place.tags[key])
+        for key, values in (category.tags if category is not None else ())
+        if key in place.tags and (values is None or place.tags[key] in values)
+    )
+    return list(dict.fromkeys(f"{key}={value}" for key, value in held))
+
+
 def tag_breakdown(places: Iterable[Place], keys: Iterable[str]) -> list[tuple[str, int]]:
     """How many of ``places`` carry each ``key=value`` of the given keys, most first.
 

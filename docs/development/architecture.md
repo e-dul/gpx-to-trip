@@ -62,7 +62,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `route` | Route summaries and data-quality findings |
 | `climbs` | A route's climbs by prominence, cut at level road and to a span, and the order a listing takes (D-110) |
 | `place_rules` | The rules every place module shares: the categories a pass searches, the minor kinds set aside, the rider's priority, a category's result, what makes a place sheltered |
-| `survey` | The discovery pass: reading Overpass elements into places, the centre tolerance, dedup, what a place is called, service gaps, the survey payload |
+| `survey` | The discovery pass: reading Overpass elements into places, the centre tolerance, dedup, what a place is called and what kind it is, service gaps, the survey payload |
 | `weights` | What a candidate is worth: tag weights and research |
 | `local_facts_store` | The store of local facts as package data, the one place it is read or written: the countries it holds, one country's file, a proposal's facts labelled against it, written for review and merged (D-101) |
 | `local_facts` | What a ride date is where the route is: `LocalFacts` over the request's stretches, a date's holiday, ban and early-closing status, the places a ban covers, a chain's facts as leads, a run's days (D-101) |
@@ -131,7 +131,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `prefetch.fetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references, paced, in the order planned, carrying what the run already holds; the second network module (D-80); what each topic's research reads, which a call fetches |
 | `prefetch.records` | What a fetch becomes in the run: its source record, an entry per candidate it served, a refused geosearch as a failed fetch, the failures' issue (D-80) |
 | `runs` | Run directories, their manifests and document rows (D-45), and the commands a run performed, a call's steps among them (`performed`) |
-| `refusals` | A command or a step tried: the exception it raised as the result its caller reads (`attempted`) |
+| `refusals` | A command or a step tried: the exception it raised as the result its caller reads (`attempted`), and a misshapen document's problems in words (`shape_problems`) |
 | `run_inputs` | What a call reads from a run: the document named or the newest, the inputs outside the run, the inputs since revised |
 | `report.map` | The report's maps as data (`types.report.MapContent`): the whole trip's and, on a plan of several days, each day's; the track per day thinned for drawing, each stop at its km on the track numbered as its day's timeline, each day's end, towns and cities from discovery's settlements and each day's start and end named |
 | `report.svg` | A report's map drawn as SVG from `MapContent`: a flat projection 800 px wide, each day's colour, markers that would overlap merged («3–5»), the attribution; no position computed |

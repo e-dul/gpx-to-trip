@@ -102,7 +102,7 @@ def test_items_keep_only_the_named_keys_and_the_cut_keys_are_named_once():
     }
     view = short("query-ranking", data, None)
     assert view["days"][0]["topics"][0]["places"] == [
-        {"ref": "node/1", "name": "A", "rank": 1, "at_km": 2.0},
+        {"ref": "node/1", "name": "A", "rank": 1, "at_km": 2.0, "offset_m": 5.0},
         {"ref": "node/2", "name": "B", "rank": 2, "at_km": 3.0},
     ]
     # A day's record of the ranking it read shrinks to its path, as at the top.
@@ -113,9 +113,72 @@ def test_items_keep_only_the_named_keys_and_the_cut_keys_are_named_once():
     assert view["omitted"] == [
         "days.*.ranking_read.kind",
         "days.*.ranking_read.version",
-        "days.*.topics.*.places.*.offset_m",
         "days.*.topics.*.places.*.categories",
     ]
+
+
+@pytest.mark.parametrize(
+    ("filters", "says_why"),
+    [
+        ({"names": [], "refs": []}, False),
+        ({"names": ["zamek"], "refs": []}, True),
+        ({"names": [], "refs": ["node/1"]}, True),
+    ],
+)
+def test_a_ranking_says_where_a_place_stands_only_when_asked_for_it(filters, says_why):
+    """Every place of a page of the order is ranked; a sight keeps what the rider is shown."""
+    shown = {
+        "ref": "node/1",
+        "name": "A",
+        "rank": 1,
+        "at_km": 2.0,
+        "offset_m": 5.0,
+        "trigger": "spread",
+        "first_line": "A castle.",
+        "alternative": {"ref": "node/2", "name": "B", "at_km": 2.5, "first_line": None},
+        "summary_tier": [{"ref": "node/3", "name": "C", "at_km": 2.1, "first_line": "A gate."}],
+        "name_only": 2,
+    }
+    looked_up = {"standing": "ranked", "represented_by": None}
+    cut = {"categories": ["attraction"], "cluster": "c1", "cut": None}
+    place = {**shown, **looked_up, **cut}
+    data = {"filters": filters, "days": [{"day": 1, "topics": [{"places": [place]}]}]}
+
+    view = short("query-ranking", data, None)
+
+    (row,) = view["days"][0]["topics"][0]["places"]
+    assert row == ({**shown, **looked_up} if says_why else shown)
+    left_out = {path.rsplit(".", 1)[1] for path in view["omitted"]}
+    assert left_out == set(cut) | (set() if says_why else set(looked_up))
+
+
+def test_a_place_query_prints_what_callers_asked_for():
+    place = {
+        "ref": "node/1",
+        "name": "Dino",
+        "category": "supplies",
+        "kind": ["shop=supermarket"],
+        "at_km": 2.0,
+        "offset_m": 5.0,
+        "detour_min": 0.1,
+        "opening_hours": None,
+    }
+    whole = {**place, "osm_type": "node", "osm_id": 1, "tags": {"shop": "supermarket"}}
+    view = short("query-places", {"places": [whole], "source_ids": {}}, None)
+    assert view["places"] == [place]
+    assert set(view["omitted"]) == {
+        "source_ids",
+        "places.*.osm_type",
+        "places.*.osm_id",
+        "places.*.tags",
+    }
+
+
+def test_a_stage_query_leaves_out_each_days_settlements_and_keeps_a_stops_own():
+    day = {"day": 1, "settlements": [{"names": ["A"]}], "stops": [{"settlements": ["A"]}]}
+    view = short("query-stages", {"variant": {"days": [day]}}, None)
+    assert view["variant"]["days"] == [{"day": 1, "stops": [{"settlements": ["A"]}]}]
+    assert view["omitted"] == ["variant.days.*.settlements"]
 
 
 def test_a_proposal_prints_each_variant_as_a_row_per_day():
@@ -312,10 +375,10 @@ def test_validation_answers_field_checks_passed(capsys, tmp_path):
 def test_schema_prints_its_outline_and_reads_the_schema_whole_by_field(capsys):
     """Planners guessed `$defs` class names from the example's paths (D-92)."""
     default = _printed(capsys, "schema", "--model", "request-record")
-    assert "request.limits: DailyLimits" in default["data"]["outline"]
-    assert "schema" not in default["data"]
-    assert default["data"]["omitted"] == ["schema"]
-    limits = _printed(
-        capsys, "schema", "--model", "request-record", "--field", "schema.$defs.DailyLimits"
-    )
-    assert limits["data"]["schema.$defs.DailyLimits"]["properties"]["max_distance_km"]
+    described = default["data"]["models"]["request-record"]
+    assert "request.limits: DailyLimits" in described["outline"]
+    assert "schema" not in described
+    assert default["data"]["omitted"] == ["models.request-record.schema"]
+    path = "models.request-record.schema.$defs.DailyLimits"
+    limits = _printed(capsys, "schema", "--model", "request-record", "--field", path)
+    assert limits["data"][path]["properties"]["max_distance_km"]

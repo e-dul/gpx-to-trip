@@ -94,6 +94,26 @@ def _positions(data: dict[str, Any], omitted: list[str]) -> None:
         omitted.append("candidates.*.outcome.considered")
 
 
+def _ranked_page(data: dict[str, Any], omitted: list[str]) -> None:
+    """A page of the order without what only a lookup needs: every place on it is ranked.
+
+    Asked by name or reference, an entry the order does not hold says why.
+    """
+    filters = data.get("filters") or {}
+    if filters.get("names") or filters.get("refs"):
+        return
+    for key in ("standing", "represented_by"):
+        if _remove(data, ["days", "*", "topics", "*", "places", "*", key]):
+            omitted.append(f"days.*.topics.*.places.*.{key}")
+
+
+def _outlines(data: dict[str, Any], omitted: list[str]) -> None:
+    """Each model by its outline, the JSON Schema named by the path that reads it."""
+    for name in data.get("models") or {}:
+        if _remove(data, ["models", name, "schema"]):
+            omitted.append(f"models.{name}.schema")
+
+
 def _failing_checks(data: dict[str, Any], omitted: list[str]) -> None:
     """The checks that warn or fail, and how many passed."""
     checks = data.get("checks")
@@ -243,7 +263,8 @@ def _change(data: dict[str, Any], omitted: list[str]) -> None:
         kept = _CHANGE_KEPT[part]
         names += [key for key in view if key not in kept]
         data[part] = {key: value for key, value in view.items() if key in kept}
-        omitted += [f"{part}.{name}" for name in dict.fromkeys(names)]
+        # Once per key of the part, one cut within included: a path each was a fifth of the view.
+        omitted += [f"{part}.{key}" for key in dict.fromkeys(n.split(".")[0] for n in names)]
 
 
 SHAPES: dict[str, Shape] = {
@@ -277,18 +298,34 @@ SHAPES: dict[str, Shape] = {
                 "name",
                 "rank",
                 "at_km",
+                "offset_m",
                 "first_line",
                 "trigger",
                 "alternative",
-                "cluster",
                 "summary_tier",
                 "name_only",
                 "standing",
                 "represented_by",
             )
-        }
+        },
+        after=_ranked_page,
     ),
-    "query-places": Shape(drop=("breakdown", "breakdown_omitted", "source_ids")),
+    "query-places": Shape(
+        drop=("breakdown", "breakdown_omitted", "source_ids"),
+        keep={
+            "places.*": (
+                "ref",
+                "name",
+                "category",
+                "kind",
+                "at_km",
+                "offset_m",
+                "detour_min",
+                "opening_hours",
+            )
+        },
+    ),
+    "query-stages": Shape(drop=("variant.days.*.settlements",)),
     "find-places-along-route": Shape(drop=("bins", "detail", "route_bins")),
     "prefetch-references": Shape(
         drop=("geosearches",),
@@ -301,7 +338,7 @@ SHAPES: dict[str, Shape] = {
     "save-worker-result": Shape(drop=_WORKER_COUNTS),
     "merge-research": Shape(drop=_WORKER_COUNTS),
     "inspect-route": Shape(drop=("profile.bins",)),
-    "schema": Shape(drop=("schema",)),
+    "schema": Shape(after=_outlines),
 }
 
 

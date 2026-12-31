@@ -210,6 +210,23 @@ def test_query_stages_gives_a_variant_or_a_day_as_propose_stages_computed_it(
     assert one["readings"] == [r for r in first["readings"] if r["day"] == 2]
     assert one["spare_time"] == [e for e in first["spare_time"] if e["day"] == 2]
 
+    # Two days in one call are what the two calls give, whatever the order asked.
+    _, first_day = _run(
+        capsys, "query-stages", "--variant", first["variant_id"], "--day", "1", "--run", run
+    )
+    both = ["--day", "2", "--day", "1", "--day", "2"]
+    _, days = _run(capsys, "query-stages", "--variant", first["variant_id"], *both, "--run", run)
+    for key in ("days", "readings", "spare_time"):
+        apart = [*first_day["data"]["variant"][key], *one[key]]
+        assert sorted(days["data"]["variant"][key], key=lambda row: row["day"]) == apart
+    assert days["message"].startswith("Day 1 of") and " Day 2 of" in days["message"]
+    code, unknown = _run(
+        capsys,
+        *("query-stages", "--variant", first["variant_id"], "--run", run),
+        *("--day", "1", "--day", "3", "--day", "4"),
+    )
+    assert code != EXIT_OK and "no day 3, 4." in unknown["message"], unknown["message"]
+
     # So one --field path reads both calls (12-23: days.*.stops.*.name refused).
     path = "variant.days.*.day"
     _, rows = _run(

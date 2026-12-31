@@ -171,7 +171,11 @@ def test_read_model_returns_the_document_as_its_model(tmp_path):
 
 @pytest.mark.parametrize(
     ("content", "reason"),
-    [(None, "No such file"), ("{not json", "Invalid JSON"), ("{}", "validation error")],
+    [
+        (None, "No such file"),
+        ("{not json", "Invalid JSON"),
+        ("{}", "variant_id: Field required; reason: "),
+    ],
     ids=["missing", "not-json", "wrong-shape"],
 )
 def test_read_model_refuses_what_it_cannot_read_under_the_code_it_was_given(

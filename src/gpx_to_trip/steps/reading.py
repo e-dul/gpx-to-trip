@@ -36,6 +36,7 @@ from gpx_to_trip.models.stages import (
 )
 from gpx_to_trip.models.stop_candidates import StopCandidates
 from gpx_to_trip.place_rules import discovered_places
+from gpx_to_trip.refusals import unread
 from gpx_to_trip.research import merge
 from gpx_to_trip.research.merge import brief_dates
 from gpx_to_trip.research.query import picked_refs, visit_minutes
@@ -456,7 +457,7 @@ def read_model[M: BaseModel](path: Path, model: type[M], code: str, what: str) -
     try:
         return model.model_validate_json(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        raise Refusal(code, f"Could not read {what}: {exc}") from exc
+        raise Refusal(code, f"Could not read {what}: {unread(exc)}") from exc
 
 
 def read_discovered(run: Run, places: Path) -> Discovered:

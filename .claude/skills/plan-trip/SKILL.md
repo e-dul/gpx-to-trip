@@ -47,7 +47,7 @@ shape from `schema --model <model> --example`**, which every draft below has;
 read `schema --model <model>` only for a field the example does not show: it
 answers one line a field, by the field's path in the document
 (`request.limits.max_distance_km: number|null`), with its type and what to
-write, and the JSON Schema whole only by `--field schema`.
+write, and the JSON Schema whole only by `--field models.<name>.schema`.
 
 **A response is short by default**: `omitted` names, by path, what it left
 out, and `--field <path>` reads any of it. **Read a response's rows with

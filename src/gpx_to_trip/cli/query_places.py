@@ -13,6 +13,7 @@ from gpx_to_trip.discovery import check_categories, places_answer, query_span, s
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.steps.reading import newest_request, outside_run_issues, read_discovered
+from gpx_to_trip.survey import kind_tags
 from gpx_to_trip.types.result import Result
 
 __all__ = ["add_subcommands"]
@@ -254,6 +255,9 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
                 # No address or contact: the worker's, not the planner's (D-79).
                 "ref": place.place_ref,
                 **{k: v for k, v in place.to_dict().items() if k not in ("lat", "lon", "contact")},
+                # What kind of place it is, as --tag takes it, and its hours as written.
+                "kind": kind_tags(place),
+                "opening_hours": place.tags.get("opening_hours"),
                 # Out and back in minutes, a straight-line lower bound (D-86).
                 "detour_min": round(detour, 1),
             }

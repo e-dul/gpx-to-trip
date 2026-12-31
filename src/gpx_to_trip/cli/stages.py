@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_places_option, add_run_option
+from gpx_to_trip.cli.support import asked_days
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.stages import (
     AskedSplits,
@@ -23,6 +24,7 @@ from gpx_to_trip.steps.reading import (
 from gpx_to_trip.steps.stages import propose_stages, select_variant
 from gpx_to_trip.types.result import Refusal, Result
 from gpx_to_trip.types.runs import DocumentRead
+from gpx_to_trip.utils.text import join_numbers
 from gpx_to_trip.variants import (
     proposal_pacing,
     variant_summary,
@@ -104,7 +106,7 @@ def _add_query_stages(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
         QUERY,
-        "Read one variant of a stage proposal whole, or one of its days: its readings, spare "
+        "Read one variant of a stage proposal whole, or some of its days: its readings, spare "
         "time, clock times, issues and stop rows, which propose-stages' short view leaves out.",
         reads="the newest stage proposal (--version for another), its request and pass",
         writes="nothing",
@@ -114,7 +116,11 @@ def _add_query_stages(subparsers: Any) -> None:
         "--variant", required=True, help="The variant's id, as propose-stages lists it."
     )
     parser.add_argument(
-        "--day", type=int, default=None, help="One day of the variant (default: every day)."
+        "--day",
+        type=int,
+        action="append",
+        default=None,
+        help="A day of the variant (repeatable; default: every day).",
     )
     parser.add_argument(
         "--version",
@@ -127,13 +133,13 @@ def _add_query_stages(subparsers: Any) -> None:
 
 
 def _handle_query_stages(args: argparse.Namespace) -> Result:
-    """One variant of a stored proposal as ``propose-stages`` summarises it, or one day (D-94).
+    """One variant of a stored proposal as ``propose-stages`` summarises it, or the days asked (D-94).
 
     ``propose-stages`` prints a short view, a row per day; this reads the
     proposal back and gives the variant whole -- its readings, its spare time,
     each day's clock times, daylight, issues and stops. With ``--day`` the
     shape is the same, ``variant``, its ``days``, ``readings`` and
-    ``spare_time`` cut to that day, so one ``--field`` path reads both calls. The figures are the proposal's,
+    ``spare_time`` cut to the days asked, so one ``--field`` path reads both calls. The figures are the proposal's,
     read at the pacing it was made at, against the request and the pass it
     names. Nothing is written.
     """
@@ -167,24 +173,27 @@ def _handle_query_stages(args: argparse.Namespace) -> Result:
             + " the hard limits."
         )
     else:
-        day = next((row for row in summary["days"] if row["day"] == args.day), None)
-        if day is None:
+        asked = asked_days(args.day)
+        unknown = [n for n in asked if n not in {row["day"] for row in summary["days"]}]
+        if unknown:
             raise Refusal(
                 "variant_day_unknown",
                 f"Variant {variant.variant_id} has {variant.day_count} day(s) "
-                f"and no day {args.day}.",
+                f"and no day {join_numbers(unknown)}.",
             )
-        # One shape with or without --day: the variant, its lists cut to the day,
-        # so one --field path reads both calls.
+        # One shape with or without --day: the variant, its lists cut to the days
+        # asked, so one --field path reads both calls.
         summary = {
             **summary,
-            "days": [day],
-            "readings": [r for r in summary["readings"] if r.get("day") == args.day],
-            "spare_time": [e for e in summary["spare_time"] if e.get("day") == args.day],
+            **{
+                key: [row for row in summary[key] if row.get("day") in asked]
+                for key in ("days", "readings", "spare_time")
+            },
         }
-        message = (
-            f"Day {args.day} of variant {variant.variant_id} ({relative_path(read)}): "
+        message = " ".join(
+            f"Day {day['day']} of variant {variant.variant_id} ({relative_path(read)}): "
             f"km {day['start_km']:g}-{day['end_km']:g}, {len(day['stops'])} stop(s)."
+            for day in summary["days"]
         )
     data: dict[str, Any] = {"stages_read": read.to_dict(), "variant": summary}
     return Result.from_issues(QUERY, message, data, [])

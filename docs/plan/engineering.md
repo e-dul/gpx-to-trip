@@ -77,6 +77,25 @@ offline replay per slice close, about 2 × 50 s. *Rejected:* a level of its
 own; stored pattern files per scenario; mutation testing (v3.md), which
 measures the tests, not a change's effect.
 
+## Two development tools for comparing versions [V2]
+
+Serves v2.md, slice 18 and § *From slice 16's build*. Both were done by hand in
+slice 16; neither changes the package.
+
+- **`replay_versions.py --jobs N`.** Scenarios are independent, so each can be
+  a process of its own, the results printed in scenario order with one exit
+  code for all. Six at a time took 77 s for 16 scenarios. The time per command
+  is measured under load then, so a timing comparison stays at one job.
+- **A run's queries against the short views** (D-02e), a script in
+  `scripts/measure/`. From each run's `events.jsonl` it takes the `query-*`
+  calls and gives two tables. *Coverage*: the `--field` paths asked, against
+  the `Shape` each command has now; a field that was renamed or merged (a
+  reference for `osm_type` and `osm_id`) needs a stated equivalence, and a
+  whole object asked for (`tags`) is counted apart, since the event does not
+  say which part was wanted. *Size*: the same calls without `--field` under
+  two commits, on copies made by `open_copy.py`. 161 calls took 47 s, six at
+  a time.
+
 ## Two stops of one kind on a day [V2?]
 
 Watched, not planned (owner, 2026-12-30): built only if it happens again. Each run

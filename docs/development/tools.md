@@ -90,7 +90,9 @@ that document's path, and a path
 inside the run is relative to it. `--field` reads the whole data, the omitted
 paths included, and a key the view adds (`checks_passed`, `considered_count`)
 through `cli.short.widened`. A command's own cut is its `Shape` in `cli.short.SHAPES`;
-a command with none prints its data whole but for those two.
+a command with none prints its data whole but for those two. A `Shape` keeps
+what callers go on to ask for: a field left out costs a turn, one too many some
+bytes.
 
 ### Reading one figure: `--field`
 
@@ -262,7 +264,13 @@ which makes an unknown name an argparse failure and so already an
 `invalid_arguments` response — no code of its own.
 It answers an outline of the model by the document's own paths (`outline`),
 one line a field, and keeps the JSON Schema in its data out of the short view,
-for `--field schema…` (D-92).
+for `--field models.<name>.schema…` (D-92). `--model` repeats: `models` holds
+each model by its name, a single one too.
+
+`refusals.shape_problems` words a pydantic `ValidationError` for whoever wrote
+the document: each field by its path, what was wrong and the value given or its
+length, without pydantic's own text (D-92). A command refusing a draft itself
+uses it through `refusals.unread`.
 
 `refusals.attempted` translates exceptions into `Result.input_error` with a stable
 code, for `main` and for each step `apply-change` runs:

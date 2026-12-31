@@ -21,6 +21,7 @@ from gpx_to_trip.gpx_io import gpx_text, load_track, slice_points
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.research import MergedCandidates
+from gpx_to_trip.refusals import unread
 from gpx_to_trip.report.content import report_content
 from gpx_to_trip.report.document import report_sections, report_template
 from gpx_to_trip.report.html import report_html
@@ -481,7 +482,9 @@ def _read_prose(path: str | None, plan_version: int | None) -> tuple[ReportProse
     try:
         prose = ReportProse.model_validate(raw)
     except ValueError as exc:
-        raise Refusal("report_prose_unreadable", f"Could not read the prose {path}: {exc}") from exc
+        raise Refusal(
+            "report_prose_unreadable", f"Could not read the prose {path}: {unread(exc)}"
+        ) from exc
     if prose.plan_version != plan_version:
         raise Refusal(
             "report_prose_other_plan",

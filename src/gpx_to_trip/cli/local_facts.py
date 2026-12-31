@@ -30,6 +30,7 @@ from gpx_to_trip.local_facts_store import (
     write_store,
 )
 from gpx_to_trip.models.country_facts import CountryFacts
+from gpx_to_trip.refusals import unread
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.steps.reading import newest_request
 from gpx_to_trip.types.result import Issue, Result
@@ -252,7 +253,7 @@ def _handle_save(args: argparse.Namespace) -> Result:
         return Result.input_error(
             command,
             "local_facts_draft_invalid",
-            f"The draft {args.draft} is not a country-facts document: {exc}",
+            f"The draft {args.draft} is not a country-facts document: {unread(exc)}",
         )
     missing = unquoted(proposal)
     if missing:
@@ -308,7 +309,7 @@ def _handle_merge(args: argparse.Namespace) -> Result:
         return Result.input_error(
             command,
             "local_facts_proposal_invalid",
-            f"{args.proposal} is not a proposal save-local-facts wrote: {exc}",
+            f"{args.proposal} is not a proposal save-local-facts wrote: {unread(exc)}",
         )
     held = load(proposal.country)
     labels = label(proposal, held)
