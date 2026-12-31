@@ -12,6 +12,7 @@ from gpx_to_trip.constants.route import SUMMARY_PROFILE_BINS
 from gpx_to_trip.models import (
     MODELS,
 )
+from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 # --- schema ------------------------------------------------------------------
@@ -338,3 +339,15 @@ def test_inspect_route_refuses_a_span_ending_before_it_starts(capsys, single_day
     )
     assert envelope["status"] == "error"
     assert envelope["issues"][0]["code"] == "bad_span"
+
+
+def test_schema_given_a_run_is_recorded_in_it_and_answers_the_same(capsys, tmp_path):
+    run = open_run(_new_run(capsys, tmp_path))
+    argv = ("schema", "--example", "--model", "plan", "--model", "stop-fit")
+
+    _, alone = _run(capsys, *argv)
+    code, recorded = _run(capsys, *argv, "--run", str(run.path))
+
+    assert code == EXIT_OK and recorded["data"] == alone["data"]
+    (call,) = [e for e in run.events() if e.get("command") == "schema"]
+    assert call["status"] == "ok" and call["args"]["model"] == ["plan", "stop-fit"]

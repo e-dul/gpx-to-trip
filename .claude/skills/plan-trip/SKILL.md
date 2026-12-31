@@ -51,7 +51,7 @@ your context no longer holds them:
 uv run gpx-to-trip schema --example --model request-record \
   --model request-change --model asked-splits --model stage-selection \
   --model stop-fit --model research-plan --model stage-adjustment \
-  --model day-judgement --model plan --model report-prose
+  --model day-judgement --model plan --model report-prose --run <run>
 ```
 
 Read `schema --model <model>` only for a field the example does not show: it
@@ -141,16 +141,16 @@ for a rider who wrote one; most have not, and step 1 is where the request comes
 from instead.
 
 Take the run directory from `data.path` and use it for every later call. Do this
-first, the examples' call beside it (§ *Every call*): a call made before the run
-exists cannot be recorded into it.
+first: a call made before the run exists cannot be recorded into it.
 
-**Then start steps 2 and 3 at once, before step 1's read-back**: step 2's
-`inspect-route` (seconds), and step 3's `find-places-along-route` in the
-background, where a cold cache takes two to six minutes. **Never wait for it to
-send step 1's opening**: the read-back and the gaps go out while it runs, and
-its facts follow in your next message. The harness tells you when the background
-call ends, so no polling, `sleep` or wait loop. Read both responses before step
-3.1, and a discovery failure at once, even mid-question.
+**Then make the examples' call (§ *Every call*) and start steps 2 and 3 at once,
+before step 1's read-back**: step 2's `inspect-route` (seconds), and step 3's
+`find-places-along-route` in the background, where a cold cache takes two to six
+minutes. **Never wait for it to send step 1's opening**: the read-back and the
+gaps go out while it runs, and its facts follow in your next message. The
+harness tells you when the background call ends, so no polling, `sleep` or wait
+loop. Read both responses before step 3.1, and a discovery failure at once, even
+mid-question.
 
 **Where the rider's first message already says several days, save the request
 before starting step 3**: step 1's draft of what they said, `days` only where

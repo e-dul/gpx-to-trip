@@ -1,10 +1,10 @@
 # Slice 16 — a cheaper planner, same control
 
 **Status: designed 2026-12-30, its decisions settled by the owner**
-(§ *Settled by the owner*). Tasks 1 to 8 are done, core 1.5.2.
+(§ *Settled by the owner*). Tasks 1 to 8 are done, core 1.6.0.
 
-**To pick up:** task 9, the next paid step, on the owner's go and from a commit that
-holds task 8: § *Repeating the smoke set*. Until then
+**To pick up:** task 9, its last two multi-day runs, on the owner's go: § *Repeating the
+smoke set*, step 3, from `~/gpx-trial-16-after/repo` as it stands. Until then
 `~/gpx-trial-16-before` is kept as it is: it holds the recordings both sets need.
 
 ## What it is for
@@ -338,7 +338,21 @@ cd $T/repo && uv run --group trials python scripts/testing/smoke_run.py \
   --against $B/results/smoke-multi-day-short-20261230T183210Z.json
 ```
 
-It takes about 35 minutes, one run after another, so it runs in the background. Then:
+**Two runs come first** (owner, 2026-12-31), settled before either ran:
+
+1. One `route-1-lake-edit`, `--web --network recorded`, its pages from
+   `~/gpx-trial-smoke-14/recordings/single-day`: a stop changed during the run, on one day.
+   It has no set before it, so it checks behaviour and not savings.
+2. One `multi-day-short`, by the command above with `--trials 1`.
+3. On the owner's go, two more `multi-day-short` (`--trials 2`).
+
+- **Stop after either of the first two** if the planner mostly leaves `apply-change` unused,
+  gets stuck on a refusal, or loses a change of the rider's; after the second also at 83
+  turns or more, since the rule of § *How the change is measured* is then missed.
+- **The second run counts as the first of the three** if nothing the planner runs or reads
+  changes after it. If something does, it does not count and three new ones are run.
+
+Three multi-day runs take about 35 minutes, one after another, in the background. Then:
 
 - **Turns, cost, labels and misses** are in `$T/results/smoke-*-run-<n>.json`: `cost.turns`,
   `dollars.session_usd`, `labels`, `recording_misses`. Read `labels` there for every run:
@@ -347,8 +361,33 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
   the transcript is `~/.claude/projects/*/<session>.jsonl`, the session in the same file.
 - **The rounds** come from `$B/chain_rounds.py <session>:<run id> …`, a scratch script
   that already counts `apply-change`. It gave the last row of the table above.
+  It starts a round at every `apply-change`, so rounds do not compare with the set before;
+  the turns spent on the chain do (23, 21 and 33 before).
 - **Say if something other than the slice moved**: `versions` in both records names the
   model, Claude Code and the SDK.
+
+**The first two runs** (2026-12-31, core 1.5.2 at `68d3076`; the model, Claude Code, the SDK
+and the rider model as in the set before), in `~/gpx-trial-16-after/results`. Neither met a
+stop condition:
+
+| | Single day, lake edit | Multi-day, run 1 | Multi-day median before |
+|---|---:|---:|---:|
+| Planner turns | 44 | 66 | 88 |
+| Turns spent on the chain | 7 | 9 | 23 |
+| Cost without the rider model | $2.09 | $3.28 | $3.44 |
+| Median wait | 75 s | 48 s | 74 s |
+| Rider messages | 5 | 9 | 6 |
+
+- After the first `save-request` every change went through `apply-change`, 6 and 8 calls;
+  none was refused and no command of the chain was run by itself.
+- Every label with a judge and every property that applies passed in both.
+- The multi-day run is marked unreliable for one recording miss, on `save-research-plan`,
+  as run 2 of the set before was. It counts.
+- The skill says every call takes `--run`, and `schema` refused it, so the opening examples
+  call failed once in the single-day run. *Built 2026-12-31, core 1.6.0* (owner; D-92
+  amended): `schema` takes an optional `--run`, which records the call and changes no
+  answer. The remaining runs stay on `68d3076`, in `~/gpx-trial-16-after/repo`, so the set
+  measures 1.5.2 without it.
 
 ## Settled by the owner (2026-12-30)
 
@@ -740,7 +779,8 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
 Core 1.1.0 at task 3a, which adds a refusal; 1.2.0 at 3b, which removes an option; 1.3.0
 at task 4, which adds a command and a draft; 1.4.0 at task 5, which changes an option and
 the shape of a response; 1.5.0 at task 6, which adds an issue code; 1.5.1 at task 7,
-where only text goes; 1.5.2 at task 8, where a short view keeps three more fields. Web UI: a patch
+where only text goes; 1.5.2 at task 8, where a short view keeps three more fields; 1.6.0 during task 9, which
+adds an option to `schema`. Web UI: a patch
 at task 4, whose steps the page reads as commands (0.1.8), and at task 10. Task 3 moved none, its replays showing no difference, and neither do 2, 9
 and 11.
 

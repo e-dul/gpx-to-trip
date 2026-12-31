@@ -257,9 +257,8 @@ not the computation: a revision records the choice the computation exists to
 refuse to make.
 
 `schema` is the one subcommand that answers a question about the interface
-rather than about a trip. It takes no `--run`, for the same reason `--help` and
-`--version` do not: it describes the tool instead of doing planning work, so
-there is nothing about a run to record. Its `--model` uses `choices=sorted(MODELS)`,
+rather than about a trip, so it reads no run and works without one. Its `--run`
+is optional and only records the call, as on every calculation tool (D-92). Its `--model` uses `choices=sorted(MODELS)`,
 which makes an unknown name an argparse failure and so already an
 `invalid_arguments` response — no code of its own.
 It answers an outline of the model by the document's own paths (`outline`),

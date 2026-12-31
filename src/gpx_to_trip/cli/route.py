@@ -104,7 +104,7 @@ def _add_schema(subparsers: Any) -> None:
         "Print the models a caller writes or reads: an outline by the document's "
         "paths, the JSON Schema by --field models.<name>.schema.",
         reads="nothing",
-        writes="nothing; it takes no --run",
+        writes="nothing",
         decisions="D-02, D-92",
     )
     parser.add_argument(
@@ -123,6 +123,7 @@ def _add_schema(subparsers: Any) -> None:
             "places, which are placeholders."
         ),
     )
+    add_run_option(parser)
     parser.set_defaults(handler=_handle_schema)
 
 

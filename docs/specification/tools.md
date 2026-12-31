@@ -406,7 +406,10 @@ refused).
 
 **Rests on.** D-18.
 
-**Detail.** `--model` repeats, so the shapes a step needs are one call: `models`
+**Detail.** `--run` is optional and changes no answer: with it the call is in the
+run's event log like any other, so a run shows the lookups it made (owner,
+2026-12-31; planners passed it unasked and were refused, 7 times in 3 recorded
+sessions). `--model` repeats, so the shapes a step needs are one call: `models`
 holds each by its name, for one model as for several, so a path reads the same
 in both and says which model it reads. A model with no example refuses an `--example`
 call and is named. A model's description is its docstring's first paragraph: the
