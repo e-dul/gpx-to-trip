@@ -76,9 +76,7 @@ def profile_svg(content: MapContent, title: str) -> str:
     ]
     out += _axes(first, last, low, high, x, y)
     for day, line in content.profile:
-        colour = (
-            MAP_DAY_COLOURS[(day - 1) % len(MAP_DAY_COLOURS)] if content.day is None else "#c0392b"
-        )
+        colour = MAP_DAY_COLOURS[(day - 1) % len(MAP_DAY_COLOURS)]
         path = " ".join(f"{x(km):.1f},{y(h):.1f}" for km, h in line)
         base = f"{x(line[-1][0]):.1f},{_BOTTOM} {x(line[0][0]):.1f},{_BOTTOM}"
         out += [

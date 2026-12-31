@@ -155,9 +155,10 @@ morning after a night — and the tool places the stop there whatever its
 kilometre; a stop with no part read is on the ride, its day the one whose
 riding passes its kilometre. A stop tied to climbs ("after bigger climbs")
 takes the climbs from the day's listing (D-110), and the plan says which
-of them the rider's words were read as. A place found in the overnight area a day ends
-in, no rider's stop, is that day's evening by the area. Ask only where
-the choice matters: hours that suit the morning, an evening that runs past
+of them the rider's words were read as: a rest after a climb is named by that
+climb wherever the stop is shown, never as a break at a kilometre. A place
+found in the overnight area a day ends in, no rider's stop, is that day's
+evening by the area. Ask only where the choice matters: hours that suit the morning, an evening that runs past
 dusk. The area's own services — the evening's food, anything for the night —
 are researched where the rider asks for them, and otherwise told as the
 area's mapped counts; the next morning's shop is the first stretch of the

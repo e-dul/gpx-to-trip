@@ -146,10 +146,11 @@ first: a call made before the run exists cannot be recorded into it.
 **Then make the examples' call (§ *Every call*) and start steps 2 and 3 at once,
 before step 1's read-back**: step 2's `inspect-route` (seconds), and step 3's
 `find-places-along-route` in the background, where a cold cache takes two to six
-minutes. **Never wait for it to send step 1's opening**: the read-back and the
-gaps go out while it runs, and its facts follow in your next message. The
-harness tells you when the background call ends, so no polling, `sleep` or wait
-loop. Read both responses before step 3.1, and a discovery failure at once, even
+minutes. **Step 1's opening waits for nothing**: the read-back goes out as text of
+its own as soon as the request is saved, or drafted where a gap is open, even
+where discovery has already answered. A gap that is asked ends the turn; with
+none, go on to the nights in the same turn. The harness tells you when the
+background call ends, so no polling, `sleep` or wait loop. Read both responses before step 3.1, and a discovery failure at once, even
 mid-question.
 
 **Where the rider's first message already says several days, save the request
@@ -308,7 +309,8 @@ needs the release (`request_locked_stop_edited`).
   in their own words; no tool reads it, `save-research-plan` echoes it. A
   break rhythm or length is `break_every`, a resupply rhythm `resupply_every`.
   Words tied to climbs (*"after bigger climbs"*) read `inspect-route --climbs
-  --from-km --to-km` per day; say which listed climbs they were taken as (D-110).
+  --from-km --to-km` per day; say which listed climbs they were taken as (D-110),
+  each rest a stop named by its climb (step 3.1).
 - **Daylight is not a limit here** (D-75): do not raise or ask about it at
   §1. What the rider says of it («home before dark») goes to `notes` in
   their words, never `limits.max_finish_time`; step 4.1 tells it from the
@@ -445,11 +447,13 @@ to read it is `{}`.
   position keeps the reading's `name`, and the plan calls the stop by it: read
   *"Window Rock at Millbrook"* as `name: "Window Rock", settlement: "Millbrook"`
   even where the pass holds no such place, never as the town alone, which names
-  the stop «Sightseeing in Millbrook». A better reading is a `readings` entry
-  instead. The call keeps what you decided for a line read the same way, or
-  edited only in its words or minutes (`carried`,
-  `stop_decision_carried_across_edit`, D-55), and `stop_decision_not_carried`
-  names a decision to make again.
+  the stop «Sightseeing in Millbrook». A rest after a climb takes `name: "Rest
+  after the climb to km 72"`, `kind: "rest"`, and in the same draft a `settled`
+  entry with the climb's top as its `position`; unnamed, it reads «Break at km
+  72». A better reading is a `readings` entry instead. The call keeps what you
+  decided for a line read the same way, or edited only in its words or minutes
+  (`carried`, `stop_decision_carried_across_edit`, D-55), and
+  `stop_decision_not_carried` names a decision to make again.
 - **A line that names no place** comes back unresolved like a name nothing
   matched. Decide what it is: a preference moves to `preferences.interests`
   (and `interest_categories` where it maps) in a new request version, the

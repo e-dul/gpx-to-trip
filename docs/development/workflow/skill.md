@@ -89,9 +89,11 @@ flowchart TB
 ## Steps 0–3.1: the request, the route and the places
 
 Step 0 starts steps 2 and 3 before step 1's read-back; discovery runs in the
-background while the rider reads it, and the opening never waits for it. Where
-the rider's first message says several days, the request is saved before step
-3 starts, so the first pass includes `overnight` (D-84).
+background while the rider reads it, and the opening never waits for it: it is
+sent as text of its own once the request is saved, and where it asks nothing the
+nights follow in the same turn. Where the rider's first message says several
+days, the request is saved before step 3 starts, so the first pass includes
+`overnight` (D-84).
 
 ```mermaid
 flowchart TB

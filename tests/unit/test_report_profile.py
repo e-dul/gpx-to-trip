@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
+import pytest
+
 from gpx_to_trip.report.profile import profile_svg
 from gpx_to_trip.types.report import MapContent, MapEnd, MapLabel, MapStop
 
@@ -126,3 +128,19 @@ def test_names_rising_towards_each_other_across_the_same_width_do_not_both_stand
 
 def test_names_far_enough_apart_all_stand():
     assert _named(_view().labels) == ["Start & Co", "Midway"]
+
+
+@pytest.mark.parametrize("day", [1, 2, 3, 7])
+def test_a_days_own_profile_is_in_the_colour_the_whole_trip_gives_that_day(day):
+    def colours(svg: str) -> list[tuple[str | None, str | None]]:
+        root = ET.fromstring(svg)
+        lines = [p.get("stroke") for p in root.iter(f"{_NS}polyline")]
+        return list(zip(lines, [p.get("fill") for p in root.iter(f"{_NS}polygon")], strict=True))
+
+    bare = {"stops": (), "ends": (), "labels": ()}
+    whole = _view(day=None, profile=tuple((d, HEIGHTS) for d in range(1, 8)), **bare)
+    own = _view(day=day, profile=((day, HEIGHTS),), **bare)
+
+    drawn = colours(profile_svg(own, f"Height of day {day}"))
+    assert drawn == [colours(profile_svg(whole, "Height"))[day - 1]]
+    assert drawn[0][0] == drawn[0][1]

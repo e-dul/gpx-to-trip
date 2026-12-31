@@ -45,6 +45,7 @@ known fault; S, rarely, or a small gain.
 |---|---|---|---|---|---|
 | 6 | What research finds on a place inside the rider's stop is told at that stop | M | the report tells what research found on a must-see | | *A finding on a place inside the rider's stop* |
 | 7 | A block's places to see are kept in the plan and shown at its stop, each with what research found | L | the report can be followed during a town block | no catalogue of sights: V3 | *The places to see during a block have no home* |
+| 17 | A stop's stored reason stays within its length on a long track | M | a rider's stop is not refused for a text the code wrote | the reason's wording only | § *What is already known*, *A stop refused* |
 
 **D. The wait, and the services asked**
 
@@ -89,6 +90,9 @@ Proposed with this draft, for the items that had no outcome:
 - The geosearch review ends in a decision: kept, changed or dropped (10)
 - A service that refuses again after its wait gets no further request in that call, and
   the places left are reported as not looked up (14)
+- The expected failure of 17 passes, its marker removed
+- The closing run is the first to follow two lines slice 16 added to the skill last: the
+  read-back is sent before the nights, and a rest after a climb is named for it
 - One replay against slice 16's closing commit shows no difference that no task claimed,
   and every claim is seen (12)
 
@@ -140,6 +144,19 @@ Checked on 2026-12-31 against the code (core 1.6.0) and the recorded runs.
   186 of the box's 481 places (39%), small rivers included; lakes were not tried. One query
   for rivers, bridges and larger water took 5.5 s and 0.5 MB; a whole track is not measured.
 
+**A stop refused for the code's own text** (17; slice 16's closing run,
+`20261231T123411Z-multi-day-alt`). `_left_out` (`resolve_match.py`) counts the places a match
+leaves out by 10 km stretch, so on a long track its sentence passes the 300 characters
+a reason may have. «Jasna Góra» on day 1 was refused with `invalid_plan`, about 20 s of the
+rider's wait, and the planner read two source files to find a way round. Held by a strict
+expected failure, `test_a_reason_counting_a_long_tracks_stretches_stays_within_its_length`
+in `tests/unit/test_resolve_match.py`.
+
+**In the same run**, two more cases for 1 and 16: the planner worked out Okiennik Wielki's
+distance with a script over the GPX and told the rider 550 m where the pass says 565 m,
+and read the places file by script three times, for places near a coordinate, one place
+by its id, and those in Kraków's old town.
+
 **The prefetch.**
 
 - One 10 s timeout for every site (`_FETCH_TIMEOUT_S`, `prefetch/fetch.py`).
@@ -164,8 +181,8 @@ until it is checked against the page's own text.
 2. **The three notes of v2.md's category 5 that the approved list left out are in scope**
    (13, 15, 16). The design refines them.
 3. **One slice or two is decided once the design is complete**, from its tasks. For that
-   decision: 16 items are many for a slice meant to be small; one closing run can show 1
-   to 7 together; and if 8 needs the background form, that part changes how the planner
+   decision: 16 items (17 with slice 16's closing run) are many for a slice meant to be
+   small; one closing run can show 1 to 7 together; and if 8 needs the background form, that part changes how the planner
    runs the first steps, so it is the likeliest to stand alone.
 4. **A place across water is marked, not priced** (3; refined at the design). Its detour
    stays D-49's straight line, shown as a minimum: "at least 6 min, across the river". The
@@ -239,5 +256,5 @@ D-24 if the query form changes.
 - **A radius by town size, a spread by a shallow research pass, research as small tasks,
   facts kept across trips**: V3.
 - **A routed detour**: V4.
-- **Development tools**: slice 18 holds its two candidates; this slice builds only what
+- **Development tools**: slice 18 holds its candidates; this slice builds only what
   the bench and the closing replay need.

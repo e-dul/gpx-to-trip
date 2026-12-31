@@ -1,10 +1,10 @@
 # Slice 16 — a cheaper planner, same control
 
 **Status: designed 2026-12-30, its decisions settled by the owner**
-(§ *Settled by the owner*). Tasks 1 to 10 are done, core 1.6.0, web UI 0.1.9.
+(§ *Settled by the owner*). All tasks are built and run, core 1.6.1, web UI 0.1.9.
 
-**To pick up:** task 11, the closing run, which the owner drives on the page.
-`~/gpx-trial-16-before` and `~/gpx-trial-16-after` hold both smoke sets.
+**To pick up:** the owner's approval of the closed state: the targets missed and the
+artwork wish lost, both in task 11. `~/gpx-trial-16-before` and `~/gpx-trial-16-after` hold both smoke sets.
 
 ## What it is for
 
@@ -830,13 +830,74 @@ passed in all three.
   § *Done when* holds, and the review gives the context's size over the run, its share
   of the cost, and what was asked or read again after any summary.
 
+  *Run 2026-12-31*, `20261231T123411Z-multi-day-alt`, on core 1.6.0 from `0d07ec8` with
+  uncommitted changes: Częstochowa to Kraków, 189.5 km, discovery from the cache. Plan v3
+  accepted, 22 of 23 checks, no grader failed.
+
+  | | This run | Page run, 12-30 | Target |
+  |---|---:|---:|---:|
+  | Planner turns, rider messages | 141, 13 | 166, 13 | |
+  | Turns a rider message | 10.8 | 12.7 | at most 9 |
+  | Planner cost a rider message | $0.54 | $0.51 | at most $0.30 |
+  | Median wait for an answer | 86 s | 82 s | at most 40 s |
+  | Stops in the request | 44 | 18 | |
+
+  - **The targets are missed.** Turns fell; cost and wait did not. The two runs are on
+    different tracks, and this request is over twice as long, so each change was larger to
+    write and to read back. The rest is slices 19 to 21.
+  - **The context**: 45.0k tokens at the first turn, 365.6k at the largest. Of the
+    planner's $7.04, reading it again took $2.83 (40%), what enters it $2.58 (37%), output
+    $1.63 (23%). The six workers cost $0.17 together.
+  - **The summary** came at 2,296 s, inside an answer: 367.7k tokens to 25.3k, 38 s of that
+    answer's 132 s. After it the planner loaded the skill again, read the request and its
+    last draft whole (25 KB) and searched its own transcript three times. The rider was
+    asked nothing twice. The context was back at about 290k by the end.
+  - **Every wish in the plan or named as not served: partial.** The rider asked for
+    «artwork, statues and murals»; a sculpture was researched for it and never mentioned
+    again.
+  - **The owner's judgement**: the stops proposed are really good, the table under the map
+    is a good idea, and the days no longer feel mixed, which needs more runs to be sure.
+  - **Where its findings went**: three small ones to task 12; the others to slice 17
+    (docs/plan/slice-17.md, item 17) and to slices 18, 19, 20 and 22 (v2.md § *From slice
+    16's closing run*).
+
+- [x] **12. Three small fixes from the closing run** (owner, 2026-12-31).
+  *Done when* a day's own map and profile have the colour the whole trip gives that day
+  (L0), nothing else a run writes changes (replays), and the skill asks for the two
+  behaviours below, the second tried on a copy of the run.
+
+  - *The opening sent at once.* The first answer took 83 s, though the request was saved at
+    41 s: the planner held the read-back until the nights were ready. It is now sent as
+    text of its own once the request is saved, and the nights follow in the same turn.
+  - *A rest after a climb named for it.* Nine rows read «Break at km 72.2». The skill now
+    has such a stop read with a name and settled at the climb's top, and it shows as «Rest
+    after the climb to km 72».
+  - *The day's colour.* A day's own map and profile were red whatever the day.
+
+  *Built 2026-12-31* (core 1.6.1; the web UI as it was, its days already coloured so):
+  - Cases: days 1, 2, 3 and 7 against the whole trip's drawing, map and profile; 2 and 3
+    fail on the code before.
+  - All 16 scenarios replayed against `0d07ec8`: no document or response differs. The tool
+    does not compare drawings, so the closing run's report was written again on a copy:
+    of its eight, only day 2's and day 3's map and profile differ, and only in colour.
+  - On the copy, a reading with the name and no kilometre, settled in the same draft,
+    is placed at km 72.19.
+  - Procedure §1 and §3.1 and the skill's workflow drawing say the same.
+  - Readers' grep: `MAP_DAY_COLOURS|c0392b|2c6fbb` over `src`, `web`, `tools`, `scripts` and
+    `tests`: `dev/svg.py`, a red of its own; `dev/page.py` and the web client's
+    `TripMap.tsx`, which already colour by day.
+  - Not shown by any run yet: the two lines of the skill. The smoke figures and task 11's
+    were measured before them; slice 17's closing run is the first to follow them.
+  - The skill is 1,233 lines against its budget of 1,200.
+  - Tool candidates: drawings compared by `replay_versions.py`; by hand once here.
+
 ## Versions
 
 Core 1.1.0 at task 3a, which adds a refusal; 1.2.0 at 3b, which removes an option; 1.3.0
 at task 4, which adds a command and a draft; 1.4.0 at task 5, which changes an option and
 the shape of a response; 1.5.0 at task 6, which adds an issue code; 1.5.1 at task 7,
 where only text goes; 1.5.2 at task 8, where a short view keeps three more fields; 1.6.0 during task 9, which
-adds an option to `schema`. Web UI: a patch
+adds an option to `schema`; 1.6.1 at task 12, where only a drawing's colour changes. Web UI: a patch
 at task 4, whose steps the page reads as commands (0.1.8), and at task 10. Task 3 moved none, its replays showing no difference, and neither do 2, 9
 and 11.
 
@@ -846,13 +907,13 @@ and 11.
 change to what the planner runs. 3 comes before 4, so a move and a new behaviour are
 never compared at once, and 7 stays apart from both for the same reason. 3a comes before
 3b, which takes away the buffer's guard, and both before 4, which then needs no rule for
-the buffer. 8 needs 4, 5 and 6; 9 needs 3 to 8, 3a and 3b included; 10 needs 4's event and 9's result; 11 needs all.
+the buffer. 8 needs 4, 5 and 6; 9 needs 3 to 8, 3a and 3b included; 10 needs 4's event and 9's result; 11 needs all, and 12 comes from what 11 found.
 
 ## What it deliberately leaves out
 
 - **Code choosing the next step**, and entries for the other commands: slice 19.
 - **Keeping a long run's context small**: V3 (docs/plan/future/v3.md § *What can leave
-  the planner's context mid-run*), which waits for task 11's figures.
+  the planner's context mid-run*); task 11 holds this slice's figures for it.
 - **A stop's choice carrying its reason**: v2.md § *What the request asks and a stop
   records*.
 - **Places to see during a block**: slice 17.
