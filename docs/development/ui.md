@@ -51,6 +51,10 @@ The route moves with the planner's messages, never ahead of them. Before a
 choice it marks the areas offered for the night; a day drawn dashed, *(draft)*
 on its button, is one the planner has not discussed with you yet.
 
+The day the conversation is about opens by itself, with its stops as a table
+under the height profile. Another day you pick stays open until the conversation
+moves to another day, or to the whole trip.
+
 Work the planner has sent to the background is listed above the turn line, the
 search for places with the kinds found so far. You can answer meanwhile; the
 planner also goes on by itself when the work is done.

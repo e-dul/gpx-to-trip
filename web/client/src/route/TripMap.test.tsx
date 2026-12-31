@@ -11,6 +11,7 @@ const view = (key: string, days: number[], stops: string[]): MapView => ({
     minutes: 5, yours: true,
   })),
   nights: [], offered: [], drafts: [], settlements: [], profiles: { "0": "<svg></svg>" },
+  discussed: 0, tables: {},
 });
 
 let size = 0;
@@ -81,4 +82,39 @@ test("a place's name is text, never HTML", () => {
   fireEvent.click(document.querySelector(".stop")!);
   expect(document.querySelector(".leaflet-popup-content strong")!.textContent).toBe("<img src=x>");
   expect(document.querySelector(".leaflet-popup-content img")).toBeNull();
+});
+
+test("the pane opens the day discussed, and the rider's own pick stays until that is another", () => {
+  size = 600;
+  const pressed = () => document.querySelector("[aria-pressed=true]")!.textContent;
+  const about = (discussed: number, key = "a"): MapView => ({
+    ...view(key, [1, 2, 3], ["One"]), discussed,
+    tables: { "1": "<p>Table 1</p>", "2": "<p>Table 2</p>", "3": "<p>Table 3</p>" },
+  });
+  const { rerender } = render(<RoutePane view={about(1)} tiles={null} visible />);
+  const say = (next: MapView) => rerender(<RoutePane view={next} tiles={null} visible />);
+  expect(pressed()).toBe("Day 1");
+  screen.getByText("Table 1");
+  fireEvent.click(screen.getByText("Day 2"));
+  say(about(1, "b")); // day 1 again, changed
+  expect(pressed()).toBe("Day 2");
+  screen.getByText("Table 2");
+  say(about(3, "b"));
+  expect(pressed()).toBe("Day 3");
+  say(about(1, "b")); // the pick is spent, not waiting for its day to come back
+  expect(pressed()).toBe("Day 1");
+  say(about(0, "b"));
+  expect(pressed()).toBe("Whole trip");
+  expect(screen.queryByText(/^Table/)).toBeNull();
+});
+
+test("a one-day trip's table stands under its profile, and says what it leaves out until planned", () => {
+  size = 600;
+  const day: MapView = { ...view("a", [1], ["One"]), tables: { "0": "<p>The table</p>" } };
+  const { rerender } = render(<RoutePane view={day} tiles={null} visible />);
+  screen.getByText("The table");
+  screen.getByText(/stops only offered are not in it/);
+  rerender(<RoutePane view={{ ...day, key: "b", stage: "planned" }} tiles={null} visible />);
+  screen.getByText("The table");
+  expect(screen.queryByText(/stops only offered/)).toBeNull();
 });

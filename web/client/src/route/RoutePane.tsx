@@ -24,9 +24,17 @@ interface Props {
 }
 
 export function RoutePane({ view, tiles, visible }: Props) {
-  const [picked, setPicked] = useState(0);
+  const { discussed } = view;
+  const [followed, setFollowed] = useState(discussed);
+  const [picked, setPicked] = useState(discussed);
+  // The rider's own pick stays until the conversation is about another day.
+  if (followed !== discussed) {
+    setFollowed(discussed);
+    setPicked(discussed);
+  }
   const [ground, setGround] = useState(() => localStorage.getItem("tiles") !== "off");
   const day = view.days.includes(picked) ? picked : 0;
+  const table = view.tables[String(day)];
 
   const change = (on: boolean) => {
     localStorage.setItem("tiles", on ? "on" : "off");
@@ -59,8 +67,19 @@ export function RoutePane({ view, tiles, visible }: Props) {
         )}
       </div>
       <TripMap view={view} day={day} tiles={ground ? tiles : null} visible={visible} />
-      {/* Drawn and escaped by the package. */}
-      <div id="profile" dangerouslySetInnerHTML={{ __html: view.profiles[String(day)] ?? "" }} />
+      <div id="below">
+        {/* Drawn and escaped by the package. */}
+        <div id="profile" dangerouslySetInnerHTML={{ __html: view.profiles[String(day)] ?? "" }} />
+        {table && (
+          <div id="day">
+            {view.stage === "chosen" && (
+              <p className="quiet">As chosen so far; stops only offered are not in it.</p>
+            )}
+            {/* The server's Markdown; raw HTML is refused there. */}
+            <div className="planner" dangerouslySetInnerHTML={{ __html: table }} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

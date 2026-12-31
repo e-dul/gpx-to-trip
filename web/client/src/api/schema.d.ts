@@ -416,6 +416,9 @@ export interface components {
          * @description The route pane. ``key`` changes only when what is drawn does.
          *
          *     ``drafts``: the days drawn that no message has put to the rider yet.
+         *     ``discussed``: the day the conversation is about, 0 the whole trip.
+         *     ``tables``: a day's stops as the chat shows them, in Markdown; under 0 a
+         *     one-day trip's, as its profile is.
          */
         MapView: {
             /** Key */
@@ -439,8 +442,17 @@ export interface components {
             days: number[];
             /** Drafts */
             drafts: number[];
+            /**
+             * Discussed
+             * @default 0
+             */
+            discussed: number;
             /** Profiles */
             profiles: {
+                [key: string]: string;
+            };
+            /** Tables */
+            tables: {
                 [key: string]: string;
             };
         };
@@ -713,7 +725,7 @@ export interface components {
         };
         /**
          * Worker
-         * @description ``finished``: when its result came, or when it was lost and none will.
+         * @description ``started``: when it was called. ``finished``: when its result came, or it was lost.
          */
         Worker: {
             /** Topic */

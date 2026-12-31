@@ -133,6 +133,14 @@ def create_app(
             item.text = markdown.render(item.text)
             item.notes = [markdown.render(note) for note in item.notes]
 
+    def with_html(found: State) -> State:
+        """Its texts as HTML. The map is the recording's, kept for the next answer: copied."""
+        rendered(found.chat)
+        if found.map is not None:
+            tables = {day: markdown.render(text) for day, text in found.map.tables.items()}
+            found.map = found.map.model_copy(update={"tables": tables})
+        return found
+
     def written(recording: Recording, version: int) -> Path:
         """A report's file, where the run says it is: older runs hold it in another folder."""
         for document in recording.documents:
@@ -159,18 +167,14 @@ def create_app(
     def state(recording: Run, index: int) -> State:
         if not 0 <= index < len(steps(recording)):
             raise HTTPException(404, "no such moment")
-        found = state_at(recording, steps(recording)[index])
-        rendered(found.chat)
-        return found
+        return with_html(state_at(recording, steps(recording)[index]))
 
     @app.get("/api/runs/{run}/state")
     def newest_state(recording: Run) -> State:
         """All the run holds, as a page following it asks for."""
         if not steps(recording):
             raise HTTPException(404, "nothing is said in it yet")
-        found = state_now(recording, steps(recording)[-1])
-        rendered(found.chat)
-        return found
+        return with_html(state_now(recording, steps(recording)[-1]))
 
     @app.get("/api/runs/{run}/debug/message/{message}")
     def debug_message(recording: Traced, message: int) -> MessageDebug:

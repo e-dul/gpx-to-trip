@@ -1,10 +1,10 @@
 # Slice 16 — a cheaper planner, same control
 
 **Status: designed 2026-12-30, its decisions settled by the owner**
-(§ *Settled by the owner*). Tasks 1 to 9 are done, core 1.6.0.
+(§ *Settled by the owner*). Tasks 1 to 10 are done, core 1.6.0, web UI 0.1.9.
 
-**To pick up:** task 10, the page, offline. `~/gpx-trial-16-before` and
-`~/gpx-trial-16-after` hold both smoke sets.
+**To pick up:** task 11, the closing run, which the owner drives on the page.
+`~/gpx-trial-16-before` and `~/gpx-trial-16-after` hold both smoke sets.
 
 ## What it is for
 
@@ -219,13 +219,14 @@ report, the page or a command's response. The field stays, empty, so older 1.x r
 read (D-48). *Rejected:* keeping a sentence for each fact no field holds, which nobody
 would read either, and which another of the run's documents holds or gives.
 
-**15. The page opens the day the last message shows**, until the rider picks another,
-and shows that day's table under its profile. A message showing no day, or several,
-opens the whole trip. D-117 is amended.
+**15. The page opens the day the last message showing any day shows**, the whole trip
+where that shows several, and that day's table under its profile. The rider's own pick
+holds until the conversation moves to another day. The day is drawn as last adjusted.
+D-117 is amended (owner, 2026-12-31).
 
 **16. A worker is out from the call that starts it, not from its brief.** The recording
 gains the transcript's `Agent` calls, each matched to the brief its prompt names. A run
-with no transcript shows a worker only once its result is in.
+with no transcript shows no worker out; its result is a step all the same.
 
 ### Where the code is
 
@@ -782,10 +783,48 @@ passed in all three.
   `apply-change`.
   *Run 2026-12-31*, $12.26 with the rider model and the single-day run: § *How the change
   is measured*, *The set after*. The rule is met.
-- [ ] **10. The page** (rules 15, 16, and the call's steps in its progress line).
+- [x] **10. The page** (rules 15, 16, and the call's steps in its progress line).
   *Done when* server tests show the day opened at each message of a written dialogue and
   a replaced brief not shown as a worker, and a client test shows the rider's own pick
-  kept.
+  kept until the conversation moves on.
+
+  *Reviewed against the code and 20 recorded runs before building* (2026-12-31); the owner
+  settled the first three:
+  - Rule 15 opened the whole trip at a message showing no day. 51 of 140 messages show
+    none, 32 of them while one day is discussed. Such a message now changes nothing: 50
+    changes of the open day against 79.
+  - A pick held for good ended the following. It now holds until another day is discussed.
+  - After `adjust-variant` the page drew the day as before it, so 9 messages of the six
+    multi-day smoke runs would have stood beside a table with a stop they had replaced.
+  - The page read a plan's days as a variant's, so its table would have said «—» for all
+    research.
+  - A one-day trip has no day to pick, so its table would never have shown.
+  - The progress line has named the call's steps since task 4. In playback they were up to
+    24 steps at one time, each changing nothing.
+
+  *Built 2026-12-31* (web UI 0.1.9; the core as it was; D-117 amended):
+  - `MapView` gains `discussed` and `tables`; `Recording` gains `agents`, and `then`, the
+    run as it stood at a time, for the core to apply an adjustment to.
+  - On those runs: no two playback steps at one time (60 for 84 in the longest smoke run
+    after), and nobody out at the end, the two replaced briefs included. The page's table
+    against the message's, for each day a message shows: 117 of 137 lack no row. Of the
+    20, 14 are 0.78.0's, whose stop names were worded otherwise, 2 messages hold no table,
+    2 quote a name without its marks and 2 show an offer or a merged place.
+  - Seven messages offer stops the page does not hold: `fit-stops` writes no document. The
+    line over the table says so.
+  - Decided while building: the profile and the table scroll together under the map; a
+    call's one step in playback is named by its last; a worker called again after a loss is
+    two, the first ended by the loss; an adjustment that no longer applies leaves the track
+    alone, as unreadable days do.
+  - Cases: the table is the one `adjust-variant` gives; a plan's rows are the report's; a
+    one-day trip; a pick spent once the day changes, not kept for its return.
+  - Readers' grep: `\.workers|workers\(` and `profiles|drafts` over `web`, `tools`,
+    `scripts`: `chat/underWay.ts`, which lists those not finished, and `route/`.
+  - Seen and not built: `DAY_LINE` also takes a sentence opening with a day that holds a
+    speed, «Day 3 meal …: At 19 km/h», once in these runs and about that day.
+  - Only a driven run shows whether the days are easier to follow: task 11.
+  - Tool candidates: the page's table against each message's, over recorded runs, by
+    scratch script here; a screenshot of the web UI at a step, taken by hand.
 - [ ] **11. The closing run**, once task 9 is settled. The owner plans three days on the
   page and judges the plan and whether the days are easier to follow. *Done when*
   § *Done when* holds, and the review gives the context's size over the run, its share

@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from gpx_to_trip.runs import close_run, open_run
-from gpx_to_trip_web.library.recording import Command, Document, Message, Recording, load
+from gpx_to_trip_web.library.recording import Agent, Command, Document, Message, Recording, load
 
 ROOT = Path(__file__).resolve().parents[3]
 SCENARIO = ROOT / "tests" / "fixtures" / "scenarios" / "multi-day-short"
@@ -58,6 +58,7 @@ def written(tmp_path: Path) -> Recording:
             Command(at(14), "inspect-route"),
             Command(at(130), "close-run"),
         ],
+        agents=[Agent(at(33), '{"prompt": "Your brief is at /r/workers/brief.json"}')],
         track=[],
     )
 

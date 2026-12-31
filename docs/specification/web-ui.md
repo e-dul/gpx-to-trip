@@ -143,9 +143,11 @@ while a worker runs and says so, and those messages would be folded away.
 ended a turn, and moves with its next message. It is the track until there is a
 proposal; then the track with every overnight area the outline offers marked
 (D-104), and none as the night; from the first choice on, the days, nights and
-stops of the chosen variant, or of the saved plan where that is newer. A chosen
-day is a draft, dashed and named so, until a message has shown it. One rule
-holds for a live run, a turn cut short and a playback.
+stops of the chosen variant as last adjusted (D-60), or of the saved plan where
+that is newer. A chosen day is a draft, dashed and named so, until a message has
+shown it. The day open is the one the last message showing any day shows, the
+whole trip where it shows several; the rider's own pick holds until that
+changes. One rule holds for a live run, a turn cut short and a playback.
 
 **Why.** A choice is written before the message that presents it. In a live
 two-day run the map was ahead of the chat six times, by 28 to 102 s, and drew
@@ -157,19 +159,32 @@ was saved at minute 35 of 40, and the chosen variant held the days and stops
 from minute 5. A proposal made after a choice is the planner's working copy
 until it is chosen.
 
-**Rejected.** *The newest document as soon as it is written*, this entry's rule
+The open day follows because a rider had to switch it by hand at each step. In 11
+recorded trips of several days, 51 of 140 messages show no day, 32 of them while
+one day is discussed: findings and questions about it. The adjusted day is drawn
+because the message shows it: in 9 messages of six runs the page held a stop the
+message had replaced.
+
+**Rejected.** *The whole trip at a message that shows no day*: the pane would
+leave the day in the middle of its discussion, 79 changes over those trips
+against 50. *A pick that holds for good*: one click ends the following, or needs
+a control to start it again. *Only marking the day on its button*: the rider
+still switches by hand. *The newest document as soon as it is written*, this entry's rule
 before. *The starting split drawn as proposed days*: its boundary reads as the
 night. *A day discussed once its research is planned*: that came 5 minutes after
 the day was put to the rider.
 
-**Rests on.** D-104, D-113, D-116.
+**Rests on.** D-60, D-104, D-113, D-116.
 
 **Detail.** A message shows a day by the line the core writes for it, the day's
 number and its length; a sentence that only names the day does not count. A
 saved plan has no drafts. The areas offered are each outline night's own and
 the nearest before and after it, and those of a split the rider asked to weigh.
 Where no day count is stated, that is the areas of every count offered. The
-recommended area is in no document, so it is not marked apart.
+recommended area is in no document, so it is not marked apart. Under an open
+day's profile, and a one-day trip's, stands that day's table as the chat and the
+report lay it out, a saved plan's with its research. A stop a message only
+offers is not in it, which a line above the table says until there is a plan.
 
 ### D-118 — The map's background is OpenStreetMap's tiles, on by default
 

@@ -46,7 +46,10 @@ nav button[aria-selected=true] { border-color: var(--accent); font-weight: 600; 
 .choices { display: flex; gap: .25rem; }
 .choices button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
 #map { flex: 1; min-height: 12rem; background: #eceeea; }
-#profile { background: #fff; border-top: 1px solid var(--line); text-align: center; }
+#below { flex: 0 1 auto; min-height: 0; max-height: 52vh; overflow-y: auto; background: #fff; border-top: 1px solid var(--line); }
+#profile { text-align: center; }
+#day { padding: 0 1rem .5rem; border-top: 1px solid var(--line); }
+#day p { margin: .5rem 0 0; }
 #profile svg { display: block; width: 100%; height: auto; max-height: 30vh; }
 #page { flex: 1; border: 0; background: #fff; }
 

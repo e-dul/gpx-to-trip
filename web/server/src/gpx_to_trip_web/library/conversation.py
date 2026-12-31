@@ -91,6 +91,17 @@ def losses(transcript: Path) -> list[tuple[str, str]]:
     return [(lost[call], given) for call, given in calls.items()]
 
 
+def agents(transcript: Path) -> list[tuple[str, str]]:
+    """Each agent the planner started: when, and its call's input as JSON."""
+    return [
+        (record["timestamp"], json.dumps(block["input"], ensure_ascii=False))
+        for _, record in export_dialogue.main_chain(transcript)
+        if record["type"] == "assistant"
+        for block in record["message"]["content"]
+        if block.get("type") == "tool_use" and block["name"] == "Agent"
+    ]
+
+
 def tells_turns(run: Path) -> bool:
     """Whether the run's dialogue says where the planner stopped, so it can stand alone."""
     path = run / DIALOGUE

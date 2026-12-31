@@ -1043,12 +1043,24 @@
             "type": "array",
             "title": "Drafts"
           },
+          "discussed": {
+            "type": "integer",
+            "title": "Discussed",
+            "default": 0
+          },
           "profiles": {
             "additionalProperties": {
               "type": "string"
             },
             "type": "object",
             "title": "Profiles"
+          },
+          "tables": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Tables"
           }
         },
         "type": "object",
@@ -1062,10 +1074,12 @@
           "settlements",
           "days",
           "drafts",
-          "profiles"
+          "discussed",
+          "profiles",
+          "tables"
         ],
         "title": "MapView",
-        "description": "The route pane. ``key`` changes only when what is drawn does.\n\n``drafts``: the days drawn that no message has put to the rider yet."
+        "description": "The route pane. ``key`` changes only when what is drawn does.\n\n``drafts``: the days drawn that no message has put to the rider yet.\n``discussed``: the day the conversation is about, 0 the whole trip.\n``tables``: a day's stops as the chat shows them, in Markdown; under 0 a\none-day trip's, as its profile is."
       },
       "MessageDebug": {
         "properties": {
@@ -1817,7 +1831,7 @@
           "seconds"
         ],
         "title": "Worker",
-        "description": "``finished``: when its result came, or when it was lost and none will."
+        "description": "``started``: when it was called. ``finished``: when its result came, or it was lost."
       }
     }
   }

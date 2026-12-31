@@ -64,7 +64,7 @@ class ChatItem(Shown):
 
 
 class Worker(Shown):
-    """``finished``: when its result came, or when it was lost and none will."""
+    """``started``: when it was called. ``finished``: when its result came, or it was lost."""
 
     topic: str
     day: int | None
@@ -81,7 +81,10 @@ def running(call: str) -> str | None:
 
 
 def moments(recording: Recording) -> list[Moment]:
-    """Every message, and every command that means something to the rider, in time order."""
+    """Every message, and every command that means something to the rider, in time order.
+
+    The steps of one call have one time, and are one moment, named by the last.
+    """
     found: list[tuple[datetime, str, str]] = [
         (m.at, m.role, _head(m.text)) for m in recording.messages if m.ends_turn
     ]
@@ -89,6 +92,8 @@ def moments(recording: Recording) -> list[Moment]:
     for command in recording.commands:
         step = STEPS.get(command.name)
         if step is not None and step != last:
+            if found and found[-1][:2] == (command.at, "work"):
+                found.pop()
             found.append((command.at, "work", step))
         last = step or last
     found += [
@@ -143,23 +148,31 @@ def chat(recording: Recording, at: datetime) -> list[ChatItem]:
 
 
 def workers(recording: Recording, at: datetime) -> list[Worker]:
-    """The research workers: started with their brief, finished with their result or lost."""
-    results = {
-        _job(d): d.at for d in recording.documents if d.kind == "worker-result" and d.at <= at
-    }
+    """The research workers: out from the call that names their brief to their result or loss.
+
+    A brief alone starts nobody: the planner may write another in its place.
+    A run without its transcript tells no call, so none is out in it.
+    """
+    briefs = [d for d in recording.documents if d.kind == "brief"]
     out = []
-    for brief in recording.documents:
-        if brief.kind != "brief" or brief.at > at:
+    for agent in recording.agents:
+        brief = next((b for b in briefs if b.path in agent.call), None)
+        if brief is None or agent.at > at:
             continue
-        lost = [x.at for x in recording.losses if brief.path in x.call and x.at <= at]
-        end = results.get(_job(brief)) or next(iter(lost), None)
+        ends = [
+            d.at
+            for d in recording.documents
+            if d.kind == "worker-result" and _job(d) == _job(brief)
+        ]
+        ends += [loss.at for loss in recording.losses if brief.path in loss.call]
+        end = min((end for end in ends if agent.at <= end <= at), default=None)
         out.append(
             Worker(
                 topic=TOPICS.get(brief.parameters["worker"], brief.parameters["worker"]),
                 day=_day_of(recording, brief),
-                started=brief.at,
+                started=agent.at,
                 finished=end,
-                seconds=((end or at) - brief.at).total_seconds(),
+                seconds=((end or at) - agent.at).total_seconds(),
             )
         )
     return out

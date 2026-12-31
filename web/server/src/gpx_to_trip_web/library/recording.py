@@ -15,9 +15,15 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.runs import open_run, performed
+from gpx_to_trip.runs import Run, open_run, performed
 from gpx_to_trip.utils.geo import Point
-from gpx_to_trip_web.library.conversation import DIALOGUE, losses, spoken, spoken_before_a_run
+from gpx_to_trip_web.library.conversation import (
+    DIALOGUE,
+    agents,
+    losses,
+    spoken,
+    spoken_before_a_run,
+)
 
 SEARCH = "find-places-along-route"
 
@@ -66,6 +72,25 @@ class Loss:
     call: str
 
 
+@dataclass(frozen=True)
+class Agent:
+    """An agent the planner started, by its call's input; a brief names one before it starts."""
+
+    at: datetime
+    call: str
+
+
+@dataclass(frozen=True)
+class RunThen(Run):
+    """A run as it stood at ``until``: a `Run` gives its documents up to now."""
+
+    until: datetime
+
+    def documents(self, kind: str | None = None, discriminator: str | None = None) -> list[dict]:
+        rows = super().documents(kind, discriminator)
+        return [row for row in rows if _at(row["written_at"]) <= self.until]
+
+
 @dataclass
 class Recording:
     run_id: str
@@ -78,6 +103,7 @@ class Recording:
     failed: list[Command] = field(default_factory=list)
     queries: list[Query] = field(default_factory=list)
     losses: list[Loss] = field(default_factory=list)
+    agents: list[Agent] = field(default_factory=list)
     version: str = ""
     transcript: Path | None = None
     closed: bool = True
@@ -88,6 +114,10 @@ class Recording:
         if key not in self._kept:
             self._kept[key] = make()
         return self._kept[key]
+
+    def then(self, until: datetime) -> Run:
+        """The run as the core's readers saw it at ``until``."""
+        return RunThen(**vars(open_run(self.folder)), until=until)
 
     def read(self, path: str) -> Any:
         """A document's JSON."""
@@ -132,6 +162,7 @@ def load(folder: Path, transcript: Path | None) -> Recording:
             if e["kind"] == "overpass_query"
         ],
         losses=[Loss(_at(ts), call) for ts, call in (losses(transcript) if transcript else ())],
+        agents=[Agent(_at(ts), call) for ts, call in (agents(transcript) if transcript else ())],
         track=load_track(folder / manifest["inputs"]["track"]).points,
         version=manifest.get("tool_version") or "",
         transcript=transcript,
