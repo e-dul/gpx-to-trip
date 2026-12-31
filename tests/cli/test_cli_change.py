@@ -5,7 +5,18 @@ from __future__ import annotations
 import json
 
 import pytest
-from helpers.change_helpers import CASTLE, MUSEUM, PARTS, _adds, chosen_run, started_run
+from helpers.change_helpers import (
+    CASTLE,
+    MUSEUM,
+    NIGHT,
+    PARTS,
+    _adds,
+    _pin,
+    _reads,
+    chosen_run,
+    saved_run,
+    started_run,
+)
 from helpers.cli_helpers import _issue_codes, _run
 
 from gpx_to_trip.cli import main
@@ -78,12 +89,34 @@ def test_the_short_view_holds_the_changed_lines_the_chosen_variant_and_its_days_
     assert variant["variant_id"] == "2d" and all("issues" in day for day in variant["days"])
     assert "outline" not in data["proposal"] and data["proposal"]["reach"]["days_reached"] == [1]
     assert "Castle" in data["selection"]["day_view"]
-    places = data["ranking"]["days"][0]["topics"][0]["places"]
+    # The buffer the first proposal states, and what the ranking left and cut.
+    assert data["proposal"]["pacing"] == {"buffer_h": 0.75, "sources": {"buffer_h": "default"}}
+    topic = data["ranking"]["days"][0]["topics"][0]
+    assert topic["counts"]["ranked"] and "cut" in topic
+    places = topic["places"]
     assert places and set(places[0]) == {"rank", "ref", "name", "at_km", "trigger", "alternative"}
     # What was left out, once per key of a part.
     assert "stops.candidates" in data["omitted"] and "proposal.variants" in data["omitted"]
     assert all(path.count(".") == 1 for path in data["omitted"])
     assert len(data["omitted"]) == len(set(data["omitted"]))
+
+
+def test_a_run_opens_through_the_call_the_choice_the_planners(capsys, tmp_path, single_day_gpx):
+    run = saved_run(capsys, tmp_path, single_day_gpx)
+    draft = tmp_path / "change.json"
+    readings = [_reads(MUSEUM, "Museum", minutes=20), _pin(NIGHT, 60)]
+    choice = {**PARTS["selection"], "alternatives": {"2d-area-based": "None."}}
+    responses = []
+    for parts in ({"readings": readings}, {"selection": choice, "rank_days": [1, 2]}):
+        draft.write_text(json.dumps(parts))
+        main(["apply-change", str(draft), "--run", str(run.path)])
+        responses.append(json.loads(capsys.readouterr().out))
+
+    stopped, chosen = responses
+    assert "change_stopped" in _issue_codes(stopped)
+    assert stopped["data"]["proposal"]["variants"] and not stopped["data"].get("selection")
+    assert stopped["data"]["proposal"]["pacing"]["buffer_h"] == 0.75
+    assert [day["day"] for day in chosen["data"]["ranking"]["days"]] == [1, 2]
 
 
 def test_a_misshapen_draft_is_refused(capsys, run, tmp_path):

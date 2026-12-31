@@ -522,12 +522,13 @@ and the days changed.
 
 ### D-98 — The rider's turn comes before what it decides
 
-**Rule.** Five rules, each the planner's judgement, with one test on the record
+**Rule.** Six rules, each the planner's judgement, with one test on the record
 afterwards. The last saved plan is accepted before the close. A rider's
 question about a proposal ends the turn. An open choice is offered, not taken.
-What does not depend on research is asked while sights research runs. An answer
-that changes a stop is a request version before the close, and an unclear one
-is asked about rather than read one way.
+What does not depend on research is asked while sights research runs. A result
+that returns while a question is open waits for the answer. An answer that
+changes a stop is a request version before the close, and an unclear one is
+asked about rather than read one way.
 
 **Why.** In three recorded runs a run was closed on a version the rider had
 not seen («why run was closed with changes I didn't approve?»), a challenge
@@ -566,6 +567,13 @@ which no record can check (owner, 2026-11-27).
 - **What does not depend on research is asked while sights research runs**,
   with §4.1's second round: a fallback length for a visit no source may state,
   how the stops are spread over the day, the choices the rider left open.
+- **A result that returns while a question is open waits** (owner, 2026-12-30,
+  for another day's; 2026-12-31, for any): it is saved, and merged where its day
+  allows, with no message, and opens the planner's next one. In a recorded run
+  (2026-12-30) all four results that came back to an open question were each
+  told in a message of their own. The cost is a
+  finding that matters told one answer later. With nothing open it is told at
+  once. Nothing checks it.
 - **An answer that changes a stop is a request version before the close**, and
   an unclear one is asked about rather than read one way.
 

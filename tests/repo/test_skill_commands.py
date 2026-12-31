@@ -13,10 +13,13 @@ from __future__ import annotations
 import argparse
 import re
 import shlex
+from itertools import pairwise
 
 from helpers.paths import REPO_ROOT as ROOT
 
 from gpx_to_trip.cli import app as cli
+from gpx_to_trip.cli.route import EXAMPLES
+from gpx_to_trip.models import MODELS
 
 SKILL = ROOT / ".claude" / "skills" / "plan-trip" / "SKILL.md"
 
@@ -119,3 +122,25 @@ def test_a_line_with_a_wrong_flag_is_caught() -> None:
     assert problems("uv run gpx-to-trip propose-stages --run r --no-such-flag", subparsers)
     assert problems("uv run gpx-to-trip propose-stages", subparsers)
     assert problems("uv run gpx-to-trip no-such-command --run r", subparsers)
+
+
+def _example_calls(text: str) -> list[list[str]]:
+    """The models of each `schema --example` command line the skill shows."""
+    calls = [shlex.split(line)[3:] for line in _command_lines(text)]
+    return [
+        [value for flag, value in pairwise(call) if flag == "--model"]
+        for call in calls
+        if call[0] == "schema" and "--example" in call
+    ]
+
+
+def test_the_opening_call_shows_every_draft_the_skill_names() -> None:
+    text = SKILL.read_text(encoding="utf-8")
+    (opening,) = _example_calls(text)
+    named = set(re.findall(r"\(`([a-z]+(?:-[a-z]+)*)`\)", text)) & set(MODELS)
+
+    assert named, "the skill names no draft's model"
+    assert named - set(opening) == set(), "drafts whose example the opening call does not show"
+    assert [model for model in opening if model not in EXAMPLES] == []
+    # No step asks for an example of its own: each was a turn.
+    assert text.count("schema --example") == 1 and not re.search(r"--model \S+ --example", text)

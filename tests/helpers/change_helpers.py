@@ -76,10 +76,16 @@ def _pin(line: str, km: float) -> dict:
     return {"field": "locked_decisions", "line": line, "at_km": km, "day": 1}
 
 
-def started_run(capsys, folder: Path, gpx, pinned: bool = True) -> Run:
+def saved_run(capsys, folder: Path, gpx, pinned: bool = True) -> Run:
+    """Discovery answered and the first request saved, nothing read or proposed."""
     run = open_run(_searched_run(capsys, folder, gpx, PLACES, SEARCHED))
     _table(run, run.latest_document("places")["path"])
     assert save_request(run, _record(pinned), draft="record.json").exit_code == EXIT_OK
+    return run
+
+
+def started_run(capsys, folder: Path, gpx, pinned: bool = True) -> Run:
+    run = saved_run(capsys, folder, gpx, pinned)
     readings = [
         {
             "candidate_id": candidate_id("mandatory_stops", MUSEUM),

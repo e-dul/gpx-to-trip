@@ -1,11 +1,10 @@
 # Slice 16 — a cheaper planner, same control
 
 **Status: designed 2026-12-30, its decisions settled by the owner**
-(§ *Settled by the owner*). Tasks 1 to 7 are done, core 1.5.1.
+(§ *Settled by the owner*). Tasks 1 to 8 are done, core 1.5.2.
 
-**To pick up:** task 8, offline.
-Task 8 also takes what task 5's record leaves it.
-Task 9 is the next paid step: § *Repeating the smoke set*. Until then
+**To pick up:** task 9, the next paid step, on the owner's go and from a commit that
+holds task 8: § *Repeating the smoke set*. Until then
 `~/gpx-trial-16-before` is kept as it is: it holds the recordings both sets need.
 
 ## What it is for
@@ -132,7 +131,9 @@ draft, a `RequestChange`, with any of these parts: `amendment`, `readings`, `set
 save the request, resolve the stops, settle, propose, select, rank. **A step runs where the
 draft holds its part, or where what it reads is newer than what it wrote.** An empty draft
 so finishes a chain that stopped, and a new discovery pass is read. The separate commands
-stay: the first request uses them, since discovery runs between its save and its readings.
+stay, and the planner uses one: the first request is saved apart, since discovery runs
+between its save and its readings. The first proposal already comes from the call (owner,
+2026-12-31).
 A changed track is refused before anything is written: the pass is of the old one.
 
 **2. A reading in the draft names its line by its text**, as the amended request holds
@@ -202,8 +203,8 @@ to read it as it is.
 for the examples in one call at the start. A draft refused for its shape is told each
 field and what is wrong with it, in one sentence.
 
-**12. A note goes in the same turn as the next call**, as a second call beside it. Skill
-text only. «One command per call» stands.
+**12. A note goes in the same turn as the next call**, as a second call beside it, and a
+draft's Write in the same turn as its command, before it. Skill text only. «One command per call» stands.
 
 **13. A stop left at zero is reported by the proposal.** `propose-stages` warns
 `stop_without_minutes`, naming each of the rider's stops nothing gave a length, and the
@@ -354,8 +355,10 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
 1. **Code repeats the choice of variant when nothing about it changed**: the same nights,
    inside the limits. Anything else goes back to the planner (rule 5). *Rejected:* the
    planner writing it in every draft, which would choose before seeing the new proposal.
-2. **Research that returns while another day is discussed waits.** Days still overlap; the
-   result is saved without a message and opens the planner's next one. This is skill
+2. **Research that returns while a question is open with the rider waits**, whichever day
+   it is about (widened by the owner, 2026-12-31, from another day's). Days still overlap;
+   the result is saved without a message and opens the planner's next one. With no
+   question open it is told at once. This is skill
    text, so the planner can slip until slice 20 makes it certain. *Rejected:* a day
    finished, research included, before the next begins, about 1 to 5 min of waiting a
    batch; and leaving it all to slice 20.
@@ -683,10 +686,42 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
     (slice 22).
   - Tool candidates: which text of a run's documents reached the planner in a command's
     result, by scratch script here.
-- [ ] **8. The skill and the procedure** (rules 1, 11, 12, and § *Settled by the
+- [x] **8. The skill and the procedure** (rules 1, 11, 12, and § *Settled by the
   owner*, 2). The matching procedure steps read first; the workflow drawings
-  updated. *Done when* the repository checks pass; whether the planner uses the call is
-  read in task 9's runs.
+  updated. *Done when* the repository checks pass, one of them that every draft the skill
+  names is in its opening examples call, and an L0 test shows the call's response holds the
+  buffer; whether the planner uses the call is read in task 9's runs.
+
+  *Reviewed against the code and six recorded runs before building* (2026-12-31); the owner
+  settled rule 1's first proposal, § *Settled by the owner* 2 and the *Done when*:
+  - 46 of 76 turns with a note held nothing else, and 71 turns held a schema lookup. Over
+    78 sessions 1,294 of 1,642 drafts already ran in the turn that wrote them.
+  - All ten examples in one call are about 8 KB.
+  - The first proposal through the call saves up to four more turns a run. The buffer it
+    has to state was not in the call's response.
+
+  *Built 2026-12-31* (core 1.5.2, a patch: a short view keeps three more fields; D-98,
+  D-106 and D-122 amended):
+  - The skill: § *A change of the request is one call*, which the steps point to; one
+    examples call at step 0 and no lookup per step; a response read as it comes; a note
+    beside the next call; a result that waits. The procedure's § *The rider's turn* has the
+    last in its own words. Both workflow drawings follow.
+  - Decided while building: the ranking in the call's response holds what was left and cut
+    (`counts`, `cut`), which the first round tells the rider; the skill asked for counts
+    "per category", which no command gives. Two command blocks of the skill were broken
+    (`select-variant`, `adjust-variant`).
+  - Cases: the response's buffer and its source, and the ranking's counts; the opening
+    through the call, stopped at the choice, then chosen and ranked; every draft the skill
+    names in the opening call, each with an example; no other example lookup.
+  - Replays of all 16 scenarios against `2cb4f00`: no document or response differs. None
+    calls `apply-change`, so they show only that nothing else moved.
+  - Readers' grep: `_CHANGE_KEPT`, `_CHANGE_RANKED` and `pacing` over `src`, `tools`,
+    `scripts`, `web` and `tests/helpers`; nothing reads the short view but the planner.
+  - Not reached: the skill is 1,227 lines (1,229 before) against its budget of 1,200. Its
+    anecdotes and repeats went; what is left to cut is instructions.
+  - Seen and not built: with the nights unpinned, `to_send` names `selection` though there
+    is no variant to select.
+  - Tool candidates: none.
 - [ ] **9. The smoke runs after.** On the owner's go. *Done when* the second set stands
   beside the first in this file, the rule of § *How the change is measured* is met or the
   owner has chosen what follows, and the corrections in those runs went through
@@ -705,8 +740,8 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
 Core 1.1.0 at task 3a, which adds a refusal; 1.2.0 at 3b, which removes an option; 1.3.0
 at task 4, which adds a command and a draft; 1.4.0 at task 5, which changes an option and
 the shape of a response; 1.5.0 at task 6, which adds an issue code; 1.5.1 at task 7,
-where only text goes. Web UI: a patch
-at task 4, whose steps the page reads as commands (0.1.8), and at task 10. Task 3 moved none, its replays showing no difference, and neither do 2, 8, 9
+where only text goes; 1.5.2 at task 8, where a short view keeps three more fields. Web UI: a patch
+at task 4, whose steps the page reads as commands (0.1.8), and at task 10. Task 3 moved none, its replays showing no difference, and neither do 2, 9
 and 11.
 
 ## Order

@@ -422,7 +422,7 @@ the last day's answers; every day asking its own questions.
   the next day's second round share a message is how questions are grouped
   (procedure § How to read a step). The skill's: one day per message, what
   another day's research found that asks nothing a line at the head of the
-  next (owner, 2026-12-14).
+  next (owner, 2026-12-14), and nothing told while a question is open (D-98).
 - **An answer worded for the trip covers every day it fits.** The planner
   reads whether an answer is about one day or the trip and says which; a later
   day is told what it gave and asked only what it left; a round with nothing

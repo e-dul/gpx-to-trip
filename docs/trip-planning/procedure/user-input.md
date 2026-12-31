@@ -81,6 +81,11 @@ is offered last and said to be against their words, never left out. An answer th
 reaches the request as a new version before the run closes, and an answer that
 could be read two ways is asked about rather than read one way.
 
+A result that arrives while a question is open with the rider waits for their
+answer, whichever day it is about: it is recorded at once and told at the head
+of the next message, so nothing comes between a question and its answer. With no
+question open it is told as it arrives.
+
 ## When to ask
 
 A question goes to the rider when the work that depends on its answer is

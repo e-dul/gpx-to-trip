@@ -204,7 +204,7 @@ _CHANGE_PARTS = {
 _CHANGE_KEPT = {
     "request": ("path", "version", "open_questions"),
     "stops": ("path", "version", "candidates", "changed", "carried"),
-    "proposal": ("path", "version", "reach", "variants", "outline", "outline_areas"),
+    "proposal": ("path", "version", "pacing", "reach", "variants", "outline", "outline_areas"),
     "selection": ("path", "version", "variant_id", "repeated", "day_view"),
     "ranking": ("days",),
 }
@@ -212,7 +212,7 @@ _CHANGE_KEPT = {
 # Each ranked day's candidates by name; the rest of a ranking is query-ranking's.
 _CHANGE_RANKED = {
     "days.*": ("day", "path", "version", "topics"),
-    "days.*.topics.*": ("worker", "quota", "thin_stretches", "places"),
+    "days.*.topics.*": ("worker", "quota", "counts", "cut", "thin_stretches", "places"),
     "days.*.topics.*.places.*": ("rank", "ref", "name", "at_km", "trigger", "alternative"),
 }
 

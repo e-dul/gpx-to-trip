@@ -105,9 +105,14 @@ track is refused and saved by its own command.
   nothing was written.
 - **A choice taken again** names, as its row's draft, the selection it repeats.
 - **The short view** holds what the reply to the rider needs: the lines that
-  changed and any unresolved, the reach of the change, the chosen variant's
-  days with their issues and readings, its day view, and the ranked places by
-  name; every variant where the call stopped for the choice.
+  changed and any unresolved, the buffer applied and its source, the reach of the
+  change, the chosen variant's days with their issues and readings, its day view,
+  and each ranked day's counts and places by name; every variant where the call
+  stopped for the choice.
+- **A run's first proposal comes from it too**: with no candidates resolved yet
+  the readings alone resolve and propose, and the call stops for the nights or the
+  choice. Only the first request is saved apart, since discovery runs between its
+  save and its readings.
 
 ### D-02 — One response envelope for every tool
 

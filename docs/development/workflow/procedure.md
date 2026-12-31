@@ -222,6 +222,7 @@ sequenceDiagram
   Planner->>Services: the services brief
   Sights-->>Planner: a result, its sources and spend
   Services-->>Planner: a result, its sources and spend
+  Note over Planner,Rider: back while a question is open: recorded, told at the head of the next message (D-98)
   Planner->>Code: each result through the boundary, then one merge
   Code-->>Planner: the merged candidates, joined on the discovered place
   opt a contradiction, a reduced visit, a day to fill, an added place unplaced, a floor, a boundary undermined
