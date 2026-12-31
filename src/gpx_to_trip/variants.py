@@ -12,7 +12,8 @@ is here, over values (docs/development/tools.md § How a command is built):
   resolved against another request version. ``removed_services`` lists each
   merge that removed a day's only service once, naming its variants (D-89).
   ``off_ride_stops_unplaced`` names a rider's off-ride stop a variant holds on
-  no day (D-107).
+  no day (D-107), and ``stops_without_minutes`` the rider's stops nothing gave
+  a length (D-90).
 - **Reading a variant to the rider.** ``variant_readings`` is §4.1's list: a
   stop with somewhere else to go (D-65), a meal whose window holds no food
   (D-68), and, where the request is silent on resupply, a stretch with no
@@ -73,6 +74,7 @@ __all__ = [
     "proposal_pacing",
     "propose",
     "removed_services",
+    "stops_without_minutes",
     "track_unreadable",
     "variant_readings",
     "variant_summary",
@@ -167,6 +169,7 @@ def propose(
             *summary_issues(variants, request, counts, candidates, lines),
             *removed_services(variants),
             *off_ride_stops_unplaced(variants, candidates),
+            *stops_without_minutes(variants, candidates),
             *not_weighed,
             *days_beyond_split(request, [*counts, *(line.day_count for line in weighed)]),
         ],
@@ -295,6 +298,54 @@ def off_ride_stops_unplaced(
                 )
             )
     return issues
+
+
+def stops_without_minutes(
+    variants: Sequence[StageVariant], candidates: Sequence[StopCandidate]
+) -> list[Issue]:
+    """The rider's stops left at zero because nothing gave them a length, in one issue (D-90).
+
+    Read off the placed stops, so a line that took a meal's length or a folded
+    mark's (D-85) is not among them, and neither is a stated 0, whose origin is
+    the rider's. Each names its day and the variants that hold it so.
+    """
+    lines = {c.candidate_id: c.reading.line for c in candidates}
+    found: dict[tuple[str, int], dict[str, Any]] = {}
+    for variant in variants:
+        for day in variant.days:
+            for stop in day.stops:
+                if stop.minutes_origin != "none" or stop.candidate_id not in lines:
+                    continue
+                row = found.setdefault(
+                    (stop.candidate_id, day.day),
+                    {
+                        "candidate_id": stop.candidate_id,
+                        "line": lines[stop.candidate_id],
+                        "kind": stop.kind,
+                        "day": day.day,
+                        "at_km": stop.at_km,
+                        "variants": [],
+                    },
+                )
+                row["variants"].append(variant.variant_id)
+    if not found:
+        return []
+    return [
+        Issue(
+            code="stop_without_minutes",
+            severity="warning",
+            message=(
+                "The rider gave these stops no length, so each counts as 0 minutes: "
+                + "; ".join(
+                    f"{row['line']!r} (day {row['day']}, {', '.join(row['variants'])})"
+                    for row in found.values()
+                )
+                + ". Suggest a length for each and ask the rider; 0 is an answer too, a stop "
+                "ridden past."
+            ),
+            detail={"stops": list(found.values())},
+        )
+    ]
 
 
 # --- Reading a variant to the rider ---------------------------------------------

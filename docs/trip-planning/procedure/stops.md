@@ -55,7 +55,8 @@ A reading's minutes are the line's own figure; a line taking a figure a source
 gave, after the rider's yes, names that source. With no figure a meal takes
 the day's meal length — a meal rhythm's minutes, else its share of the day's
 food — and any other line, a snack included, takes the length of a rule's
-stop it holds or is ridden past at zero (D-85, D-90). A stop the rider
+stop it holds or counts as zero until the rider gives one, which §4.1 asks
+(D-85, D-90). A stop the rider
 lengthens to be the meal is a meal line, so the meal stays there when the day
 is re-planned (D-85); a snack stop is not the meal, and holds a break. A meal
 length the rider gives with no place stays in their words until §4.1 makes

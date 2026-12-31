@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import date, time
+from typing import get_args
 
 import pytest
 from helpers.place_helpers import _place
@@ -11,7 +12,7 @@ from helpers.stage_helpers import _pins
 
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.day.stops import label_stops
-from gpx_to_trip.models.base import PlaceRef
+from gpx_to_trip.models.base import PlaceRef, StopKind
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.request import DailyLimits, StopRhythm, TripRequest
 from gpx_to_trip.models.stop_candidates import (
@@ -28,6 +29,7 @@ from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.route import ViewBin
 from gpx_to_trip.types.stops import StopContext
 from gpx_to_trip.validate import validate_plan
+from gpx_to_trip.variants import stops_without_minutes
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
 
@@ -601,6 +603,36 @@ def test_a_meal_line_without_minutes_takes_the_days_meal_length(
         assert "it keeps" not in bar.notes
     else:
         assert "counts as 0" in bar.notes
+
+
+@pytest.mark.parametrize("kind", get_args(StopKind))
+@pytest.mark.parametrize("minutes", [None, 0, 15])
+def test_a_riders_stop_left_at_zero_with_no_length_given_is_reported(kind, minutes):
+    """D-90: exactly the stops at 0 nobody chose, wherever in the day the line falls."""
+    for at_km in (0.0, 5.0, 16.0, 20.0, 40.0, 63.0, 80.0):
+        line = _line("Bar", at_km, 4, minutes=minutes)
+        line = line.model_copy(update={"reading": line.reading.model_copy(update={"kind": kind})})
+        context = StopContext(_discovered(_place(at_km, "attraction", 4, name="Bar")))
+        variants = propose_variants(
+            DaySchedules(_view(80), _request(), PACING, [line], context), [1]
+        )
+        left = [
+            v.variant_id
+            for v in variants
+            for s in v.days[0].stops
+            if s.candidate_id == line.candidate_id and s.minutes == 0 and minutes is None
+        ]
+
+        issues = stops_without_minutes(variants, [line])
+
+        reported = [row for issue in issues for row in issue.detail["stops"]]
+        assert [v for row in reported for v in row["variants"]] == left, at_km
+        assert {i.severity for i in issues} <= {"warning"}
+        if kind == "meal" or minutes is not None:
+            assert issues == []
+        elif at_km in (5.0, 80.0):
+            assert (reported[0]["line"], reported[0]["day"]) == (line.reading.line, 1)
+            assert line.reading.line in issues[0].message
 
 
 def test_the_limit_check_reads_the_day_the_proposal_timed():

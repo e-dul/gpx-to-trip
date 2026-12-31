@@ -513,6 +513,13 @@ copy, each break a stretch with its best options. Choose between them as below.
   entry with `rider_stop: true`, its `alternatives` the places that do (D-65):
   ask at step 4.1; a pick is `settle-stop` with the chosen place, then
   `propose-stages` again.
+- **`stop_without_minutes`** (warning, D-90): the rider's stops nothing gave a
+  length, each `line` with its `day`, counted as 0. Ask in the first message
+  that shows that day, with a length you suggest and say is yours: «Your shop
+  snack has no time yet: 10 min at Dino?». Never wait for research, and never
+  put a figure in the plan unasked. The answer, "you pick" included, is the
+  line with those minutes in a new request version and its reading's `minutes`;
+  0 where they only ride past.
 - **A rider's rest at a natural place** (a saddle, a lake) also has a
   `readings` entry `reading: rest_at_stop`: the rest places at it, by kind and
   distance, in `facilities` (D-65). Tell the rider what is at their stop from
@@ -607,7 +614,8 @@ day never shown, asked how the figure was known before any stop was set.
   representative its `summary_tier` with first lines and the count of
   `name_only`. Read the request's `preferences` first: they are easy to lose in a long run.
   Then ask what to leave out and what to add.
-- **Each `readings` entry with `rider_stop: true`** (D-65), as in step 4.
+- **Each `readings` entry with `rider_stop: true`** (D-65), and each stop of
+  the day in `stop_without_minutes` (D-90), as in step 4.
 - **Each `readings` entry with `reading: rest_at_stop`** (D-65): tell what is
   at their stop, as in step 4.
 - **Each day whose `spare_time_outcome` is `ask`** (D-68): it has at least one
@@ -878,8 +886,7 @@ room, recorded in `stop_preferences` with their words. **A visit's sourced
 duration** goes in the same message ("the fortress states 90 min for the tour;
 plan it?"); a yes is a line with those minutes, and its reading cites the
 `visit_minutes` finding's `source_ids` as `minutes_source_ids`, so the stop's
-`minutes_origin` is `source`, not `rider` (D-90). A visit with no figure is
-ridden past at zero: ask, never fill it from the break budget. **Research
+`minutes_origin` is `source`, not `rider` (D-90). **Research
 that weakens a pinned night** — nothing near its area confirmed for the
 evening or the morning — goes in the same message: the night stays, what was
 found is an uncertainty on that day and in its overnight suggestion, and

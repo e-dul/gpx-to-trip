@@ -27,7 +27,7 @@ flowchart TB
     X2[/"§2 ASK the track is unusable, or not the trip described"/]
     X31[/"§3.1 ASK a name not resolved, plausible candidates as options"/]
     X4[/"§4 ASK no variant meets every hard limit"/]
-    X41a[/"§4.1 first round, the sights: each day's stops, sights research's selection, a rider's stop, the room and the fill, dusk told"/]
+    X41a[/"§4.1 first round, the sights: each day's stops, sights research's selection, a rider's stop's place or length, the room and the fill, dusk told"/]
     X41b[/"§4.1 second round, while sights research runs: the meal, the supplies gaps and an only shop, services research's selection, what research does not decide"/]
     X5b[/"§5 after the merge: contradictions, a reduced visit with both forms, the fill's proposal, added places, the floors, a boundary research undermined"/]
     X6[/"§6 ASK an only shop left to no stop, a visit longer than its break, a detour longer than its stop"/]

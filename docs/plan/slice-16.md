@@ -1,9 +1,9 @@
 # Slice 16 — a cheaper planner, same control
 
 **Status: designed 2026-12-30, its decisions settled by the owner**
-(§ *Settled by the owner*). Tasks 1 to 5 are done, core 1.4.0.
+(§ *Settled by the owner*). Tasks 1 to 6 are done, core 1.5.0.
 
-**To pick up:** task 6, with § *The design*, rule 13; then tasks 7 and 8, all offline.
+**To pick up:** task 7, with § *The design*, rule 14; then task 8, both offline.
 Task 8 also takes what task 5's record leaves it.
 Task 9 is the next paid step: § *Repeating the smoke set*. Until then
 `~/gpx-trial-16-before` is kept as it is: it holds the recordings both sets need.
@@ -21,7 +21,7 @@ everything it decides today; code taking over the steps is slice 19.
 - The planner's own buffer in the request, as every limit is, and the rider's words never
   replaced by an assumption
 - Responses that need no cutting down, and fewer schema lookups
-- A stop with no minutes asked about before the first proposal
+- A stop left at zero for want of a length reported, and asked about with one suggested
 - One query over several days
 - A stop's notes no longer repeating its placement
 - The page following the day the chat is about
@@ -205,10 +205,14 @@ field and what is wrong with it, in one sentence.
 **12. A note goes in the same turn as the next call**, as a second call beside it. Skill
 text only. «One command per call» stands.
 
-**13. A stop with no length is reported when it is read.** `resolve-stops` warns
-`stop_without_minutes` for a visit that is not a meal, and the skill puts the question
-in the message that asks about the nights. The other option, §1 asking a length for every
-named stop, would also ask where a source gives the figure.
+**13. A stop left at zero is reported by the proposal.** `propose-stages` warns
+`stop_without_minutes`, naming each of the rider's stops nothing gave a length, and the
+planner asks in the first message that shows the stop's day, with a length suggested. A
+stated 0 is not reported. The model giving such a stop a length itself is slice 22's
+(v2.md § *A rider's stop with no length*). *Rejected:* the warning at `resolve-stops`,
+which cannot know that a break will give the line its length and asked in 498 of 1,170
+swept cases where one did; the question in the message about the nights, which a one-day
+trip and a stop added later do not have.
 
 **14. `notes` keeps only what no field holds.** The report renders the rest from
 `placement`. The field stays and may be empty, so older 1.x runs still read (D-48).
@@ -611,12 +615,46 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
   - Tool candidates: old and new default sizes of a run's recorded queries, and those
     calls' `--field` paths against a view, both by scratch script here;
     `replay_versions.py --jobs N`, needed a second time.
-- [ ] **6. A stop with no minutes** (rule 13). *Done when* an L0 test warns for a visit
-  and not for a meal, a day end or a line with a length.
+- [x] **6. A stop with no minutes** (rule 13). *Done when* an L0 test reports exactly the
+  rider's stops at 0 that nobody gave a length, over every kind, a length absent, 0 and
+  stated, and positions on and off a break and the ride; `apply-change` reports it once;
+  and the replays differ only by the warning.
+
+  *Reviewed against the code and the recorded runs before building* (2026-12-31), rule 13
+  changed by it:
+  - Of the recorded lines that are no meal, 8 had no length: 3 sights, 3 shop stops, 2
+    snacks. «A visit» would have missed 5.
+  - It saves no turns: in the two runs behind the rule, the answer that gave the length
+    also added stops, so the stages were proposed again anyway.
+  - The first redesign gave a snack or a shop stop a break's length. The owner: the same
+    problem as slice 22's (2026-12-31). Split: the report here, the length there, with the
+    prototype's figures. No day changes here, so task 9 compares the same planning.
+
+  *Built 2026-12-31* (core 1.5.0, an issue code added; D-90 amended; procedure §3.1 and
+  §4.1, the skill's steps 4, 4.1 and 5c, the two drawings):
+  - `stops_without_minutes` in `variants.py`, read off the placed stops: one issue naming
+    each stop's line, day and variants. No stored document changes.
+  - Replays of all 16 scenarios against `c83e3e5`: no document differs, and two responses,
+    `propose-stages` 106 and 129 of `multi-day-alt`, whose shop stop had no length. Its
+    script expects the code there now, and its baseline is rewritten.
+  - Cases: the L0 sweep takes 7 kinds, 3 lengths and 7 positions. Added beside it: a stop
+    added with no length through `apply-change`, and its length clearing the report.
+  - Decided while building: 1.5.0 and not a patch, since an issue code is added
+    (self-review.md); the skill has the answer "you pick" take the length suggested; the
+    procedure's §4.1 asks it in the first round, or in whichever message first shows the
+    day. Task 8 has nothing left of rule 13.
+  - With the nights not pinned there is no variant, so no report: the stop is named once
+    its day is proposed.
+  - Readers' grep: `issue_codes|\.code ==|"code"\]` over `web/server/src`, `tools`,
+    `scripts`: they count or list codes, and none names this one.
+  - Only a driven run shows whether the planner asks with a length suggested; task 9's do.
+  - Tool candidates: a proposal of a recorded run made under two versions of the code from
+    a named request and stop version, by scratch script here; `replay_versions.py --jobs N`,
+    needed a third time.
 - [ ] **7. The stop notes** (rule 14). Alone, so its difference in the replays is only
   its own. *Done when* the replays differ in `notes` and nothing else, and an L0 test
   shows the report still says what the removed sentences told the rider.
-- [ ] **8. The skill and the procedure** (rules 1, 11 to 13, and § *Settled by the
+- [ ] **8. The skill and the procedure** (rules 1, 11, 12, and § *Settled by the
   owner*, 2). The matching procedure steps read first; the workflow drawings
   updated. *Done when* the repository checks pass; whether the planner uses the call is
   read in task 9's runs.
@@ -637,7 +675,7 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
 
 Core 1.1.0 at task 3a, which adds a refusal; 1.2.0 at 3b, which removes an option; 1.3.0
 at task 4, which adds a command and a draft; 1.4.0 at task 5, which changes an option and
-the shape of a response; tasks 6 and 7 are patches. Web UI: a patch
+the shape of a response; 1.5.0 at task 6, which adds an issue code; task 7 is a patch. Web UI: a patch
 at task 4, whose steps the page reads as commands (0.1.8), and at task 10. Task 3 moved none, its replays showing no difference, and neither do 2, 8, 9
 and 11.
 
@@ -657,4 +695,6 @@ the buffer. 8 needs 4, 5 and 6; 9 needs 3 to 8, 3a and 3b included; 10 needs 4's
 - **A stop's choice carrying its reason**: v2.md § *What the request asks and a stop
   records*.
 - **Places to see during a block**: slice 17.
+- **A length from the model for a snack or a shop stop**: slice 22 (v2.md § *A rider's
+  stop with no length*).
 - **A different model for the planner**: slice 21.

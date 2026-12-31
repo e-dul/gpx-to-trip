@@ -436,17 +436,18 @@ or `none`. `rider` and `source` are stated lengths, which no rule figure
 replaces in a merge, a rhythm's minutes included; a line with no figure takes
 the length and origin of what its marks are owed (D-85). A visit never falls
 back to `effort`: a line with no figure is zero, not a share of the break
-budget, since a researched visit is an addition beside that budget (D-38); a
-rule mark folding into it is the merge, and gives its own origin with its
-minutes. A source's figure reaches the day only through the request (D-60):
-`resolve-stops` refuses a reading citing an id the run's register does not
-hold (`minutes_source_not_recorded`), so `source` never rests on a retrieval
-nobody made (D-17).
+budget, since a researched visit is an addition beside that budget (D-38).
+**A proposal reports each of the rider's stops left at zero with no figure**,
+and the rider is asked its length, one suggested (owner, 2026-12-31). A
+source's figure reaches the day only through the request (D-60), citing an id
+the run's register holds (D-17).
 
 **Why.** A stop's duration had three possible origins and nothing said which,
 so "Zamek 15 min" read the same whether the rider said it, a site stated it, or
 the budget's division produced it — and the last is a share, not a
-recommendation (D-34).
+recommendation (D-34). The report is the proposal's and not the reading's,
+since only the merge knows whether a mark gave the line its length: of 1,170
+swept cases of such a line on a ride, 498 took one.
 
 **Rejected.** The source's figure taken from the merged research by
 `propose-stages` (minutes the rider never approved, against D-60); the effort
@@ -461,7 +462,7 @@ share as a visit's fallback (an invented length for a stop nobody timed).
 | `rider` | the rider's figure (D-55), a rhythm's `minutes` included, 0 a stop ridden past | a request line or rhythm |
 | `source` | a source's figure the rider agreed to, its ids in the stop's `source_ids` | a request line whose reading carries `minutes_source_ids` (§5's proposal, the rider's yes) |
 | `effort` | the effort model's share of the break budget or of the day's food | the merge of marks (D-85), or a `meal` line with no minutes |
-| `none` | zero: no figure, so the stop is ridden past | any other line with no minutes, `food` included |
+| `none` | zero: no figure, so the stop is ridden past until the rider gives one | any other line with no minutes, `food` included |
 
 - A `meal` line with no minutes is a meal with no length of its own: a meal
   rhythm's minutes where the rider stated one, `rider`, else its share of the
@@ -473,6 +474,13 @@ share as a visit's fallback (an invented length for a stop nobody timed).
   meal stays where it was. A meal length stated with no
   place is no field: it stays in `stop_preferences`, in the rider's words,
   until it becomes a meal line (procedure §4.1).
+- A rule mark folding into a line is the merge, and gives its own origin with
+  its minutes. `resolve-stops` refuses a reading citing an id the register does
+  not hold (`minutes_source_not_recorded`), so `source` never rests on a
+  retrieval nobody made.
+- The report is `stop_without_minutes` (warning), one issue naming every such
+  stop, asked in the message that first shows its day. A stated 0 has origin
+  `rider`: an answer, and not reported.
 - `placement.placed_by` says where a stop is, this how long: they differ for a
   rhythm without minutes, the lock case, a meal line without minutes and a
   merge where the folded mark's length stood.

@@ -69,6 +69,18 @@ def test_a_stop_added_and_read_goes_through_every_step(run):
     assert [day["day"] for day in result.data["ranking"]["days"]] == [1]
 
 
+def test_a_stop_added_with_no_length_is_reported_once_and_its_length_clears_it(run):
+    """D-90: the answer that adds a stop says its length is still to ask."""
+    result = _apply(run, amendment=_adds(CASTLE), readings=[_reads(CASTLE, "Castle")])
+
+    assert _ran(result) == WHOLE
+    (issue,) = [i for i in result.issues if i.code == "stop_without_minutes"]
+    assert [row["line"] for row in issue.detail["stops"]] == [CASTLE]
+
+    given = _apply(run, readings=[_reads(CASTLE, "Castle", minutes=10)])
+    assert "stop_without_minutes" not in {i.code for i in given.issues}
+
+
 def test_a_choice_that_did_not_change_is_repeated_with_its_reason(run):
     before = run.latest_document("selection")["path"]
 

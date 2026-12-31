@@ -23,7 +23,7 @@ flowchart TB
     Y2[/"§2 ASK the track not the trip described"/]
     Y31[/"§3.1 ASK where a name is, or which of several candidates"/]
     Y4[/"§4 ASK no variant meets the hard limits"/]
-    Y41a[/"§4.1 first round: each day's stops, sights research's selection, a rider's stop, a rest stop told, the room and the fill, dusk told"/]
+    Y41a[/"§4.1 first round: each day's stops, sights research's selection, a rider's stop's place or length, a rest stop told, the room and the fill, dusk told"/]
     Y41b[/"§4.1 second round, in the message delegating the sights: the meal, the services' selection, an only shop, what research does not decide"/]
     Y5b[/"§5 one message after the merge: contradictions, a reduced visit with both forms, the fill priced, added places, sourced durations, the floors"/]
     Y6[/"§6 ASK an only shop removed, a visit longer than its break, a detour longer than its stop"/]
@@ -157,7 +157,7 @@ prepared while it runs.
 flowchart TB
   subgraph R["Rider"]
     R4[/"§4 ASK no variant meets the hard limits, the closest miss"/]
-    R41a[/"§4.1 first round: each day's stops, sights research's selection with first lines, a rider's stop, a rest stop told, the room priced, dusk told"/]
+    R41a[/"§4.1 first round: each day's stops, sights research's selection with first lines, a rider's stop's place or length, a rest stop told, the room priced, dusk told"/]
     R41b[/"§4.1 second round: the meal, the services' selection, an only shop, what research does not decide"/]
   end
   subgraph P["Planner"]
