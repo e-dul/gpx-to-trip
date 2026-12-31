@@ -118,6 +118,8 @@ a turn, which is what V2 cuts.
 
 ## Requests throttled to respect the open services [V2]
 
+Serves slice 17, all seven proposals in its scope (owner, 2026-12-31): docs/plan/slice-17.md.
+
 Owner, 2026-12-30. OpenStreetMap's Overpass servers, Wikipedia and Wikidata are free
 and run for everyone. The package has to stay a light user of them by its own code,
 whoever calls it, a development script included.

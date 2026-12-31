@@ -137,7 +137,7 @@ slices*.
 - [ ] Poland's 2027 trading days in the shipped facts, in a few days; no slice
       waits for them (owner, 2026-12-30)
 - [ ] **16** A cheaper planner, same control: docs/plan/slice-16.md
-- [ ] **17** Places and faster discovery
+- [ ] **17** Places and faster discovery: docs/plan/slice-17.md
 - [ ] **18** Consolidation
 - [ ] **19** Code runs the procedure, from recordings
 - [ ] **20** Code runs the procedure, live on the page
@@ -208,7 +208,7 @@ is measured against; the page is local, for one user (owner, 2026-12-25).
 | Live page | 15, 20 | chat, map, reports, debug view; what was understood, corrected | clicks that answer a question |
 | Cost and wait | 16, 19–21 | fewer turns, code running the commands, a model a decision | a local model in use |
 | Backend | 16, 19 | typed entries, answers and decisions as documents | a durable engine |
-| Places and discovery | 17 | places by name, cities, clusters; a faster first proposal | a radius per town size |
+| Places and discovery | 17 | places by name, cities, clusters; a faster first proposal; our requests to open services limited | a radius per town size |
 | Breaks and stops | 22 | where breaks fall, stops serving several needs, short stops | the first and last hour |
 | Testing | 17, 19, 21 | claims checked by replay, the procedure from recordings, message cases | the labelled set, the full logic review |
 | Checks on a plan | 20 | the prose against the plan, a live failed call | the audit agent |
