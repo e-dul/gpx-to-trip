@@ -568,10 +568,13 @@ which no record can check (owner, 2026-11-27).
   with §4.1's second round: a fallback length for a visit no source may state,
   how the stops are spread over the day, the choices the rider left open.
 - **A result that returns while a question is open waits** (owner, 2026-12-30,
-  for another day's; 2026-12-31, for any): it is saved, and merged where its day
-  allows, with no message, and opens the planner's next one. In a recorded run
-  (2026-12-30) all four results that came back to an open question were each
-  told in a message of their own. The cost is a
+  for another day's; 2026-12-31, for any): it is saved, and merged where its
+  day allows, and its finding opens the planner's next message. The turn ends
+  with one line that points back to the open question and tells no finding:
+  Claude Code accepts no turn without a message, and asked for one in two of
+  three smoke runs (2026-12-31) whose planner had stayed silent, a turn lost
+  each time. In a recorded run (2026-12-30) all four results that came back to
+  an open question were each told in a message of their own. The cost is a
   finding that matters told one answer later. With nothing open it is told at
   once. Nothing checks it.
 - **An answer that changes a stop is a request version before the close**, and

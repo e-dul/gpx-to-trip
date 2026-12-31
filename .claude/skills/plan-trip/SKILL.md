@@ -837,8 +837,10 @@ uv run gpx-to-trip merge-research --run <run>
 
 - **A result that returns while a question of yours is open with the rider
   waits** (D-98), whichever day it is about: save it, merge it where the next
-  point lets you, and end the turn with no message. It opens your next one. With
-  no question open, tell it at once.
+  point lets you, and end the turn with one line that points back to the open
+  question and tells no finding («Day 1's check is in; the lunch question above
+  is still yours»). The finding opens your next message. With no question open,
+  tell it at once.
 - **One call per result**, from the inbox, as each arrives; `merge-research`
   once both topics' results are saved — over more than one day, once the day's
   are, whatever another day's workers are doing: its response names a day

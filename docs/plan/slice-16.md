@@ -1,11 +1,10 @@
 # Slice 16 — a cheaper planner, same control
 
 **Status: designed 2026-12-30, its decisions settled by the owner**
-(§ *Settled by the owner*). Tasks 1 to 8 are done, core 1.6.0.
+(§ *Settled by the owner*). Tasks 1 to 9 are done, core 1.6.0.
 
-**To pick up:** task 9, its last two multi-day runs, on the owner's go: § *Repeating the
-smoke set*, step 3, from `~/gpx-trial-16-after/repo` as it stands. Until then
-`~/gpx-trial-16-before` is kept as it is: it holds the recordings both sets need.
+**To pick up:** task 10, the page, offline. `~/gpx-trial-16-before` and
+`~/gpx-trial-16-after` hold both smoke sets.
 
 ## What it is for
 
@@ -366,28 +365,43 @@ Three multi-day runs take about 35 minutes, one after another, in the background
 - **Say if something other than the slice moved**: `versions` in both records names the
   model, Claude Code and the SDK.
 
-**The first two runs** (2026-12-31, core 1.5.2 at `68d3076`; the model, Claude Code, the SDK
-and the rider model as in the set before), in `~/gpx-trial-16-after/results`. Neither met a
-stop condition:
+**The set after** (2026-12-31, core 1.5.2 at `68d3076`; the model, Claude Code, the SDK and
+the rider model as in the set before), in `~/gpx-trial-16-after/results`:
 
-| | Single day, lake edit | Multi-day, run 1 | Multi-day median before |
-|---|---:|---:|---:|
-| Planner turns | 44 | 66 | 88 |
-| Turns spent on the chain | 7 | 9 | 23 |
-| Cost without the rider model | $2.09 | $3.28 | $3.44 |
-| Median wait | 75 s | 48 s | 74 s |
-| Rider messages | 5 | 9 | 6 |
+| | Run 1 | Run 2 | Run 3 | Median | Median before |
+|---|---:|---:|---:|---:|---:|
+| Planner turns | 66 | 59 | 65 | 65 | 88 |
+| Turns spent on the chain | 9 | 7 | 9 | 9 | 23 |
+| Cost without the rider model | $3.28 | $3.07 | $3.01 | $3.07 | $3.44 |
+| Median wait | 48 s | 46 s | 31 s | 46 s | 74 s |
+| Rider messages | 9 | 8 | 8 | 8 | 6 |
 
-- After the first `save-request` every change went through `apply-change`, 6 and 8 calls;
-  none was refused and no command of the chain was run by itself.
-- Every label with a judge and every property that applies passed in both.
-- The multi-day run is marked unreliable for one recording miss, on `save-research-plan`,
-  as run 2 of the set before was. It counts.
-- The skill says every call takes `--run`, and `schema` refused it, so the opening examples
-  call failed once in the single-day run. *Built 2026-12-31, core 1.6.0* (owner; D-92
-  amended): `schema` takes an optional `--run`, which records the call and changes no
-  answer. The remaining runs stay on `68d3076`, in `~/gpx-trial-16-after/repo`, so the set
-  measures 1.5.2 without it.
+**The rule is met**: the median of turns is 26% lower, the longest run after (66) is below
+the shortest before (83), and every label with a judge and every property that applies
+passed in all three.
+
+- After the first `save-request` every change went through `apply-change`, 8, 6 and 8
+  calls; none was refused and no command of the chain was run by itself.
+- *The wait* is part of the same work told over more messages: 8 or 9 of the rider's
+  against 6, 6 and 8.
+- *Read by hand*: the rider picked day 2's meal before its services were researched, in all
+  three. No rider said the wish for a rest after climbs, so its label was not tried.
+- Run 1 is marked unreliable for one recording miss, on `save-research-plan`, as run 2 of
+  the set before was. It counts.
+- *A result that waits* (D-98) came up twice, once each in runs 2 and 3. The planner saved it and
+  ended the turn with no message, as told; Claude Code answered «Your previous response had
+  no visible output» and made it write one. It wrote a line pointing at the open question
+  and told no finding. So the finding waits, and silence is not possible in this harness. *Changed 2026-12-31*
+  (owner; D-98 amended): the skill asks for that one line. The set was run without it; the
+  closing run is the first with it.
+- `adjust-variant` was refused three times in runs 2 and 3 for research not yet merged
+  (`research_not_merged`), and once in the set before; each was mended in a call.
+- The single-day run before the set, `route-1-lake-edit`: 44 turns, 7 on the chain, $2.09, a
+  median wait of 75 s, 5 rider messages, every label passed.
+- The skill says every call takes `--run`, and `schema` refused it, once in the single-day
+  run and once in run 3. *Built 2026-12-31, core 1.6.0* (owner; D-92 amended): `schema` takes
+  an optional `--run`, which records the call and changes no answer. The set measures 1.5.2,
+  without it.
 
 ## Settled by the owner (2026-12-30)
 
@@ -396,7 +410,8 @@ stop condition:
    planner writing it in every draft, which would choose before seeing the new proposal.
 2. **Research that returns while a question is open with the rider waits**, whichever day
    it is about (widened by the owner, 2026-12-31, from another day's). Days still overlap;
-   the result is saved without a message and opens the planner's next one. With no
+   the result is saved, its finding opens the planner's next message, and the turn ends with
+   one line that points back to the question. With no
    question open it is told at once. This is skill
    text, so the planner can slip until slice 20 makes it certain. *Rejected:* a day
    finished, research included, before the next begins, about 1 to 5 min of waiting a
@@ -761,10 +776,12 @@ stop condition:
   - Seen and not built: with the nights unpinned, `to_send` names `selection` though there
     is no variant to select.
   - Tool candidates: none.
-- [ ] **9. The smoke runs after.** On the owner's go. *Done when* the second set stands
+- [x] **9. The smoke runs after.** On the owner's go. *Done when* the second set stands
   beside the first in this file, the rule of § *How the change is measured* is met or the
   owner has chosen what follows, and the corrections in those runs went through
   `apply-change`.
+  *Run 2026-12-31*, $12.26 with the rider model and the single-day run: § *How the change
+  is measured*, *The set after*. The rule is met.
 - [ ] **10. The page** (rules 15, 16, and the call's steps in its progress line).
   *Done when* server tests show the day opened at each message of a written dialogue and
   a replaced brief not shown as a worker, and a client test shows the rider's own pick
