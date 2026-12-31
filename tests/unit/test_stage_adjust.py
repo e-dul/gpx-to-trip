@@ -368,10 +368,58 @@ def test_a_moved_break_is_placed_from_its_new_kilometre_at_its_own_minutes():
     meal = _meal(adjusted)
     assert meal.name in {"A", "B", "C"}
     assert meal.minutes == _meal(named).minutes
-    assert "Moved by the agent" in meal.notes
     assert adjusted.days[0].schedule["riding_day_h"] == named.days[0].schedule["riding_day_h"]
     after = [s for s in adjusted.days[0].stops if s.at_km and s.at_km > 50]
     assert [s.arrival for s in after] == [s.arrival for s in later]  # later marks kept
+
+
+def _notes(value) -> list[str]:
+    """Every ``notes`` text in a stored document, at any depth."""
+    if isinstance(value, dict):
+        own = [value["notes"]] if value.get("notes") else []
+        return own + [note for held in value.values() for note in _notes(held)]
+    if isinstance(value, list):
+        return [note for held in value for note in _notes(held)]
+    return []
+
+
+def test_code_writes_no_notes_on_a_stop_or_an_alternative():
+    """D-40: the fields hold the figures, whichever way the stop was placed."""
+    visit = _candidate("Twierdza", 70.0)
+    lunch = visit.model_copy(
+        update={
+            "candidate_id": candidate_id("mandatory_stops", "Lunch at the lake"),
+            "reading": StopReading(
+                field="mandatory_stops", line="Lunch at the lake", kind="meal", minutes=30
+            ),
+            "outcome": PlaceResolution(
+                osm_type="node", osm_id=4, category="natural", at_km=60.0, offset_m=50.0
+            ),
+        }
+    )
+    context = _cluster_behind_the_meal(
+        _place(70.0, "attraction", 1, name="Twierdza"),
+        _place(60.0, "natural", 4, name="Jezioro"),
+        _food(60.5, 5, name="Przystan"),
+        _place(20.2, "rest", 6, name="Wiata", offset_m=390.0),
+    )
+    lines = [visit]
+    named = propose_variants(DaySchedules(_view(80), _request(), PACING, lines, context), [1])
+    lake = propose_variants(DaySchedules(_view(80), _request(), PACING, [lunch], context), [1])
+    adjusted = [
+        adjust_variant(_view(80), named[0], _request(), PACING, lines, context, [change])[0]
+        for change in (_move(36.5), _adjust("settle", 12), _adjust("decline", 1))
+    ]
+
+    variants = [*named, *lake, *adjusted]
+    stops = [s for v in variants for d in v.days for s in d.stops]
+    # Every way a stop is written is here: matched, a position, an area, decided,
+    # and with alternatives of its own, a better stretch and a place for a purpose.
+    assert {s.placement.placed_by for s in stops if s.placement} == {"effort", "decision"}
+    assert any(s.search for s in stops) and any(s.span for s in stops)
+    assert any(a.span for s in stops for a in s.alternatives)
+    assert any(s.candidate_id and s.alternatives for s in stops)
+    assert [note for v in variants for note in _notes(v.model_dump(mode="json"))] == []
 
 
 def test_a_move_beyond_the_stretch_or_outside_the_day_applies_nothing():

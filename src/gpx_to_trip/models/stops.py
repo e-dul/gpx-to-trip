@@ -92,8 +92,8 @@ class StopSearch(StrictModel):
         default_factory=list,
         description=(
             "Categories admissible for this kind the run has no answer for, never searched "
-            "or failed, so the negative result does not cover them: the stop's notes say "
-            "which failed (D-84). Searching one may still find a place."
+            "or failed, so the negative result does not cover them: the discovery "
+            "document says which failed (D-84). Searching one may still find a place."
         ),
     )
     window_km: list[NonNegativeFloat] | None = Field(

@@ -375,17 +375,17 @@ def test_a_point_stop_takes_the_nearest_town_and_an_area_break_its_span():
     assert labelled_area.settlements == ["Pieszyce", "Kamionki"]
 
 
-def test_a_stop_in_a_settlement_with_nothing_mapped_says_so_in_its_notes():
+def test_a_stop_in_a_settlement_with_nothing_mapped_is_labelled_with_empty_counts():
     discovered = Discovered(
         places=[_place(30.2, "settlement", 9, name="Jemna", tags={"place": "village"})],
         radius_m={"food": 1200.0, "supplies": 1500.0, "settlement": 1500.0},
         source_ids={},
     )
-    stop = PlannedStop(name="rest at km 30", kind="rest", at_km=30.0, derived=True, notes="x.")
+    stop = PlannedStop(name="rest at km 30", kind="rest", at_km=30.0, derived=True)
 
     (labelled,) = label_stops([stop], discovered)
 
-    assert labelled.notes == "x. Jemna: a mapped settlement, nothing mapped in it."
+    assert labelled.settlements == ["Jemna"]
     assert labelled.near["food"].count == 0
 
 
@@ -513,7 +513,7 @@ def test_a_fold_gives_a_stop_the_longer_lengths_origin():
 
 @pytest.mark.parametrize("minutes", [0, 10])
 def test_a_lines_stated_minutes_stand_through_a_fold(minutes):
-    """Through the proposal: the stop, its note and the day's load (D-85)."""
+    """Through the proposal: the stop and the day's load (D-85)."""
     context = StopContext(_discovered(_place(40.0, "attraction", 4, name="Jezioro")))
     line = _line("Jezioro", 40.0, 4, minutes=minutes)
     (variant,) = [
@@ -526,7 +526,6 @@ def test_a_lines_stated_minutes_stand_through_a_fold(minutes):
     lake = next(s for s in day.stops if s.name == "Jezioro")
     assert "meal" in lake.purposes
     assert (lake.minutes_origin, lake.minutes) == ("rider", float(minutes))
-    assert "it keeps" not in lake.notes
     assert day.schedule["stop_addition_minutes"] == minutes
 
 
@@ -598,11 +597,6 @@ def test_a_meal_line_without_minutes_takes_the_days_meal_length(
     bar = next(s for s in day.stops if s.name == "Bar")
     assert (bar.minutes_origin, bar.minutes) == expected
     assert day.schedule["stop_addition_minutes"] == expected[1]
-    if kind == "meal":
-        assert f"takes the day's meal length, {expected[1]:.0f} minutes" in bar.notes
-        assert "it keeps" not in bar.notes
-    else:
-        assert "counts as 0" in bar.notes
 
 
 @pytest.mark.parametrize("kind", get_args(StopKind))

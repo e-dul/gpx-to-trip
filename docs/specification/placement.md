@@ -98,9 +98,9 @@ times as values, so every caller places by the figures that budgeted the day:
 every variant day (D-58) and the adjusted one (D-60), never a second
 placement. It resolves the day's rule-placed positions as D-25 describes, and
 it also places the stops a decision named — a rider's resolved stop, a place
-§6 settled a break to. Every stop it places carries a `StopPlacement`, so the
-plan holds the figures rather than prose a reader has to parse, and the
-arithmetic happens once. **A decision is reported, not re-ranked.**
+§6 settled a break to. Every stop it places carries a `StopPlacement`, and
+**code writes no `notes`** on a stop or an alternative: the fields hold the
+figures. **A decision is reported, not re-ranked.**
 
 **Why.** The three criteria were in three places. The rule placed a position,
 `match-stops` resolved it, and a researched visit was chosen by hand and
@@ -117,6 +117,13 @@ that would make research worth less than a bench.
 
 **Detail.**
 
+- **`notes`** stays on both models, empty, so an older plan still reads (D-48).
+  Until 1.5.1 code wrote the placement there again as prose, 6 to 17% of a run's
+  stage and plan documents, and neither the report, the page nor a command's
+  response read it (2026-12-31). What no field of the plan holds is in the run's
+  other documents: a place's distance from the track and its tags in the
+  discovery pass, a moved break's old position in the adjustment and the stages
+  before it, the mark's criterion in the schedule (D-33).
 - A `StopPlacement` holds the position the stop was placed from, the place it
   took, whether the detour fits the stop's minutes, the weight with its
   components, and how many candidates were in reach. Its `placed_by` names
@@ -167,7 +174,7 @@ component, and even then it stays a **lead**: `stop_place_mapped_shut_on_arrival
 put a stop at the end of a 64 km day at 13:52 rather than the 14:50 the rider
 gets there, which is a different answer from the same mapped value. A recorded
 run met a mapped `Apr-Oct` that was wrong about November, which is why half a
-weight and a warning rather than a veto. A note that mentions hours only when
+weight and a warning rather than a veto. A record that holds hours only when
 they are inconvenient leaves a reader unable to tell a place checked and open
 from one never checked. A value half understood can assert a closure it does
 not state.
@@ -182,7 +189,7 @@ not state.
   read.
 - Every placed stop records the reading on its placement — the value, the
   moment it was read at, the verdict, the rule that decided it and the reason —
-  and its note says so on every reading, including unknown.
+  on every reading, including unknown.
 - `validate-plan` then reports `stop_hours_allow_the_arrival` off that record
   rather than reading the places again, warning where a stop names a place the
   run's own data says is shut, and counting the unknowns rather than passing
@@ -365,19 +372,17 @@ per-category counts, the riding minutes — no check reads).
   discovered places of the categories its kind targets (D-25) within reach of
   the track, the best holding most of the rider's `interest_categories` first
   (D-53), then most in all. The one alternative is that kilometre as a `span`
-  with its count; its note states the counts against the break's own
-  kilometre, the distance and the riding minutes from the mark. None where no
-  kilometre beats the break's own. The area-based variant carries no reading:
-  its breaks' alternatives are already their options.
+  with its count. None where no kilometre beats the break's own. The
+  area-based variant carries no reading: its breaks' alternatives are already
+  their options.
 - **A rider's stop whose named place does not serve its kind** — a lake for a
   meal, or a line that named no place: the places that do, inside the window
   around the stop's position (D-86), best weight first at the arrival hour,
-  the rider's priority first, as its alternatives, said so in its note. The
-  rider chose where. A pick completes the request (procedure, *Reading user
-  input*) as a stop-candidates revision naming the place, the rider's minutes
-  kept. A named place that serves the kind gets no reading. An unnamed place
-  is counted in the note and never offered: nothing a rider can pick, and no
-  research candidate either (D-94).
+  the rider's priority first, as its alternatives. The rider chose where. A
+  pick completes the request (procedure, *Reading user input*) as a
+  stop-candidates revision naming the place, the rider's minutes kept. A named place that serves the kind gets no reading. An unnamed place
+  is never offered: nothing a rider can pick, and no research candidate either
+  (D-94).
 - **A rider's rest at a natural place** — a saddle, a peak, a lake: every
   discovered rest place within 100 m of its place, named or not, by kind and
   distance, nearest first; none found is said, and rest not searched is

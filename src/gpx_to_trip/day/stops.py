@@ -33,7 +33,7 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import PlannedStop, StretchBackups
-from gpx_to_trip.settlements import empty_reading, label_point, label_span, near_point, near_span
+from gpx_to_trip.settlements import label_point, label_span, near_point, near_span
 from gpx_to_trip.stops.backups import day_backups, only_service_removed
 from gpx_to_trip.stops.placement import place_day_stops
 from gpx_to_trip.stops.plan import derive_stop_plan
@@ -68,13 +68,7 @@ def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[Pl
             labelled.append(stop)
             continue
         settlements = names if searched else None
-        reading = empty_reading(settlements, near)
-        notes = stop.notes
-        if reading is not None:
-            notes = f"{notes} {reading}" if notes else reading
-        labelled.append(
-            stop.model_copy(update={"settlements": settlements, "near": near, "notes": notes})
-        )
+        labelled.append(stop.model_copy(update={"settlements": settlements, "near": near}))
     return labelled
 
 
@@ -428,13 +422,10 @@ def _decided(
         ours, part = stop_on_day(at_km, reading, number, span.from_km, span.to_km, last)
         if not ours:
             continue
-        minutes, origin, basis = _line_length(reading, pacing)
+        minutes, origin, _ = _line_length(reading, pacing)
         load = by_ref.get(candidate.candidate_id) or {}
         duration = float(load.get("minutes", minutes))
         purposes = list(load.get("purposes") or [reading.kind])
-        # A meal line with no figure is sized by the merge, not kept from a mark.
-        sized = reading.kind == "meal" and reading.minutes is None
-        mark_kept = duration > minutes and not sized
         stop: dict[str, Any] = {
             "name": _stop_name(candidate, places),
             "kind": reading.kind,
@@ -447,14 +438,6 @@ def _decided(
             "candidate_id": candidate.candidate_id,
             "resolution": outcome.resolution,
             "purposes": purposes,
-            "notes": f"The rider's line {reading.line!r}"
-            + (f"{basis}, {duration:.0f} minutes" if sized else "" if mark_kept else basis)
-            + (
-                f"; it also serves the {' and '.join(purposes[1:])} mark that folded into it"
-                if len(purposes) > 1
-                else ""
-            )
-            + (f", whose {duration:.0f} minutes it keeps." if mark_kept else "."),
         }
         # The sources a sourced figure was read from are the stop's (D-90).
         stop["source_ids"] = list(reading.minutes_source_ids)

@@ -314,8 +314,6 @@ def test_a_named_variants_break_reads_the_better_kilometre_within_reach():
     assert where.at_km == pytest.approx(36.5)
     # From the mark at km 40 to the middle of km 36-37: 3.5 km at 3 riding minutes a
     # km, inside A-18's 15 minutes.
-    assert "3.5 km back, 10 riding minutes" in where.notes
-    assert "against 1 food at km 40-41" in where.notes
 
 
 def test_the_area_variants_break_carries_no_reading():

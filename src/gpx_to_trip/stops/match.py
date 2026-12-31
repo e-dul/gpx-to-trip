@@ -3,9 +3,9 @@
 ``match_stops`` resolves each position the rule derived against the discovered
 places, the cheapest weighted cost inside the stop's own minutes taking it
 (D-25, D-31, D-86, D-87), and offers better ones past that as alternatives.
-``apply_match`` writes the result onto the stop, ``unmatched_note`` and
-``stop_search`` say what a stop with no match searched, and ``match_issues``
-and ``hours_issues`` are the findings over a day's matches.
+``apply_match`` writes the result onto the stop, ``stop_search`` says what a
+stop with no match searched, and ``match_issues`` and ``hours_issues`` are the
+findings over a day's matches.
 
 ``match_stops`` takes the kind-to-category mapping as a parameter rather than
 holding a table: which category may answer which kind of stop is planning
@@ -24,7 +24,7 @@ from gpx_to_trip import hours, survey
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.stops import AREA_OPTIONS
-from gpx_to_trip.hours import hours_sentence, shut_issue
+from gpx_to_trip.hours import shut_issue
 from gpx_to_trip.legs import riding_h_at_km, window_km
 from gpx_to_trip.models.stops import (
     NearestCandidate,
@@ -34,7 +34,6 @@ from gpx_to_trip.models.stops import (
     StopWeight,
 )
 from gpx_to_trip.reach import detour_min
-from gpx_to_trip.stops.marks import criterion_sentence
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import CandidateWeight, Discovered, Place
 from gpx_to_trip.types.result import Issue
@@ -52,7 +51,6 @@ __all__ = [
     "match_stops",
     "places_by_category",
     "stop_search",
-    "unmatched_note",
 ]
 
 
@@ -197,30 +195,11 @@ def apply_match(
     looked up, and one that drops it without a source would assert a place with
     no evidence.
     """
-    # What placed the stop, before the match rewrites where it is. A stop that
-    # took a place still has a criterion, and the note is where a reader meets
-    # it: "found at a cafe" does not say why the break is here at all.
-    criterion = stop.get("criterion")
-    placed = (
-        f"{criterion_sentence(criterion, stop.get('at_km'))} "
-        if isinstance(criterion, dict)
-        else ""
-    )
-
     place = match.place
     if place is None:
-        search = stop_search(match, discovered)
-        stop["search"] = search.model_dump(mode="json")
-        # The note is rewritten, not left alone. The stop rule wrote "nothing
-        # has been looked up here", which was true when it was placed and is
-        # false now: something was looked for and the answer was negative. A
-        # stop carrying both would contradict its own search block, in the one
-        # field a reader sees first.
-        stop["notes"] = placed + unmatched_note(match, search, discovered.failed)
+        stop["search"] = stop_search(match, discovered).model_dump(mode="json")
         if match.beyond:
-            stop["alternatives"] = [
-                _beyond_option(stop, p, match, discovered) for p in match.beyond
-            ]
+            stop["alternatives"] = [_beyond_option(stop, p, discovered) for p in match.beyond]
         # Which rule placed it, though it took no place (D-85): the
         # figures a place would have are unknown, as for a decided stop whose
         # place this run did not discover.
@@ -234,11 +213,8 @@ def apply_match(
         ).model_dump(mode="json")
         return
 
-    moved_from = match.stop.at_km
-    category = CATEGORIES[place.category]
-    identifying = survey.identifying_tags(place, category)
     stop["derived"] = False
-    stop["name"] = survey.place_label(place, category)
+    stop["name"] = survey.place_label(place, CATEGORIES[place.category])
     stop["at_km"] = place.at_km
     stop["source_ids"] = sorted(
         {*stop.get("source_ids", []), *discovered.source_ids.get(place.category, [])}
@@ -248,130 +224,22 @@ def apply_match(
     placement = match_placement(match, str(stop.get("rule") or "effort"))
     if placement is not None:
         stop["placement"] = placement.model_dump(mode="json")
-    detour = detour_min(place, match.speed_kmh)
-    stop["detour_min"] = round(detour, 1)
+    stop["detour_min"] = round(detour_min(place, match.speed_kmh), 1)
     if legs:
         after_h = riding_h_at_km(place.at_km, legs, leg_times)
         if after_h is not None:
             stop["after_h"] = round(after_h, 4)
-    described = ", ".join(f"{key}={value}" for key, value in identifying.items())
-    # What the tags establish beyond the match itself. For a rest place this is
-    # the difference between waiting out a shower and standing in it, and it is
-    # the reason those tags are kept at all (_KEPT_TAGS).
-    qualities = ", ".join(
-        f"{key}={place.tags[key]}" for key in ("shelter", "covered", "bench") if key in place.tags
-    )
-    weight = match_weight(match)
-    stop["notes"] = (
-        placed + f"Found in the {place.category} search as {described or 'an untagged match'}, "
-        f"{place.offset_m:.0f} m from the track, and taken for the break the stop rule "
-        f"placed at km {moved_from:.2f} ({match.delta_km:+.2f} km along the route)."
-        + (f" Tagged {qualities}." if qualities else "")
-        + f" Riding out to it and back takes about {detour:.0f} minutes at "
-        f"{match.speed_kmh:.0f} km/h, a straight-line lower bound counted in the day "
-        f"beside its {float(stop.get('minutes') or 0):.0f} minutes (D-86)"
-        + (
-            f"; weighted {weight.value:.2f} for being {', '.join(weight.components)}"
-            if weight is not None and weight.components
-            else "; no weight from its tags"
-        )
-        + ". Its duration is unchanged: matching establishes what the stop is, not how long "
-        "it lasts."
-        + (
-            " Research in this run settled something about it, which is one component of "
-            "that weight."
-            if match.researched
-            else ""
-        )
-        + hours_sentence(match.hours)
-        + " Mapped in OpenStreetMap, which is not verification that it exists, is "
-        "open, or is reachable."
-    )
 
 
-def _beyond_option(
-    stop: Mapping[str, Any], place: Place, match: StopMatch, discovered: Discovered
-) -> dict[str, Any]:
+def _beyond_option(stop: Mapping[str, Any], place: Place, discovered: Discovered) -> dict[str, Any]:
     """A better place whose detour is longer than the break: offered, never placed (D-86)."""
-    detour = detour_min(place, match.speed_kmh)
-    minutes = float(stop.get("minutes") or 0.0)
     return StopAlternative(
         name=survey.place_label(place, CATEGORIES[place.category]),
         kind=str(stop.get("kind", "other")),
-        minutes=minutes,
+        minutes=float(stop.get("minutes") or 0.0),
         at_km=round(place.at_km, 3),
         source_ids=list(discovered.source_ids.get(place.category, [])),
-        notes=(
-            f"{place.category}, {place.offset_m:.0f} m off the track: about {detour:.0f} "
-            f"minutes out and back, longer than this {minutes:.0f}-minute break, so it was "
-            "not placed on its own (D-86). Settling the break here is the rider's call, "
-            "with the detour counted."
-        ),
     ).model_dump(mode="json", exclude_none=True)
-
-
-def unmatched_note(match: StopMatch, search: StopSearch, failed: Collection[str] = ()) -> str:
-    """Prose for a stop that stayed a position, consistent with its search block.
-
-    The figures live in the block; this says the same thing in the field a
-    reader sees first, so the two cannot disagree. The block's ``not_searched``
-    holds every category without an answer; ``failed`` says which of them were
-    asked and failed (D-84).
-    """
-    unasked = [name for name in search.not_searched if name not in failed]
-    lost = [name for name in search.not_searched if name in failed]
-    failure = (
-        f" The query failed in this run for {', '.join(lost)}: unknown, not none found."
-        if lost
-        else ""
-    )
-    if not search.categories:
-        return (
-            "Still a position. None of the categories admissible for a "
-            f"{match.stop.kind} stop was "
-            + ("answered" if lost else "searched")
-            + " in this run"
-            + (f" ({', '.join(search.not_searched)})." if search.not_searched else ".")
-            + failure
-            + " Nothing here has been established either way."
-        )
-    window = search.window_km
-    where = f" in km {window[0]:.1f}-{window[1]:.1f}" if window else ""
-    if match.beyond:
-        opening = (
-            f"Still a position: {', '.join(search.categories)} searched{where}, and the "
-            f"places there take longer to ride out to and back than this "
-            f"{match.stop.minutes:.0f}-minute stop; the best are offered as alternatives, "
-            "not placed (D-86)."
-        )
-    else:
-        opening = (
-            f"Still a position: {', '.join(search.categories)} searched{where}, a quarter "
-            "hour of riding either side of the mark, and nothing found there."
-        )
-    parts = [opening]
-    if match.taken_elsewhere is not None:
-        parts.append(
-            f"The best candidate in the window, "
-            f"{match.taken_elsewhere.name or 'an unnamed place'} at km "
-            f"{match.taken_elsewhere.at_km:.2f}, was taken by another stop."
-        )
-    nearest = min(search.nearest, key=lambda entry: abs(entry.delta_km), default=None)
-    if nearest is not None:
-        parts.append(
-            f"The nearest of any searched category is "
-            f"{nearest.name or nearest.what or 'an unnamed place'} ({nearest.category}) at "
-            f"km {nearest.at_km:.2f}, {nearest.delta_km:+.2f} km along the route and "
-            f"{nearest.offset_m:.0f} m off it."
-        )
-    if unasked:
-        parts.append(
-            f"Not searched in this run: {', '.join(unasked)} — so this is a "
-            "negative result for what was looked for, not for everything that could be."
-        )
-    if failure:
-        parts.append(failure.strip())
-    return " ".join(parts)
 
 
 def stop_search(match: StopMatch, discovered: Discovered) -> StopSearch:

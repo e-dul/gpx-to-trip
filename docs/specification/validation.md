@@ -154,9 +154,9 @@ or research deliberately switched off. A waiver flag on the plan.
 ### D-34 — A derived figure is rounded to the precision the rule has, and says what it is
 
 **Rule.** A derived stop's `minutes` is rounded to the minute and its
-position to the metre, and its note states what the duration is: a share of
-a budget divided between the breaks that share it, or a share of the day's
-food divided between its meals, beside the budget (A-12). The day's stop
+position to the metre, and its `minutes_origin` says whose the duration is
+(D-90): `effort` for a share of the budget divided between the breaks that
+share it, or of the day's food divided between its meals (A-12). The day's stop
 time is what its stops take: `total_minutes` is the sum of the rounded
 stops, while `derived_total_minutes` and `rounding_min` keep the rule's own
 derivation checkable. A break or a meal that rounds to nothing is reported,

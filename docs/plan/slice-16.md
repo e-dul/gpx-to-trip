@@ -1,9 +1,9 @@
 # Slice 16 — a cheaper planner, same control
 
 **Status: designed 2026-12-30, its decisions settled by the owner**
-(§ *Settled by the owner*). Tasks 1 to 6 are done, core 1.5.0.
+(§ *Settled by the owner*). Tasks 1 to 7 are done, core 1.5.1.
 
-**To pick up:** task 7, with § *The design*, rule 14; then task 8, both offline.
+**To pick up:** task 8, offline.
 Task 8 also takes what task 5's record leaves it.
 Task 9 is the next paid step: § *Repeating the smoke set*. Until then
 `~/gpx-trial-16-before` is kept as it is: it holds the recordings both sets need.
@@ -23,7 +23,7 @@ everything it decides today; code taking over the steps is slice 19.
 - Responses that need no cutting down, and fewer schema lookups
 - A stop left at zero for want of a length reported, and asked about with one suggested
 - One query over several days
-- A stop's notes no longer repeating its placement
+- No notes on a stop, which nothing reads
 - The page following the day the chat is about
 - Two small faults of the report
 - A replaced research brief no longer played back as a worker still out
@@ -214,8 +214,10 @@ which cannot know that a break will give the line its length and asked in 498 of
 swept cases where one did; the question in the message about the nights, which a one-day
 trip and a stop added later do not have.
 
-**14. `notes` keeps only what no field holds.** The report renders the rest from
-`placement`. The field stays and may be empty, so older 1.x runs still read (D-48).
+**14. Code writes no `notes` on a stop or an alternative.** Nothing reads them: not the
+report, the page or a command's response. The field stays, empty, so older 1.x runs still
+read (D-48). *Rejected:* keeping a sentence for each fact no field holds, which nobody
+would read either, and which another of the run's documents holds or gives.
 
 **15. The page opens the day the last message shows**, until the rider picks another,
 and shows that day's table under its profile. A message showing no day, or several,
@@ -651,9 +653,36 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
   - Tool candidates: a proposal of a recorded run made under two versions of the code from
     a named request and stop version, by scratch script here; `replay_versions.py --jobs N`,
     needed a third time.
-- [ ] **7. The stop notes** (rule 14). Alone, so its difference in the replays is only
+- [x] **7. The stop notes** (rule 14). Alone, so its difference in the replays is only
   its own. *Done when* the replays differ in `notes` and nothing else, and an L0 test
-  shows the report still says what the removed sentences told the rider.
+  shows no stop or alternative code writes carries one.
+
+  *Reviewed against the code and the recorded runs before building* (2026-12-31), rule 14
+  and the *Done when* changed by it: they had the report take over what the notes said, and
+  the report never read them. Nor did the page, or a command's response in seven recorded
+  runs (two matched to their sessions weakly). So it saves no turns and no context, only 6
+  to 17% of the stage and plan documents of three runs, and the code that wrote them.
+
+  *Built 2026-12-31* (core 1.5.1, a patch: no shape changes; D-33, D-34, D-40, D-40a and
+  D-65 amended):
+  - Gone from `stops/`, `day/stops.py` and `hours.py`: every note, and what only wrote
+    one (`hours_sentence`, `criterion_sentence`, `unmatched_note`, a move's
+    `moved_from_km`).
+  - Replays of all 16 scenarios against `81f4785`: only `notes` differ, and no response.
+  - Cases: one L0 test over stops matched, left a position, offered as an area, decided,
+    moved, settled and declined, and both kinds of reading. 28 assertions on a note's text
+    went, some replaced by one on the field. What no field holds is asserted no more: a
+    purpose reading's counts, a move's old kilometre, how far a better stretch is.
+  - Decided while building: `not_searched` said the notes tell which searches failed
+    (D-84); it names the discovery document, which holds it.
+  - Readers' grep: `.notes`, `["notes"]` and `.get("notes")` over `src`, `tools`,
+    `scripts`, `web` and `tests/helpers`. The hits are a research plan's and candidate's, a
+    stage proposal's inputs', a restart summary's and the chat's; none a stop's.
+  - Seen and not built: the planner is told to move a break to a better stretch and given
+    no figure for it, v2.md § *A better stretch for a break, named without its figures*
+    (slice 22).
+  - Tool candidates: which text of a run's documents reached the planner in a command's
+    result, by scratch script here.
 - [ ] **8. The skill and the procedure** (rules 1, 11, 12, and § *Settled by the
   owner*, 2). The matching procedure steps read first; the workflow drawings
   updated. *Done when* the repository checks pass; whether the planner uses the call is
@@ -675,7 +704,8 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
 
 Core 1.1.0 at task 3a, which adds a refusal; 1.2.0 at 3b, which removes an option; 1.3.0
 at task 4, which adds a command and a draft; 1.4.0 at task 5, which changes an option and
-the shape of a response; 1.5.0 at task 6, which adds an issue code; task 7 is a patch. Web UI: a patch
+the shape of a response; 1.5.0 at task 6, which adds an issue code; 1.5.1 at task 7,
+where only text goes. Web UI: a patch
 at task 4, whose steps the page reads as commands (0.1.8), and at task 10. Task 3 moved none, its replays showing no difference, and neither do 2, 8, 9
 and 11.
 

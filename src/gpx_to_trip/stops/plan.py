@@ -270,16 +270,7 @@ def derive_stop_plan(
             continue
         derived_total += owed(mark, mark.purposes, exact=True)
         held_rest = float(round(rest_in_meal)) if id(mark) in holder_ids else 0.0
-        stop = rule_stop(
-            mark,
-            minutes,
-            legs,
-            leg_times,
-            pacing,
-            rest_count,
-            meal_origin=meal_of.get(id(mark), (0.0, "effort"))[1],
-            rest_held=held_rest,
-        )
+        stop = rule_stop(mark, minutes, legs, leg_times, pacing)
         stop["minutes_origin"] = origin_of(mark, mark.purposes)
         if held_rest:
             rest_part[id(stop)] = held_rest

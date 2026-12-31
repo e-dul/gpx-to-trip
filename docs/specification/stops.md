@@ -132,14 +132,13 @@ meals, a rule rest does not have.
 **Rule.** Every stop the rest rule places carries a `criterion`: the
 riding-time mark that placed it, the meal interval, the stretch since the
 previous stop, the climbing over that stretch with its steepest leg, and
-`placement_reads_terrain: false`. The stop's note opens with the same thing in
-prose, because the note is what reaches a plan and a reader meets it there.
+`placement_reads_terrain: false`. It is the schedule's, never the planned stop's.
 **The terrain is stated, never used.** **Only whole legs inside the stretch are
 counted**; a day supplied as bare figures has one leg, no leg fits inside any
 stretch, and the stop says its terrain is unresolved rather than reporting the
-whole day's climbing as what it follows. **A matched stop keeps its
-criterion**: the placement step rewrites a stop whole (D-25), and the note it
-writes opens with what placed the stop before saying what was found there.
+whole day's climbing as what it follows. **A matched break keeps its
+criterion** in the schedule, whose stop the placement step copies and never
+edits (D-22), under the same `break_id`.
 
 **Why.** **The fault is a reading the rule invites and does not support.** On
 a recorded run the km 10.88 break landed immediately after the route's
@@ -159,13 +158,13 @@ A leg that straddles the stop carries climbing from past it, so counting it
 would describe route the rider has not reached, and prorating it would assume
 the climbing inside it is spread evenly, which the leg does not say.
 
-A note reading "found at a café" does not say why the break is there at all.
+A place's name does not say why the break is there at all.
 
 **Rests on.** A-12, D-25.
 
 **Detail.** The `criterion` field stays on the schedule's own stop and is
-dropped on the way into the plan like `after_h`, the plan carrying it as the
-opening of the note.
+dropped on the way to a planned stop like `after_h`. Until 1.5.1 the stop's note
+opened with it as prose, which nothing read (D-40).
 
 On the single-day route a stop says:
 
