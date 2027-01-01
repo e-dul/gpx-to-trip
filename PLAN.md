@@ -137,7 +137,7 @@ slices*.
 - [ ] Poland's 2027 trading days in the shipped facts, in a few days; no slice
       waits for them (owner, 2026-12-30)
 - [ ] **17** Places and faster discovery: docs/plan/slice-17.md
-- [ ] **18** Consolidation
+- [ ] **18** Consolidation, and the page on `main` as the way to try the planner
 - [ ] **19** Code runs the procedure, from recordings
 - [ ] **20** Code runs the procedure, live on the page
 - [ ] **21** Free text on a smaller model

@@ -1,26 +1,52 @@
 # Slice 17 — places and faster discovery
 
-**Status: in design (2026-12-31).** The scope is the owner's of
+**Status: designed, not yet built (2026-12-31).** The scope is the owner's of
 2026-12-30, moved here from docs/plan/future/v2.md § *The slices*, widened on
 2026-12-31 (§ *Settled by the owner*). Slice 16 closed on 2026-12-31.
 
-**To pick up, on 2027-01-01: send the second full session of the query benchmark.** The owner's
-go is given (2026-12-31). The first went out on 2026-12-31 from about 17:10 local time, so send
-this one at another time of day, the morning say. It takes 75 minutes, 44 timed queries and 43 small:
+**To pick up, on 2027-01-01.** Two tests with the map server are left, in this order, the owner's
+go given for both on 2026-12-31. Building goes on beside them.
+
+| | Send | Queries | Takes |
+|---|---|---|---|
+| 1 | `full-2`, in the morning | 44 timed, 43 small | 75 min |
+| 2 | `route-1`, ten minutes' wait, `route-2`, as on 2026-12-31 | 11 and 11 | 20 to 30 min |
+
+*1. The second full session.* `full-1` went out at about 17:10 local time, so this one goes at
+another time of day. It asks other stretches than `full-1`.
 
 ```bash
 uv run python scripts/measure/bench_plan_forms.py --session full-2 --form set --form broad --minutes 75 --send --out .cache/bench/full-2
 uv run python scripts/measure/bench_plan_forms.py --report .cache/bench/full-1 .cache/bench/full-2
 ```
 
-Exit 3 means refused twice: the same command later sends the rest. `full-2` asks other stretches
-than `full-1`, so the server has not just answered them. A form passes with the same places, no
-timeout and at most 0.7 of today's time in both sessions.
+A form passes with the same places, no timeout and at most 0.7 of today's time in both
+sessions. Exit 3 means the server refused twice: the same command later sends the rest.
 
-**Then:** the second server's pilot (§ *The query benchmark*); § *Draft tasks* rewritten as the
-final tasks. The geosearch is decided before its task is built (§ *What is already known*,
-*What the prefetch is worth*). Read § *Settled by the owner* first. Each item's evidence is
-still where its row names it, most of it in v2.md, and moves here at the design.
+*2. The whole routes again*, once `full-2` has ended: never beside it, since each would slow the
+other, nor before it, since they ask its stretches. New folders, so the first day's answers stay:
+
+```bash
+B="uv run python scripts/measure/bench_plan_forms.py"
+$B --session route-1 --form broad --send --out .cache/bench/route-1-day2 && sleep 600 \
+  && $B --session route-2 --form broad --send --out .cache/bench/route-2-day2
+$B --report .cache/bench/route-1-day2 .cache/bench/route-2-day2
+```
+
+Report each day's pair by itself. Read it as § *The query benchmark*, *The whole routes' result* does: the
+second group's queries are the same in both sittings, so they show how much the server's speed
+changed. Refused twice (exit 3): `route-2` is not sent; repeat both later into new folders rather
+than send the rest.
+
+*3. Then the query's form is the owner's to choose* (task 8), from both full sessions and both
+days' whole routes; the figures go into § *The query benchmark* first.
+Still mixed: recommended to keep today's queries and build task 8's other two parts, waiting for
+the first group only and starting the search early.
+
+*4. Beside them, build tasks 1, 2 and 3* (§ *Tasks*; the owner's go, 2026-12-31), once `full-2` is
+under way. After them 5, 4, 6 and 7, whose experiments come first. Until both tests are sent, change
+nothing that alters a query: the place kinds, their radii, how a query is built. Read
+§ *Settled by the owner* first. Each item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
 
@@ -62,7 +88,7 @@ known fault; S, rarely, or a small gain.
 
 | # | Item | Impact | What improves | Edge | Detail |
 |---|---|---|---|---|---|
-| 8 | The query's structure benchmarked, then the kinds the first proposal needs asked first and the rest in the background; a second server where the first fails; the search started before the request is saved | L | the wait for the first proposal on a new track; unproven until the benchmark runs | the pass marks are not changed after a run | § *The query benchmark*; § *Settled by the owner*, 8 to 10; *Discovery: one query for several categories* |
+| 8 | The query's structure benchmarked, then the kinds the first proposal needs asked first and the rest in the background; the search started before the request is saved | L | the wait for the first proposal on a new track; unproven until the benchmark runs | the pass marks are not changed after a run | § *The query benchmark*; § *Settled by the owner*, 8 to 10; *Discovery: one query for several categories* |
 | 9 | A shorter timeout for the prefetch's websites than for Wikipedia | S | up to about 5 s less on a prefetch that meets a slow website | | *A shorter timeout for the prefetch's websites* |
 | 10 | The review of the prefetch's geosearch | S | sights without an article link get the right page, with fewer refused requests | reads recorded runs, sends nothing; a change it recommends is built here only if small | *Review the prefetch's geosearch* |
 | 14 | Our requests to the open services are limited by the package itself, scripts included | M | no access cut off by a service; nothing a rider sees | § *Settled by the owner*, 14 and 18 | docs/plan/engineering.md § *Requests throttled to respect the open services* |
@@ -98,8 +124,8 @@ Proposed with this draft, for the items that had no outcome:
 - A dense old town on the route is offered as time in the area, with how many places it
   holds and over what stretch (5)
 - The geosearch review ends in a decision: kept, changed or dropped (10)
-- A service that refuses again after its wait gets no further request in that call, and
-  the places left are reported as not looked up (14)
+- A service's "wait" holds every request to it, and no script of ours opens a connection of its
+  own (14)
 - The expected failure of 17 passes, its marker removed
 - The closing run is the first to follow two lines slice 16 added to the skill last: the
   read-back is sent before the nights, and a rest after a climb is named for it
@@ -140,7 +166,8 @@ Checked on 2026-12-31 against the code (core 1.6.0) and the recorded runs.
   6 km from the centre of Wrocław; its last settlement in the pass is Ramiszów Osiedle
   Przylesie, 6 km before the end. That the point lies inside the city is read from the
   coordinates, not yet from OpenStreetMap.
-  The scenario's recorded answers therefore lack both, and new ones have to be fetched.
+  Okiennik Wielki is not in the scenario's recorded answers. The city is: 396 of their addresses
+  give Kraków, and 50 of `single-day-alt`'s give Wrocław.
 - *The addresses already name the city* (read offline, 2026-12-31). Shops and lodgings carry
   the town of their address. Counting those within 300 m of the track:
 
@@ -151,7 +178,8 @@ Checked on 2026-12-31 against the code (core 1.6.0) and the recorded runs.
   | `multi-day-short` | none |
 
   `multi-day` ends near Tarnów, not shown to be in it: 8 addresses in its last 3 km, none within 300 m
-  of the track. At `single-day-alt`'s end 22 places give Wrocław and none another town.
+  of the track. At `single-day-alt`'s end 22 places give Wrocław and none another town, but only
+  one of them within 300 m, so the reach is 1 km (§ *Tasks*, 3).
   About one place in ten near the track has a town in its address, and one spelling differs
   (Krakow). Not a query, so nothing is added to the wait.
 - *The castle loses to the chapel by 107 m.* Both carry a Wikipedia article, so the order
@@ -224,6 +252,22 @@ The same for a rider with no stated interest or with `natural`, on four of the r
 sights, food and shops removed too, all 34 change, so the comparison sees a difference where
 there is one. Three tracks only. One of today's faults it cannot show: a lake or a peak the
 rider names is in `natural`.
+
+**Which stretch is a day's dense area** (a first experiment, offline, four recorded runs, 9 days,
+2026-12-31). The density windows count every mapped object, an unnamed boundary stone or old
+house too. The first stretch by three counts, where they differ:
+
+| Day | All objects, as today | Named, per km | With an article, per km |
+|---|---|---|---|
+| `multi-day` 1 | Szczawnica (24, 9 named) | Czorsztyn (11 named) | Nowy Targ (2 linked) |
+| `multi-day` 2 | Gołkowice (55, 2 named) | Nowy Sącz (9 named) | Nowy Sącz (4 linked) |
+| `multi-day` 3 | Czchów (23 named) | Czchów | Wojnicz (10 linked) |
+| `multi-day-alt` 2 | Zakamieńce (102, 8 named) | km 104, no town (24 named) | Olkusz (1 linked) |
+
+On the other five days all three agree on the first: Częstochowa, Kraków, Milicz, Głogów, Świdnica. By all
+objects a stretch with 67 objects and no name, Dobrogoszczyce, comes second on `multi-day-alt`'s day 1.
+So today's figure alone would offer Gołkowice before Stary and Nowy Sącz. Neither other count is
+right everywhere: per kilometre, Ogrodzieniec's 7 km (16 named, 4 linked) loses to Olkusz.
 
 **A town stop as it is stored** (`20261230T144124Z-multi-day`). Nowy Sącz, 60 min, is a position;
 its five sights are in a note and in the checklist, not at the stop. The recorded places
@@ -341,7 +385,14 @@ until it is checked against the page's own text.
     - *Page:* nothing, it runs the same skill. *Rejected:* its server starting the search, a second
       path for about 10 s more. *Left out for now:* starting when the file is chosen, which
       sends the route before the rider submits.
-25. **The owner drives the closing run**, three days on `multi-day-alt`, discovery not from the
+25. **A stop's list of places** (5, 6, 7): agreed in shape; the layout waits for the build (§ *Places
+    inside a stop*).
+26. **The city rule of task 3**, to be tried: the town most addresses within 1 km give, by two at least.
+27. **A dense area starts from today's density figures**, with further experiments before it is
+    built (5; § *What is already known*, *Which stretch is a day's dense area*).
+28. **One slice** (12 above).
+29. **No second server** (8), after its pilot; 10, 16 and 23 above no longer hold.
+30. **The owner drives the closing run**, three days on `multi-day-alt`, discovery not from the
     cache. The quoted-line pilot (11) stays, done last.
 
 ## The query benchmark
@@ -377,66 +428,335 @@ forms, the order and what stops it. It prints its queries unless given `--send`.
   forum post says some of its machines lag.
   *First try, 16:01 to 16:03 UTC:* one answer in 13.5 s, its data two minutes old, then two HTTP 504
   within 0.1 s each, one of them for a small query, so it stopped after three requests.
-  The status page read free. A fallback that refuses like this has to be told from a busy one.
+  The status page read free.
+  *Resumed once, 16:23 to 16:25 UTC:* stopped again. In all six requests, two answered and four
+  refused with HTTP 504 in 0.1 s, small and large queries alike. The two answers came from data
+  two minutes old and a week old, so more than one machine answers and one lags. Not asked again.
+  *Recommended:* no second server in this slice (task 8); looked at again if runs show the first
+  one failing.
+- **The first full session's result** (2026-12-31, 16:06 to 17:19 UTC; all 44 answered, no place
+  lost, 1 to 15 more in an area). Seconds for both groups:
+
+  | Form | barycz-1 | dunajec-2 | jura-2 | sudety | Of today's time | |
+  |---|---:|---:|---:|---:|---:|---|
+  | `today` | 86.4 | 50.1 | 39.0 | 75.2 | 1.00 | |
+  | `set` | 37.8 | 78.7 | 60.3 | 26.8 | 0.81 | over the mark, still compared |
+  | `broad` | 13.3 | 70.7 | 58.5 | 27.9 | 0.68 | within it, barely |
+
+  *Not clear-cut* (the owner's reading too), so nothing is chosen on it: each combined form is
+  faster in two areas and slower in the other two, one measurement each.
+  *The order goes with it in every area.* Where `today` went first (barycz-1, sudety) the combined forms
+  took 0.15 to 0.44 of its time; where a combined form went first (dunajec-2, jura-2) they took 1.41
+  to 1.57. The small queries between do not remove it. The session is balanced, two areas each way,
+  but its totals mix first and later visits, and a rider's new track is always a first visit.
+- **First visits only**, pilot included: three areas for `today` (jura-1, barycz-1, sudety),
+  three for a combined form (`broad` in dunajec-1 and dunajec-2, `set` in jura-2). Different areas, so
+  an indication, not a verdict. Mean seconds per 50 km, the range in brackets:
+
+  | | First group | Second group |
+  |---|---:|---:|
+  | `today` | 62 (57 to 66) | 17 (14 to 20) |
+  | combined | 27 (24 to 30) | 31 (19 to 43) |
+
+  Combining seems to help the first group and to slow the second; the next sessions test it.
+- **How near a planning run it is.** December's live discoveries took 57, 69 and 61 s per 50 km
+  for the first group on three multi-day tracks, and 22 on one evening (2026-12-26): the benchmark's
+  62 is near the usual day. Their second group took 18, 38 and 28, and 12 that evening: the
+  benchmark's 17 is low. Not tested: a combined request in a run covers about 100 km, twice the
+  benchmark's, and a run sends its requests back to back.
+- **The expected effect on a new track of 150 to 190 km**, calculated, and its combined rows only as
+  good as the first-visit figures above: December's seconds, the
+  first group times 0.44 (27 of 62), and 83 s for the planner's own work (the closing run, with
+  the maps cached). From the rider's message to the night options:
+
+  | | Usual day | The fast evening |
+  |---|---:|---:|
+  | Today, all seven kinds first | 5:15 to 8:05 | 3:05 |
+  | Only the first group waited for | 4:20 to 5:45 | 2:30 |
+  | And that group combined | 2:40 to 3:15 | 1:55 |
+  | And the search started early (decision 24, 15 to 35 s) | 2:05 to 3:00 | 1:20 to 1:40 |
+- **Whole routes** (owner, 2026-12-31: a separate test, representative of a real route).
+  `route-1` and `route-2` ask as a planning run does: two whole tracks (190 and 181 km), one request
+  straight after another, none between. One track is asked today's way, the other with its first
+  group as `broad` and its second as today; the next sitting swaps them. 11 requests each. No pass mark.
+- **The whole routes' result** (2026-12-31, 17:32 to 17:35 and 17:45 to 17:51 UTC, ten minutes
+  apart on the owner's word; all 22 answered, no place lost, the same map data). Seconds:
+
+  | Track | Sitting | First group as | First group | Second group, the same queries in both |
+  |---|---|---|---:|---:|
+  | 190 km | `route-1` | `today` | 84.8 | 31.1 |
+  | 181 km | `route-1` | `broad` | 25.0 | 26.3 |
+  | 190 km | `route-2` | `broad` | 97.0 | 81.2 |
+  | 181 km | `route-2` | `today` | 101.0 | 72.4 |
+
+  *The server was 2.6 to 2.8 times slower ten minutes later*, by the second group's identical queries,
+  and a repeat visit did not make up for it. Against that, `broad` took 0.44 of today's time on the 190 km
+  track and 0.68 on the 181 km one, about 0.55 together; unadjusted it was the slower on the first.
+  Two tracks, once each way: an indication.
+  *Requests over 100 km finish*, in 60 s at most. `broad` brought 2.6 to 7.1 MB for the first group
+  against 0.9 to 1.6: one request 4.8 MB, 22,554 elements.
+  *With 0.55 in place of the 0.44 used in the table above*, a usual day's combined row is
+  3:00 to 3:45, and 2:25 to 3:30 with the early start.
+- **What `broad`'s extra data holds** (the owner's question, 2026-12-31; read from the first group's
+  answers on the two whole tracks). 73% and 59% of the download is of no kind the package knows:
+  parking, benches, bicycle stands, bins. The useful part is small, and any form can ask for it
+  by name, so it is no reason to choose `broad`. The form is chosen on speed and reliability.
+  What only `broad` gives breaks a tie: a later question near the track (a pharmacy, a
+  bicycle shop) answered without a new search. The useful kinds are in v3.md § *Places and data*.
+- **`full-2` keeps `set`** (owner, 2026-12-31), so both full sessions compare the same forms.
 - **Full.** v2.md's marks, fixed 2026-12-13: the same places, no timeout, at most 0.7 of
   today's time in both sessions.
 - **Read by eye:** a form's extra places (ways and relations whose centre is past the kind's
   own rectangles), and whether time falls with the visits to an area.
 - **After it:** two queries at once, a test of its own on the form kept.
 
-## Draft tasks
+## Places inside a stop: the proposed shape
 
-Proposed 2026-12-31; the owner has not reviewed what each recommends. In build order:
+Proposed 2026-12-31, for the owner. It serves 5, 6 and 7 with one field.
 
-| Task | Items |
-|---|---|
-| Our requests limited, a shorter website timeout | 14, 9 |
-| Small fixes: the reason's length, a query shown unsent, `query-places` | 17, 15, 16 |
-| A cluster's places asked about as equals | 4 |
-| A place the rider names | 1 |
-| The city a track enters | 2 |
-| Places inside a stop | 6, 7 |
-| A dense area suggested as a stop | 5 |
-| A faster first proposal | 8 |
-| The geosearch review, the quoted-line pilot | 10, 11 |
-| Claims, the replay and the closing run | 12 |
+**Today** (`20261230T144124Z-multi-day`). «1 h sightseeing in Nowy Sącz: castle ruins, Smiths' Tower,
+…» resolves to a position. The five sights are in the request line and in a copied checklist,
+so the stop's own row can say nothing of them. What is missing is small: `resolve-stops`
+already lists the sights beside the stop with their ids (`considered`): all five here, and three of
+Stary Sącz's four, the market square not among them. Research
+is kept per place id.
 
-## Open, for the design
+**The shape.** A stop's reading, its candidate and its planned stop gain `places`: a list of
+`{ref, called, name}`, in the order the rider agreed. `ref` is the place's OpenStreetMap id in the pass,
+`null` for a place the map does not hold. `called` is what the rider's line calls it, in the
+language they write in; `name` is the map's own, the one on the signs. Nothing else is stored.
 
-1. *Settled:* how a named place is looked up (§ *Settled by the owner*, 5).
-2. *Settled:* what stands for a cluster (the same, 6). Open: how the planner's question
-   reads where a cluster holds many places.
-3. *Moved to V3*: which water earns a mark.
-4. *Settled:* addresses name the city (§ *Settled by the owner*, 17). Open: how many places must agree.
-   Membership by boundary stays V3 (owner, 2026-12-31).
-5. **What the stop stores** (5, 6, 7). All three put places inside a stop that is not a
-   place itself, so one shape should serve them. The plan's shape changes, and the report,
-   the rider page, the web page and the graders read it.
-6. *Settled:* what reads as a busy server, and the second group (§ *Settled by the owner*, 19, 21).
-7. **What the 3 min is measured from and to**, with the rider's own reply left out, so
-   that a figure before and after means the same.
-8. *Settled:* the request limits (the same, 18).
-9. *Settled:* how far 15 and 16 go (the same, 21).
-10. *Settled:* what the planner's instructions may change (the same, 22).
-11. **Whether a quoted line can be trusted** (11): the pilot counts the quotes found in the
-    page's own text, beside those only in its summary. Worth some design effort, a minor
-    improvement if any (owner, 2026-12-31).
-12. *Settled for now:* one slice (§ *Settled by the owner*, 12).
+A stop that is itself a place gains the same `called` beside its `name` (owner, 2026-12-31). Its
+`name` stays what code joins on, a checklist item's `stop` included; `called` is only shown.
+
+- *Who fills it.* The planner, from the rider's line, as it maps every line today. Code
+  refuses a `ref` the pass does not hold, and writes the `name` of one it does. The planner gives
+  `called`, translating the map's name where the rider gave no word of their own.
+- *What the report shows* is read from the merged research by `ref` when it is written, as for a
+  stop's own place: what the place is, hours, price, length of a visit, or «not
+  researched». Not copied into the plan, where it would go stale (D-16).
+- *Time.* The stop's minutes are the whole block's. The places take none and add no detour.
+  Where research gives lengths of visits, they are shown beside the block's time.
+- *An old plan* reads as having no list.
+
+**The three uses.**
+
+| Item | The stop | Its `places` |
+|---|---|---|
+| 7 | Nowy Sącz, 60 min, a position | the five sights the rider agreed |
+| 6 | the park in Żmigród, 40 min, a place | the palace ruins inside it, whose research holds the 1.5 to 2 hours and the paid tower |
+| 5 | «time in the old town of …», an area: `span` as it is today | the places the rider picks, or none |
+
+**How it reads**, written as code would from what research stored in three recorded runs. Each
+line is the finding's own: its `hours`, else its `access`, then `visit_minutes`. Of 199 sights
+researched in December's runs 111 have such a line, 104 characters in the median, 186 at most.
+The worker's notes run to several sentences and stay out.
+
+> **13:15 Nowy Sącz**, sightseeing, 60 min (`20261230T144124Z-multi-day`)
+> - Castle ruins (Ruiny Zamku Królewskiego w Nowym Sączu): Ruins stand in a city park and can be walked round; fencing for tower works is reported, undated, so the current entry is unsettled *(not verified)*
+> - Smiths' Tower (Baszta Kowalska): Ruins open to visitors at all hours, free of charge; the tower's interior and its hours are not stated *(not verified)*
+> - Lutheran church (Kościół Ewangelicko-Augsburski Przemienienia Pańskiego): Visits possible by booking a date with the parish office; no entry fee; no opening hours stated
+> - Old town hall ruins (Ruiny Starego Ratusza): not researched
+> - Gothic House (Dom Gotycki Muzeum Okręgowe): no access or hours found
+
+> **14:42 Park in Żmigród**, 40 min (`20261230T112847Z-multi-day-short`; its report says «Researched for this date: nothing found»)
+> - Castle ruins (Zamek w Żmigrodzie): Park and ruins admitted free; tower interior paid (no price given); a visit takes 90 min or more *(not verified)*
+
+> **14:41 Świdnica**, walk after the ride, 60 min (`20261230T154923Z-single-day`; its report gives neither's hours)
+> - Church of Peace (Kościół Pokoju w Świdnicy): Sat 15 May 09:00-18:00; paid visits (18 zl adults); a visit takes 40 min
+> - Cathedral (Katedra św. Stanisława i św. Wacława w Świdnicy): Sat 15 May 10:00-17:45, none during Mass
+
+They show what the hand-written example hid. A phone number is only in the worker's notes, so
+calling the Gothic House stays a checklist item. The Żmigród visit is longer than its stop, which the
+rider now sees. A block whose line names no place, as Świdnica's, has a list only where the
+planner fills it with what the rider agreed in the chat.
+
+**Where it stands in the report**, tried on a copy of `20261230T144124Z-multi-day`'s page (2026-12-31;
+proposed, the layout is settled when it is built):
+
+- *The day's table* keeps one row a stop: «Sightseeing in Nowy Sącz: 5 places», with «below» under
+  *Research*. No new column: the table is already wider than a phone.
+- *What research found for the day's stops*, the list that is there today, gains the stop with its
+  arrival and minutes, and its places nested under it.
+- *Preparation and verification* keeps only what is to be done: day 2's items go from 10 to 3.
+- *Both names are shown* (owner, 2026-12-31), the rider's first: «**Castle ruins** (Ruiny Zamku
+  Królewskiego w Nowym Sączu)». Once where they are the same or the map has none.
+  Also for a stop that is itself a place, in the day's table, in this list and in the
+  checklist. A name that needs no translation, a shop's or a restaurant's, is shown once. What
+  the map and the height profile have room for is seen when it is built.
+- *A place with no hours and no access* still says what it is, where research or its
+  Wikipedia line does: «**Szekler Gate** (Brama Szeklerska): standing wooden gate on St Kinga Square, a gift from Hungary; no
+  access or hours found». Without this the move from the checklist loses it.
+
+**Rejected.**
+
+- *Each sight a stop of no minutes*: nine rows for two town blocks, each with a detour counted.
+- *Everything within a radius of the stop*: at Nowy Sącz 300 m misses the castle and its tower
+  (about 435 m) and takes in memorials nobody asked for.
+- *The findings stored at the stop*: two copies, and the older one is wrong after the next
+  research.
+- *Text in the stop's note*, as today: no page can lay it out and no check can read it.
+
+## Tasks
+
+Proposed 2026-12-31, for the owner, in build order. *Instructions* are the skill and procedure lines a
+task changes; nothing else in them changes. *Differences* are what the closing replay may
+show, claimed before the task is built. Size: S one place in the code, M several,
+L a stored shape or a new command with every reader of it.
+
+**1. Requests held back, and a ready lookup script** (14, 9; M)
+
+- *Core.* A service's "wait" holds every request to it, not the refused one alone. Websites time out
+  after 5 s, Wikipedia after 10. A missing `GPX_TO_TRIP_CONTACT` is one warning a run.
+- *Script.* `scripts/inspect/look_up.py`: places by id or name, or a file of them, against
+  Wikipedia or Overpass. Prints the count by service and kind; sends with `--send`; stops at the
+  second refusal; the same command resumes; uses the package's connection and pace. The `dev`
+  skill's commands list it. `record_responses.py` moves to the same connection.
+- *Done when.* Unit tests with a stand-in server show the shared wait and the stop. A repository
+  test fails on a script that opens a connection of its own.
+- *Differences:* none. *Instructions:* none. *Decisions:* D-80b, D-11.
+
+**2. Three small fixes** (17, 15, 16; S)
+
+- *Core.* A long reason names its three fullest stretches and totals the rest. `find-places-along-route`
+  prints its queries unsent with an option. `query-places` finds by id and near a point, and
+  shows coordinates.
+- *Done when.* The strict expected failure passes, its marker removed; each new option has a unit
+  test, and the unsent one a test that nothing is sent.
+- *Differences:* the shortened reason, on long tracks. *Instructions:* the two `query-places` forms.
+
+**3. The city a track enters** (2; S)
+
+- *Core.* For each kilometre of the track, the town most addresses within 1 km of it give, where at
+  least two places give it and no settlement of the pass has that name. Its position is where
+  those addresses run, its source the places. A name only: which shops belong to it stays as
+  D-83 has it.
+- *Done when.* On the recorded answers `multi-day-alt` names Kraków at its end and `single-day-alt`
+  Wrocław; Trzebniów and Zgłobice, one place each, are not named.
+- *Differences:* the ends of those tracks, Zawiercie and Rudno. *Instructions:* none. *Decisions:* D-83.
+- *Tried on the five tracks' recorded answers*, 300 m to 1.5 km. At 300 and 500 m Wrocław has one
+  address and is missed; at 1 km it has 18. At 1 km the rule names Kraków, Zawiercie, Wrocław and
+  Rudno, a village by the track; at 1.5 km also Hucisko, Maniowy and Zgłobice. None is a wrong
+  name. Two tracks gain nothing.
+
+**4. A place the rider names** (1; L)
+
+- *Core.* A command looks a name up near the route: OpenStreetMap, then Wikipedia where it lacks
+  the place. One match becomes a place of the run with its distance from the track; two or more
+  are returned to be asked about; none says so. Name escaped, only the name and the route's
+  area sent, the lookup recorded in the run.
+- *Done when.* Unit tests on escaping, one, two and no matches. A replay with a recorded answer
+  makes Okiennik Wielki a stop of `multi-day-alt` that can be researched.
+- *Differences:* none, no scenario names such a place. *Instructions:* when to look a name up, and
+  asking between two. *Decisions:* D-19, D-78, README's table of what is shared.
+- *Needs:* one or two requests for the recorded answer. After 1.
+
+**5. A cluster's places shown as equals** (4; S)
+
+- *Core.* `query-ranking` gives a cluster's first ten places in ranked order, each with its
+  Wikipedia line where the prefetch has one, and how many more there are.
+- *Done when.* On `multi-day-alt` the answer holds Zamek Ogrodzieniec and the chapel together. In the
+  closing run the rider is asked which interest them.
+- *Differences:* that answer. *Instructions:* show the list without a pick, ask, and go on with
+  today's first where the rider does not say. *Decisions:* D-78.
+
+**6. Places inside a stop, and both names** (6, 7; L)
+
+- *Core.* The shape above, through the reading, the candidate, the planned stop, the report, the rider
+  page, the web page, the dev page and `grade_run.py`. `called` on a stop that is itself a place.
+- *Done when.* In replays with the readings given `places`, Nowy Sącz and Stary Sącz list their nine sights with
+  what research found, and Żmigród's park tells the 1.5 to 2 hours and the paid tower. A unit
+  test refuses a `ref` outside the pass. `multi-day`'s stop at km 78.7 reads «Fort remains (Relikty
+  drewniano-ziemnego założenia obronnego)» in the table and the checklist, and Biedronka once. The
+  pages are checked by eye.
+- *Differences:* none in the scenarios as recorded; those two only where readings carry `places`.
+  *Instructions:* fill `places` and `called` from the rider's line; no checklist item that only lists a sight.
+  *Decisions:* D-83, D-16.
+
+**7. Time in a dense area** (5; M)
+
+- *First, experiments*, offline, when this task is built and not before (owner, 2026-12-31): over
+  every recorded run, which count picks the stretches a rider would, all objects, named, linked,
+  or a mix, per kilometre or whole. The owner judges the picks. Starting point: § *What is already
+  known*, *Which stretch is a day's dense area*, where today's count offers Gołkowice (55 objects, 2 named)
+  before Nowy Sącz, and Ogrodzieniec's long stretch loses to Olkusz per kilometre.
+- *Core.* A day's dense stretches of sights, as the density windows already find them, are given with
+  town, km and count, the densest first. Taken by the rider, one becomes a stop with its `span`, the
+  rider's minutes, and `places` where they pick some.
+- *Done when.* A replay turns one into a stop; in the closing run the planner suggests at least one
+  where the day has any, and none enters the plan unasked.
+- *Differences:* the new field of that answer. *Instructions:* it may be suggested beside single
+  sights, minutes always asked. *Decisions:* D-83. After 6.
+
+**8. A faster first proposal** (8; L)
+
+- *Core.* Two groups (§ *Settled by the owner*, 8). The first is asked right after `new-run` (24). A
+  refusal or a timeout means one query at a time for the rest of that discovery. No second
+  server.
+- *The query's form* is the benchmark's: the one that passes both full sessions, else today's
+  queries, two at a time.
+- *Skill.* The split shown as days and nights, finish times approximate; breaks only when both
+  groups are in; «still searching» for a lake or a peak not yet found; a failed second group said,
+  not waited for.
+- *Done when.* The same places as today's queries on the recorded tracks. Unit tests for the order,
+  the busy server and the failed group. The closing run reports the time from `new-run` to the
+  first `propose-stages`, less time only waiting for the rider, beside the 3 min. A miss is
+  reported and holds nothing open.
+- *Differences:* recorded queries change, so the scenarios' answers are matched again; the
+  places do not. *Instructions:* steps 0 and 3 of the skill, § 3 of the procedure.
+  *Decisions:* D-11, D-24, D-84.
+- *Waits for* the second full session: until then the queries stay as they are, since they are its
+  baseline.
+
+**9. The geosearch** (10; S)
+
+- *First* the owner's decision, on § *What the prefetch is worth*: out of every prefetch and kept on
+  demand, or dropped.
+- *Done when.* The decision is in D-80c, and a prefetch without it takes a few seconds on a recorded
+  run's places, where it took about 20.
+- *Differences:* no searched articles in the prefetch records. *Instructions:* the on-demand use, if kept.
+
+**10. The quoted line** (11; S)
+
+- One sentence in the worker definitions asks for the line that settles a claim. Three trials on
+  each of two cases, about $1.10.
+- *Done when.* Counted: quotes found in the page's own text, quotes only in its summary, and the
+  added cost. The figures say whether pages need keeping. Kept only if the quotes hold.
+- Last before the closing run. *Needs* the owner's go.
+
+**11. Claims, the replay and the closing run** (12; M)
+
+- Each task's *Differences* checked in one replay of all scenarios against `a971ffa`: none
+  unclaimed, every claim seen.
+- The owner drives three days on `multi-day-alt`, discovery not from the cache, naming Okiennik Wielki.
+  Read there too: the read-back before the nights, and a rest after a climb named for it.
+
+**What can start before the benchmark ends:** 1, 2, 3 and 5, then 4, 6 and 7. None changes a
+query it times. Tasks 1 and 4 come before any batch of requests of ours.
+
+**One slice or two.** One, recommended: only 8 depends on the benchmark, and it can be built last.
+If the owner wants something released sooner, 1 to 7 stand without it.
+
+## Open, for the owner
+
+1. The geosearch (task 9), before that task.
+2. Which count picks a day's dense area, after the experiments (task 7).
+3. The quoted-line pilot's trials, last (task 10).
 
 ## What needs the owner's go
 
 | What | Size |
 |---|---|
-| The query benchmark, live | the pilot, 26 Overpass requests, given; two full sessions of 44 timed and 43 small, given |
+| The query benchmark, live | the pilot, 26 Overpass requests, given; two full sessions of 44 timed and 43 small, given; two whole-route sittings of 11, sent, and the same two again on 2027-01-01, given |
 | The pilot's trials | about $1.10 (two worker cases, three trials each) |
-| New recorded answers for `multi-day-alt` | a few requests, counted at the design |
+| A recorded answer for Okiennik Wielki | one or two requests |
 | The closing run | a 3-day trip on `multi-day-alt`, discovery not from the cache, driven by the owner |
 
 ## Decisions it touches
 
 To be amended, not worked around: D-19 (the rider's words), D-78 (the
 ranking), D-80 with its lettered entries (the prefetch), D-83 (settlements, and time in a
-dense area), D-11 (the second server), D-84 (what the first pass holds), and D-24 if the query form changes.
+dense area), D-11 (a busy server), D-84 (what the first pass holds), and D-24 if the query form changes.
 
 ## What it deliberately leaves out
 

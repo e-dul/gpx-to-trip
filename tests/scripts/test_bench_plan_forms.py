@@ -368,6 +368,70 @@ def test_a_full_session_names_its_forms_and_sending_names_a_folder(argv):
         bench.main(argv)
 
 
+# --- whole routes ----------------------------------------------------------------
+
+
+def test_the_two_route_sittings_swap_the_tracks_ways():
+    ways = [{area.name: combined for area, combined in r} for r in bench.ROUTES.values()]
+    assert ways[0].keys() == ways[1].keys()
+    assert all(ways[0][track] is not ways[1][track] for track in ways[0])
+
+
+@pytest.mark.parametrize("name", bench.ROUTES)
+def test_a_route_sitting_asks_as_a_planning_run_does(name):
+    plan = bench.route_plan(name, "broad", REPO_ROOT)
+    assert len({request.id for request in plan}) == len(plan) == 11
+    for area, combined in bench.ROUTES[name]:
+        asked = [r for r in plan if r.area == area.name]
+        assert [r.group for r in asked] == sorted(r.group for r in asked)
+        assert {r.form for r in asked if r.group == "first"} == {"broad" if combined else "today"}
+        assert {r.form for r in asked if r.group == "second"} == {"today"}
+
+
+def _route(out, name, transport, count=None):
+    slept = []
+    bench.run_session(
+        name,
+        bench.route_plan(name, "broad", REPO_ROOT)[:count],
+        out,
+        endpoint="https://example.invalid",
+        minutes=0,
+        min_pause_s=0,
+        transport=transport,
+        sleep=slept.append,
+    )
+    return slept
+
+
+def test_the_route_report_sets_the_sittings_side_by_side(tmp_path, capsys):
+    outs = [tmp_path / name for name in bench.ROUTES]
+    for out in outs:
+        assert not any(_route(out, out.name, lambda endpoint, query: body([])))
+    assert bench.main(["--report", *map(str, outs)]) == 0
+    text = capsys.readouterr().out
+    for track, sitting, form in (
+        ("multi-day-alt", "route-1", "today"),
+        ("multi-day", "route-1", "broad"),
+        ("multi-day-alt", "route-2", "broad"),
+        ("multi-day", "route-2", "today"),
+    ):
+        assert re.search(rf"\| {track} \| {sitting} \| {form} \| \d", text)
+    assert text.count("lost none; more none") == 2
+
+
+def test_a_route_sitting_cut_short_reads_as_unknown(tmp_path):
+    _route(tmp_path, "route-1", lambda endpoint, query: body([]), count=3)
+    text = bench.route_report([tmp_path], REPO_ROOT)
+    assert "| multi-day-alt | route-1 | today | unknown | unknown | unknown |" in text
+    assert "| multi-day | route-1 | not asked | unknown | unknown | unknown |" in text
+
+
+@pytest.mark.parametrize("more", [[], ["--form", "set", "--form", "broad"]])
+def test_a_route_session_takes_one_form(more):
+    with pytest.raises(SystemExit):
+        bench.main(["--session", "route-1", *more])
+
+
 # --- the verdict ----------------------------------------------------------------
 
 

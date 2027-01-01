@@ -5,6 +5,7 @@
     uv run python scripts/measure/bench_plan_forms.py --session pilot --full-text  # every query whole
     uv run python scripts/measure/bench_plan_forms.py --session pilot --send --out DIR
     uv run python scripts/measure/bench_plan_forms.py --session full-1 --form union --send --out DIR
+    uv run python scripts/measure/bench_plan_forms.py --session route-1 --form broad --send --out DIR
     uv run python scripts/measure/bench_plan_forms.py --report DIR [DIR ...]
 
 **The question.** Discovery sends one request per category, one after another
@@ -35,6 +36,13 @@ place on 5 km none of the sessions covers, another stretch and another kind each
 time, so the server's last work for us is never the area timed next. It cannot
 empty the server's memory, and is left out of every total. One request is in flight at a time, the requests spread
 over the session, and only a request's own time counts.
+
+**Whole routes.** ``route-1`` and ``route-2`` ask as a planning run does: a
+whole track, one request straight after another, the small ones left out. A
+sitting asks one track today's way and the other with the first group
+combined and the second as today; the next sitting swaps them. So each track
+is asked once per sitting. Sent on different days at the same hour, each
+is a first visit, as a rider's new track is. They have no pass mark.
 
 **What it sends.** Nothing without ``--send``. With it, one status page, then
 the requests the plan lists and the small ones between them, to a community-run
@@ -162,6 +170,15 @@ SESSIONS: dict[str, Session] = {
     ),
 }
 
+
+_LONGEST = Area("multi-day-alt", "example/multi-day-alt.gpx", 0, 1000)
+_SECOND = Area("multi-day", "example/multi-day.gpx", 0, 1000)
+
+# Whole tracks in the order asked; True where the first group is combined.
+ROUTES: dict[str, tuple[tuple[Area, bool], ...]] = {
+    "route-1": ((_LONGEST, False), (_SECOND, True)),
+    "route-2": ((_LONGEST, True), (_SECOND, False)),
+}
 
 # The stretches asked between two timed requests: at least 5 km from every
 # session's areas on their own track.
@@ -319,6 +336,18 @@ def session_plan(session: Session, forms: Sequence[str], root: Path) -> list[Req
     return [queue[turn] for turn in range(longest) for queue in queues if turn < len(queue)]
 
 
+def route_plan(name: str, form: str, root: Path) -> list[Request]:
+    """A whole-route sitting: each track's first group, then its second, always as today."""
+    plan = []
+    for area, combined in ROUTES[name]:
+        index = area_index(area, root)
+        today = form_requests(area, "today", index)
+        first = form_requests(area, form, index) if combined else today
+        plan += [r for r in first if r.group == "first"]
+        plan += [r for r in today if r.group == "second"]
+    return plan
+
+
 def between_requests(count: int, root: Path) -> list[Request]:
     """``count`` small requests, the stretch and the kind of place both changing each time."""
     kinds = GROUPS["first"]
@@ -404,6 +433,7 @@ def run_session(
     minutes: float,
     transport: Callable[[str, str], str],
     between: Sequence[Request] = (),
+    min_pause_s: float = MIN_PAUSE_S,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
 ) -> int:
@@ -457,12 +487,12 @@ def run_session(
     for number, request in enumerate(left):
         due = began + number * interval
         if number and between:
-            sleep(max(due - clock(), MIN_PAUSE_S) / 2)
+            sleep(max(due - clock(), min_pause_s) / 2)
             if not send(between[(plan.index(request) - 1) % len(between)], "between"):
                 return 3
-            sleep(max(due - clock(), MIN_PAUSE_S / 2))
+            sleep(max(due - clock(), min_pause_s / 2))
         elif number:
-            sleep(max(due - clock(), MIN_PAUSE_S))
+            sleep(max(due - clock(), min_pause_s))
         if not send(request, f"{number + 1}/{len(left)}"):
             return 3
     return 0
@@ -634,6 +664,61 @@ def report(out: Path, root: Path) -> str:
     return "\n".join(lines)
 
 
+def route_report(outs: Sequence[Path], root: Path) -> str:
+    """The whole-route sittings side by side: seconds per group, and the first group's places."""
+    lines = [
+        "### Whole routes\n",
+        "| Track | Sitting | First group asked as | First, s | Second, s | MB |",
+        "|---|---|---|---:|---:|---:|",
+    ]
+    found: dict[str, dict[str, Reading]] = {}
+    faults = []
+    for out in outs:
+        attempts = read_attempts(out)
+        faults += [
+            f"- {e['id']} ({out.name}) {e['outcome']}: {e['error']}"
+            for e in attempts.values()
+            if e["outcome"] != "ok"
+        ]
+        name = next(iter(attempts.values()))["session"]
+        combined = {e["form"] for e in attempts.values()} - {"today"}
+        for area, is_combined in ROUTES[name]:
+            # Not known where the sitting stopped before its combined track.
+            form = next(iter(combined), None) if is_combined else "today"
+            index = area_index(area, root)
+            today = form_requests(area, "today", index)
+            asked = form_requests(area, form, index) if form else []
+            first = read_form([r for r in asked if r.group == "first"], attempts, out, index)
+            second = read_form([r for r in today if r.group == "second"], attempts, out, index)
+            if form:
+                found.setdefault(area.name, {})[form] = first
+            one, two = (
+                "unknown" if not form or r.seconds is None else f"{r.seconds:.1f}"
+                for r in (first, second)
+            )
+            size = (
+                "unknown"
+                if not form or first.megabytes is None or second.megabytes is None
+                else f"{first.megabytes + second.megabytes:.2f}"
+            )
+            lines.append(
+                f"| {area.name} | {name} | {form or 'not asked'} | {one} | {two} | {size} |"
+            )
+    lines.append("")
+    for track, by_form in found.items():
+        base = by_form.get("today")
+        for form, reading in by_form.items():
+            if form == "today" or base is None or base.places is None or reading.places is None:
+                continue
+            lost, more = (
+                ", ".join(f"{k} {n}" for k, n in counts.items()) or "none"
+                for counts in _differences(reading.places, base.places)
+            )
+            when = "the same" if reading.osm_bases == base.osm_bases else "different"
+            lines.append(f"- {track}, {form}: lost {lost}; more {more}; map data {when}")
+    return "\n".join([*lines, *faults])
+
+
 def printed_plan(
     plan: Sequence[Request], between: Sequence[Request], minutes: float, full_text: bool
 ) -> str:
@@ -649,7 +734,8 @@ def printed_plan(
             f"| {number + 1} | {number * interval:.0f} | {request.id} | {request.statements} "
             f"| {len(request.query)} | {before[request.id]} |"
         )
-    lines.append("\nBetween them: " + ", ".join(request.id for request in between))
+    if between:
+        lines.append("\nBetween them: " + ", ".join(request.id for request in between))
     shown: set[tuple[str, str]] = set()
     for request in [*plan, *between]:
         if not full_text and (request.form, request.group) in shown:
@@ -667,7 +753,9 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     what = parser.add_mutually_exclusive_group(required=True)
-    what.add_argument("--session", choices=SESSIONS, help="The session to plan or send.")
+    what.add_argument(
+        "--session", choices=[*SESSIONS, *ROUTES], help="The session to plan or send."
+    )
     what.add_argument(
         "--report", nargs="+", type=Path, metavar="DIR", help="Read finished sessions."
     )
@@ -686,22 +774,38 @@ def main(argv: list[str] | None = None) -> int:
     root = Path(__file__).resolve().parents[2]
 
     if args.report:
-        print("\n\n".join(report(out, root) for out in args.report))
+        routes = [
+            out
+            for out in args.report
+            if any(entry["session"] in ROUTES for entry in read_attempts(out).values())
+        ]
+        parts = [report(out, root) for out in args.report if out not in routes]
+        print("\n\n".join([*parts, *([route_report(routes, root)] if routes else [])]))
         return 0
+    is_route = args.session in ROUTES
+    if is_route and (len(args.form or []) != 1 or args.minutes is not None):
+        parser.error("a whole-route session takes one --form, and no --minutes")
     if args.session != "pilot" and not args.form:
         parser.error("a full session compares the forms the pilot kept: name them with --form")
     if args.send and args.out is None:
         parser.error("--send needs --out")
     if args.minutes is not None and args.minutes <= 0:
         parser.error("--minutes must be positive")
-    session = SESSIONS[args.session]
-    forms = ["today", *dict.fromkeys(args.form or FORMS[1:])]
-    minutes = args.minutes or session.minutes
-    plan = session_plan(session, forms, root)
-    between = between_requests(len(plan) - 1, root)
+    if is_route:
+        minutes = 0.0
+        plan = route_plan(args.session, args.form[0], root)
+        between = []
+        spread = "one straight after another"
+    else:
+        session = SESSIONS[args.session]
+        forms = ["today", *dict.fromkeys(args.form or FORMS[1:])]
+        minutes = args.minutes or session.minutes
+        plan = session_plan(session, forms, root)
+        between = between_requests(len(plan) - 1, root)
+        spread = f"over {minutes:g} min"
     print(
         f"{len(plan)} timed requests and {len(between)} small ones between them "
-        f"to {args.endpoint} over {minutes:g} min.",
+        f"to {args.endpoint} {spread}.",
         file=sys.stderr,
     )
     if not args.send:
@@ -723,6 +827,7 @@ def main(argv: list[str] | None = None) -> int:
         endpoint=args.endpoint,
         minutes=minutes,
         between=between,
+        min_pause_s=0.0 if is_route else MIN_PAUSE_S,
         transport=lambda endpoint, query: http_transport(endpoint, query, HTTP_TIMEOUT_S),
     )
 
