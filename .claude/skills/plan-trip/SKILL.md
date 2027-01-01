@@ -154,9 +154,13 @@ rider's words say a single day, make the one call without `--first-group`.
 its own as soon as the request is saved, or drafted where a gap is open, even
 where discovery has already answered. A gap that is asked ends the turn.
 With none, the opening is step 1's "planning from: …" line with what the
-planner can use; go on to the nights in the same turn where the search has
-answered, else end the turn on that opening. "The search is running" may follow
-it, and is never the whole message. The harness tells you when the
+planner can use. **While the search runs, it is the turn's last message, with no
+call after it**: save the request, append the note and read what the next steps
+need first, then write it and end the turn. Text written before a call may not
+reach the rider, so never take it as said. "The search is running" may follow
+the opening, and is never the whole message. Where the search has answered, go
+on to the nights in the same turn, and begin the message that shows them with
+the same line. The harness tells you when the
 background call ends, so no polling, `sleep` or wait loop. Read step 2's
 response and the first search's before step 3.1, and a discovery failure at
 once, even mid-question.

@@ -782,7 +782,19 @@ Designed and agreed by the owner on 2027-01-01.
   the turn while the search runs: the opening, never only that the search is running. Step 10's list for a
   revision had left the export out, and now names it; `close-run --status complete` is refused
   (`export_of_another_plan`) while the newest export is not of the newest plan. Refused, not warned after:
-  a closed run takes no export (D-47). The opening's wording is not yet seen in a live run.
+  a closed run takes no export (D-47). The next run tried both.
+- *The second live smoke run* (2027-01-01 11:27 UTC, 1.7.1 at 5a14e68, `multi-day-short`, `~/gpx-trial-17-close`;
+  closed, reliable, $3.76, 798 s, 9 rider messages; every label and property met, one property skipped as
+  not applicable). Each of the three plan versions was exported, and the close went through.
+  *Slower on the map server's side*: the queries took 194 s against 120 s, the search ended at 213 s (136),
+  the rider was shown the days at 138 s (108) and day 1 with its stops at 348 s (263).
+  *The opening failed again*, at 39 s, the skill's new wording in place. In both runs the planner's read-back
+  is in the transcript, just before its next call, as the only readable thinking block of the session (61 and
+  63 others are empty), and never reached the rider; its last message then went on as if it had been said.
+  On 2026-12-27 the read-back was the turn's last message, and arrived. So the likely cause is its place
+  before a call, not the wording; why it is stored so is not known (Claude Code 2.1.358, 2.1.357 before).
+  *Step 0 changed for it* (owner: «go ahead with the step 0 change»): while the search runs, the opening is the
+  turn's last message, no call after it. Not yet seen in a live run: the next smoke run checks it.
 - *How its effect is measured.* A live smoke run starts with an empty cache, so the earlier live
   ones on `multi-day-short` are a baseline (owner, 2027-01-01): from `new-run` to discovery's end
   242 s (2026-12-17), 138 s (2026-12-26) and 138 s (2026-12-27), of which 224, 105 and 116 s searching.
