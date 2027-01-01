@@ -26,6 +26,7 @@ from gpx_to_trip.constants.places import (
     CATEGORIES,
     CONTACT_TAG_PREFIXES,
     CONTACT_TAGS,
+    FIRST_GROUP,
     FIRST_PASS,
     MINOR_KIND_NAMES,
     MINOR_KINDS,
@@ -35,14 +36,21 @@ from gpx_to_trip.constants.places import (
 from gpx_to_trip.types.places import CategoryResult, Discovered, Place
 
 
-def searched_categories(days: int | None, extra: Sequence[str], has_request: bool) -> list[str]:
+def searched_categories(
+    days: int | None, extra: Sequence[str], has_request: bool, first_group: bool = False
+) -> list[str]:
     """The categories a pass searches, in vocabulary order (D-84).
 
     The first pass always; with a request, ``overnight`` unless the request is
     a single day -- where a day ends is read from it -- and the on-demand
     categories the request names in ``extra_categories``. Without a request,
     the first pass alone: discovery starts before §1 has one.
+
+    ``first_group`` is the first group alone (``FIRST_GROUP``), ``overnight``
+    in it until a request says the trip is a single day.
     """
+    if first_group:
+        return [n for n in CATEGORIES if n in FIRST_GROUP and (n != "overnight" or days != 1)]
     wanted = set(FIRST_PASS)
     if has_request:
         wanted.update(extra)

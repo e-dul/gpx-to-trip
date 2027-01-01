@@ -12,6 +12,7 @@ import json
 import subprocess
 import sys
 import urllib.error
+from datetime import UTC, datetime
 from math import asin, atan2, cos, degrees, radians, sin
 from pathlib import Path
 
@@ -29,7 +30,9 @@ from gpx_to_trip.overpass import (
     OverpassIncomplete,
     OverpassRateLimited,
     OverpassUnavailable,
+    broad_queries,
     build_query,
+    category_share,
     chunk_segments,
     fetch,
     filter_count,
@@ -38,9 +41,11 @@ from gpx_to_trip.overpass import (
     read_status,
     status_url,
 )
+from gpx_to_trip.types.network import FetchResult
 from gpx_to_trip.utils.geo import (
     BoundingBox,
     Point,
+    Segment,
     cumulative_distances_m,
     haversine_m,
     padded_box,
@@ -883,3 +888,45 @@ def test_a_second_429_holds_the_next_query_of_the_pass_for_the_servers_ask():
     fetch(url, "three", transport=transport, sleep=sleep, hold=hold)
     # Held once, and over for the query after it.
     assert waited == [7.0, 7.0]
+
+
+def _share(tags: dict, category: str, kind: str = "node", lat: float = 50.0) -> bool:
+    """Whether a category's share of a broad answer holds an object with ``tags``."""
+    where = {"lat": lat, "lon": 20.0} if kind == "node" else {"center": {"lat": lat, "lon": 20.0}}
+    parsed = {"elements": [{"type": kind, "id": 1, **where, "tags": tags}]}
+    answer = FetchResult(parsed, "", datetime.now(UTC), False)
+    box = BoundingBox(49.9, 19.9, 50.1, 20.1)
+    return category_share(answer, CATEGORIES[category], [box]).elements == 1
+
+
+@pytest.mark.parametrize(
+    ("tags", "category", "held"),
+    [
+        ({"amenity": "cafe"}, "food", True),
+        ({"amenity": "bench"}, "food", False),
+        ({"amenity": "cafe"}, "supplies", False),
+        ({"historic": "castle"}, "attraction", True),
+        # The exact query asks these narrowed, so the share is narrowed too.
+        ({"historic": "building"}, "attraction", False),
+        ({"historic": "building", "name": "Ratusz"}, "attraction", True),
+        ({"natural": "water", "name": "Staw", "water": "basin"}, "natural", False),
+        ({"natural": "water", "name": "Staw"}, "natural", True),
+    ],
+)
+def test_a_category_takes_from_a_broad_answer_what_its_exact_query_selects(tags, category, held):
+    assert _share(tags, category) is held
+
+
+def test_a_node_outside_the_categorys_rectangles_is_dropped_and_an_outline_kept():
+    assert not _share({"amenity": "cafe"}, "food", lat=50.2)
+    assert _share({"amenity": "cafe"}, "food", kind="way", lat=50.2)
+
+
+def test_a_broad_query_never_asks_any_natural_or_any_highway():
+    names = ("natural", "rest")
+    box = Segment(0.0, 10.0, BoundingBox(49.9, 19.9, 50.1, 20.1))
+    queries = broad_queries({n: CATEGORIES[n] for n in names}, {n: [box] for n in names})
+
+    (query,) = {request.query for requests in queries.values() for request in requests}
+    assert 'nwr["leisure"](' in query
+    assert 'nwr["natural"](' not in query and 'nwr["highway"](' not in query

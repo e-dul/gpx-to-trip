@@ -49,6 +49,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
@@ -61,7 +62,7 @@ from gpx_to_trip.constants.network import (
     SERVER_ERROR_CHARS,
     STATUS_TIMEOUT_S,
 )
-from gpx_to_trip.constants.places import Category, TagGroup
+from gpx_to_trip.constants.places import BROAD_KEYS, Category, TagGroup
 from gpx_to_trip.types.network import CachedResponse, Chunk, FetchResult, GroupQuery
 from gpx_to_trip.utils.geo import BoundingBox, Segment
 from gpx_to_trip.utils.network import user_agent
@@ -303,6 +304,103 @@ def group_queries(
         for group in category.groups
         for chunk in chunk_segments(segments, max_boxes_for(group, query_budget))
     ]
+
+
+def broad_queries(
+    categories: Mapping[str, Category],
+    segments: Mapping[str, Sequence[Segment]],
+    query_budget: int = DEFAULT_QUERY_BUDGET,
+    timeout_s: int = DEFAULT_QUERY_TIMEOUT_S,
+) -> dict[str, list[GroupQuery]]:
+    """One request per chunk for all of ``categories``, as each category's own list (D-24).
+
+    A key of ``BROAD_KEYS`` they ask two or more values of is asked with any
+    value, over the widest radius among its askers; every other filter as the
+    exact form asks it. So the answer holds objects no category asked for, and
+    ``category_share`` takes each one's. Every category's list carries the same
+    query texts, to be sent once, with the category's own rectangles. A chunk
+    holds as much route as the exact filters would allow, so the two forms are
+    cut at comparable lengths.
+    """
+    asked: dict[str, int] = {}
+    widest: dict[str, str] = {}
+    for name, category in categories.items():
+        for key, values in category.tags:
+            asked[key] = asked.get(key, 0) + (len(values) if values else 1)
+            if key not in widest or category.radius_m > categories[widest[key]].radius_m:
+                widest[key] = name
+    broad = [key for key in asked if key in BROAD_KEYS and asked[key] > 1]
+    filters = sum(filter_count(category) for category in categories.values())
+    if query_budget < filters:
+        raise ValueError(
+            f"A query budget of {query_budget} cannot hold one rectangle of {filters} tag filters"
+        )
+    chunks = {name: chunk_segments(segments[name], query_budget // filters) for name in categories}
+    found: dict[str, list[GroupQuery]] = {name: [] for name in categories}
+    for number in range(len(next(iter(chunks.values()), []))):
+        lines = [
+            f'  nwr["{key}"]({_bounds(box)});'
+            for key in broad
+            for box in chunks[widest[key]][number].boxes
+        ]
+        for name, category in categories.items():
+            lines += [
+                f"  nwr{tag_filter}({_bounds(box)});"
+                for group in category.groups
+                for key, values in group.tags
+                if key not in broad
+                for tag_filter in _tag_filters(
+                    TagGroup(group.name, [(key, values)], group.narrowing)
+                )
+                for box in chunks[name][number].boxes
+            ]
+        statements = "\n".join(lines)
+        query = f"[out:json][timeout:{timeout_s}];\n(\n{statements}\n);\nout center tags;"
+        for name, category in categories.items():
+            found[name].append(
+                GroupQuery(category.groups[0], chunks[name][number], query, tuple(categories))
+            )
+    return found
+
+
+def _asks_for(group: TagGroup, tags: Mapping[str, str]) -> bool:
+    """Whether the group's exact query would select an object with ``tags``."""
+    for key, values in group.tags:
+        value = tags.get(key)
+        if value is None or (values is not None and value not in values):
+            continue
+        narrowing = group.narrowing_for(key, None if values is None else value)
+        if all(required in tags for required in narrowing.required) and not any(
+            tags.get(other) == excluded for other, excluded in narrowing.excluded
+        ):
+            return True
+    return False
+
+
+def category_share(
+    answer: FetchResult, category: Category, boxes: Sequence[BoundingBox]
+) -> FetchResult:
+    """What of a broad answer ``category``'s exact query over ``boxes`` would have returned.
+
+    A node outside the rectangles is dropped, as the server would. A way or
+    relation there may still reach into one, which its centre does not say, so
+    it is kept: the radius decides, as for every place.
+    """
+
+    def inside(element: Mapping[str, Any]) -> bool:
+        return element.get("type") != "node" or any(
+            box.min_lat <= element["lat"] <= box.max_lat
+            and box.min_lon <= element["lon"] <= box.max_lon
+            for box in boxes
+        )
+
+    kept = [
+        element
+        for element in answer.parsed["elements"]
+        if any(_asks_for(group, element.get("tags") or {}) for group in category.groups)
+        and inside(element)
+    ]
+    return replace(answer, parsed={**answer.parsed, "elements": kept})
 
 
 def http_transport(

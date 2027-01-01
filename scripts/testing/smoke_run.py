@@ -4,7 +4,7 @@
         tests/fixtures/smoke/SCENARIO [--network live|recorded] [--rider-model M] \\
         [--trials N] [--skip-probes] [--against EARLIER.json] [--json] \\
         [--planner-model M] [--planner-effort E]   # default sonnet, high
-        [--web]   # the conversation held with the web UI's server
+        [--recorded-delays] [--web]   # the conversation held with the web UI's server
     uv run python scripts/testing/smoke_run.py tests/fixtures/smoke/SCENARIO --set SET.json \
         [--against EARLIER.json]
 
@@ -30,7 +30,8 @@ brief, its turning points, its caps and its track's probe file. Each run:
    high unless `--planner-model` and `--planner-effort` say otherwise: the planning tools with
    `Agent`, `WebSearch` and `WebFetch`; Bash in the sandbox with any host
    allowed (`live`, the prefetch's websites included), or none, discovery and
-   the prefetch answering from recordings (`recorded`); the workers are live
+   the prefetch answering from recordings (`recorded`), at once or, with
+   `--recorded-delays`, after as long as the server took; the workers are live
    in both. The opening
    is sent as written; after each reply the rider model (`rider_model.py`)
    writes the next message from the brief, the dialogue as the rider sees it,
@@ -541,7 +542,7 @@ class Recorder(planner_trial.Recorder):
 
 
 def session_env(
-    work: Path, network: str, planner: dict[str, str | None], prefetch: bool
+    work: Path, network: str, planner: dict[str, str | None], prefetch: bool, delays: bool = False
 ) -> dict[str, str]:
     """The environment the session's commands see, whoever holds the session."""
     # Empty, not inherited: the runner's own `uv run --with` environment would make every
@@ -558,6 +559,8 @@ def session_env(
     env |= planner_trial.contact_env()
     if network == "recorded":
         env["GPX_TO_TRIP_RECORDINGS"] = str(recordings_of(work))
+        if delays:
+            env["GPX_TO_TRIP_RECORDED_DELAYS"] = "on"
     if not prefetch:
         env["GPX_TO_TRIP_PREFETCH"] = "off"
     if planner.get("cache_ttl"):
@@ -572,13 +575,14 @@ def web_setup(
     network: str,
     planner: dict[str, str | None],
     prefetch: bool,
+    delays: bool = False,
 ) -> dict[str, Any]:
     """The same session for the web UI's server to start: `session.launch.Setup`'s fields."""
     chosen = {key: planner[key] for key in ("model", "effort") if planner.get(key)}
     return {
         "denied": [str(path) for path in hidden_paths(work, results, source)],
         "domains": domains_of(network),
-        "env": session_env(work, network, planner, prefetch),
+        "env": session_env(work, network, planner, prefetch, delays),
         **chosen,
     }
 
@@ -591,6 +595,7 @@ def session_options(
     network: str,
     planner: dict[str, str | None],
     prefetch: bool = True,
+    delays: bool = False,
 ):
     """The session's options, the planner on ``planner``'s model and effort.
 
@@ -608,7 +613,7 @@ def session_options(
             ("PostToolUseFailure", "failed"),
         )
     }
-    env = session_env(work, network, planner, prefetch)
+    env = session_env(work, network, planner, prefetch, delays)
     tools = TOOLS
     return ClaudeAgentOptions(
         cwd=str(work),
@@ -639,6 +644,16 @@ def recording_sources(scenario: dict, repo: Path = REPO) -> tuple[Path, Path]:
     """The track's recordings: discovery's, committed, and the prefetch's pages, the trial's own."""
     stem = Path(scenario["track"]).stem
     return repo / "tests" / "fixtures" / "recordings" / stem, repo.parent / "recordings" / stem
+
+
+def untimed_recordings(folders: tuple[Path, ...]) -> list[str]:
+    """The map answers a run with delays could not hold back, a later folder's file winning."""
+    found = {path.name: path for folder in folders for path in folder.glob("overpass-*.json")}
+    return [
+        name
+        for name, path in sorted(found.items())
+        if any("took_s" not in a for a in json.loads(path.read_text("utf-8"))["attempts"])
+    ]
 
 
 def recording_misses(run: Path | None) -> list[str]:
@@ -911,6 +926,7 @@ async def run_once(
     planner: dict[str, str | None],
     prefetch: bool,
     web: bool,
+    delays: bool = False,
 ) -> dict[str, Any]:
     """One smoke run: the fresh worktree, the conversation, the grading; the run kept in results."""
     from claude_agent_sdk import ClaudeSDKError
@@ -929,7 +945,7 @@ async def run_once(
         return PROJECTS / worker_trial._project_folder(work) / f"{session}.jsonl"
 
     if web:
-        setup = web_setup(work, results, source, network, planner, prefetch)
+        setup = web_setup(work, results, source, network, planner, prefetch, delays)
         talker = smoke_web.WebTalk(
             smoke_web.Server(work, setup, results / f"server-{stamp}"),
             recorder,
@@ -940,7 +956,8 @@ async def run_once(
         )
     else:
         talker = SdkTalk(
-            session_options(recorder, work, results, source, network, planner, prefetch), recorder
+            session_options(recorder, work, results, source, network, planner, prefetch, delays),
+            recorder,
         )
     started = planner_trial._now()
     error, talk = None, {"stop": "error", "fired": [], "rider_calls": [], "caps": []}
@@ -978,6 +995,7 @@ async def run_once(
             **versions(scenario, work, rider_name),
             "network": network,
             **({} if prefetch else {"prefetch": "off"}),
+            **({"recorded_delays": "on"} if delays else {}),
             **({"held_by": "web"} if web else {}),
             **({"cache_ttl": planner["cache_ttl"]} if planner.get("cache_ttl") else {}),
             "model": recorder.init.get("model"),
@@ -1119,6 +1137,7 @@ def compare(baseline: dict | None, current: dict, caps: dict | None = None) -> l
             "scenario",
             "network",
             "prefetch",
+            "recorded_delays",
             "cache_ttl",
             "held_by",
             "model",
@@ -1171,6 +1190,7 @@ async def run_set(
     planner: dict[str, str | None],
     prefetch: bool,
     web: bool,
+    delays: bool = False,
 ) -> list[dict]:
     out = []
     for number in range(1, trials + 1):
@@ -1185,6 +1205,7 @@ async def run_set(
             planner,
             prefetch,
             web,
+            delays,
         )
         _write(results / f"smoke-{scenario['id']}-{stamp}-run-{number}.json", record)
         out.append(record)
@@ -1208,6 +1229,14 @@ def main(argv: list[str]) -> int:
         "--no-prefetch",
         action="store_true",
         help="Switch the prefetch off for the session: nothing fetched ahead of the workers.",
+    )
+    parser.add_argument(
+        "--recorded-delays",
+        action="store_true",
+        help=(
+            "With --network recorded: hold each map answer back for as long as the server took "
+            "over it, so the planner waits as in a live run. Needs recordings made with --timed."
+        ),
     )
     parser.add_argument("--rider-model", default=rider_model.RIDER_MODEL)
     parser.add_argument(
@@ -1236,6 +1265,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--against", type=Path, help="An earlier set to compare with.")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    if args.recorded_delays and args.network != "recorded":
+        parser.error("--recorded-delays needs --network recorded: a live run has its own waits")
     try:
         scenario = load_scenario(args.scenario)
     except (OSError, ValueError) as exc:
@@ -1280,6 +1311,16 @@ def main(argv: list[str]) -> int:
                     file=sys.stderr,
                 )
                 return 1
+            untimed = (
+                untimed_recordings(recording_sources(scenario)) if args.recorded_delays else []
+            )
+            if untimed:
+                print(
+                    f"{len(untimed)} map answer(s) hold no time, {untimed[0]} among them: record "
+                    "them from a live run with record_responses.py --timed (testing § 13)",
+                    file=sys.stderr,
+                )
+                return 1
         import anyio
 
         rows = anyio.run(planner_trial.run_probe, results, source)
@@ -1303,6 +1344,7 @@ def main(argv: list[str]) -> int:
             },
             not args.no_prefetch,
             args.web,
+            args.recorded_delays,
         )
         current = summary(scenario, runs)
         current["run_files"] = [

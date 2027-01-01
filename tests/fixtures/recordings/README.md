@@ -18,6 +18,12 @@ scrubbed, so a pass replayed here keeps fewer tags than the run it came from.
 No third party's page is kept here: a prefetch recording is an authored
 stand-in, written by the test that uses it.
 
+**The broad answers** of `single-day/` and `multi-day-short/`, which the default
+search asks for, are authored from the exact ones beside them, with nothing
+sent: `uv run python scripts/testing/broad_recordings.py example/<track>.gpx
+tests/fixtures/recordings/<track>`, run again after a re-recording. The other
+tracks hold exact answers only, so a replay asks for `--query-form exact`.
+
 **Re-recording** is by hand and live, and reviewed apart from any change of
 what a test expects (docs/development/testing § 8): a fresh run over the track
 with the cache off (`find-places-along-route --no-cache`), then

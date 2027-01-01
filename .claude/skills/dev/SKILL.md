@@ -56,6 +56,7 @@ uv run python scripts/measure/session_cost.py ~/.claude/projects/<project>/<sess
 uv run python scripts/measure/turn_labels.py <session>.jsonl:<run-id> [...] [--cases DIR] [--json]   # each planner turn labelled by what it authored (mapping, judgement, research, running commands, relaying), per run and step; rider messages beyond the question; each command's time
 uv run python scripts/testing/grade_run.py runs/<run>   # the shared graders' properties (testing § 4)
 uv run python scripts/testing/replay_versions.py [--ref <commit>] [--expect '<pattern>'] [--read-through <kind>=<module>:<class>] [--repeat N] [--full]   # every scenario under two versions, each on its own fixtures: what differs, the first failing step, and the time (testing § 6); --full: changed values whole
+uv run python scripts/testing/broad_recordings.py example/<track>.gpx tests/fixtures/recordings/<track>   # the default search's first-group answers, made from the folder's exact ones, nothing sent
 uv run python scripts/testing/open_copy.py runs/<run> <dir>   # a closed run copied and marked in progress, so a query-* command runs on the copy
 uv run --with cairosvg python scripts/testing/render_svgs.py runs/<run> [--out DIR] [--all]   # a run's maps and height profiles as PNGs, the newest version of each, to check by eye
 uv run python scripts/inspect/dev_page.py runs/<run> [--out PATH]   # a run's intermediate data as one HTML page in the procedure's step order, beside the run as runs/<run-id>-dev.html

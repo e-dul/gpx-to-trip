@@ -345,3 +345,23 @@ def test_a_runs_status_checks_become_one_recording_of_its_status_page(tmp_path):
     assert overpass.read_status(replay.status(status["key"]))[0] == "free"
     with pytest.raises(overpass.urllib.error.HTTPError):
         replay.status(status["key"])
+
+
+def test_a_timed_recording_keeps_how_long_the_query_took(tmp_path):
+    answer = {"elements": [CAFE]}
+    tried = [{"outcome": "failed", "error": "HTTP 504"}, {"outcome": "ok"}]
+    run = _run(tmp_path, {"cafe": (tried, answer)})
+    events = [json.loads(line) for line in (run / "events.jsonl").read_text().splitlines()]
+    events[-1]["duration_ms"] = 41_530.0
+    (run / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+
+    (made,), _ = record.recordings(run, "", timed=True)
+    assert [a["took_s"] for a in made["attempts"]] == [0.0, 41.5]
+    (plain,), _ = record.recordings(run, "")
+    assert all("took_s" not in a for a in plain["attempts"])
+
+
+def test_a_cached_answer_cannot_be_timed(tmp_path):
+    run = _run(tmp_path, {"cafe": ([], {"elements": [CAFE]})})
+    with pytest.raises(ValueError, match="from the cache"):
+        record.recordings(run, "", timed=True)

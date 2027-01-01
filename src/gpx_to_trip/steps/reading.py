@@ -599,3 +599,9 @@ def run_brief_dates(run: Run) -> dict[tuple[str, int, str | None], list[dt.date]
         except (OSError, ValueError):
             continue
     return brief_dates(briefs)
+
+
+def first_group_alone(places_read: DocumentRead) -> bool:
+    """Whether the pass read searched its first group only, the rest still to come (D-84)."""
+    parameters = (places_read.row or {}).get("parameters") or {}
+    return bool(parameters.get("first_group"))

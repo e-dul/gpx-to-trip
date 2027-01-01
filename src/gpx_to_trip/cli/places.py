@@ -23,9 +23,13 @@ from gpx_to_trip.constants.places import (
     CARRY_PARAMETERS,
     CATEGORIES,
     DEFAULT_GAP_WARNING_KM,
+    DEFAULT_QUERY_FORM,
     DEFAULT_SEGMENT_KM,
+    FIRST_GROUP,
     MINOR_KIND_DESCRIPTIONS,
     MINOR_KIND_NAMES,
+    QUERY_FORMS,
+    SECOND_GROUP,
     TagGroup,
 )
 from gpx_to_trip.discovery import (
@@ -47,6 +51,8 @@ from gpx_to_trip.overpass import (
     Hold,
     OverpassError,
     OverpassIncomplete,
+    broad_queries,
+    category_share,
     fetch_cached,
     filter_count,
     group_queries,
@@ -150,6 +156,27 @@ def _add_find_places(subparsers: Any) -> None:
             "is split into more requests over the same track."
         ),
     )
+    parser.add_argument(
+        "--query-form",
+        choices=QUERY_FORMS,
+        default=DEFAULT_QUERY_FORM,
+        help=(
+            "exact: a request per category, every value named. broad: a request per group of "
+            "the first pass, its shared keys asked with any value and sorted here; fewer "
+            "requests, more data. mixed: the first group broad, the rest exact, as each was "
+            "fastest. The places are the same but for a few mapped as outlines. "
+            f"Default: {DEFAULT_QUERY_FORM}."
+        ),
+    )
+    parser.add_argument(
+        "--first-group",
+        action="store_true",
+        help=(
+            f"Search only {', '.join(FIRST_GROUP)}: what a first proposal needs. The same call "
+            f"without it then adds {' and '.join(SECOND_GROUP)}, and what the request asks for, "
+            "in a new pass that carries this one."
+        ),
+    )
     parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="Overpass API endpoint.")
     parser.add_argument(
         "--cache-dir",
@@ -194,6 +221,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         request.days if request is not None else None,
         request.preferences.extra_categories if request is not None else [],
         has_request=request is not None,
+        first_group=args.first_group,
     )
     categories = select_categories(wanted, args.radius)
     # The minor kinds the request keeps; every other is set aside (D-84).
@@ -264,15 +292,17 @@ def _unsent(
 ) -> Result:
     """The queries the call would ask, in order, with nothing sent or written."""
     distances_m = TrackIndex(points).distances_m
-    queries = []
-    for name, category in categories.items():
-        if name in carried:
-            continue
-        segments = category_geometry(category, points, distances_m, segment_km=args.segment_km)
-        for request in group_queries(category, segments, query_budget=args.query_budget):
+    queries, printed = [], set()
+    to_ask = {name: c for name, c in categories.items() if name not in carried}
+    for name, requests in _planned(args, points, distances_m, to_ask).items():
+        for request in requests:
+            if request.query in printed:
+                continue
+            printed.add(request.query)
             queries.append(
                 {
                     "category": name,
+                    **({"categories": list(request.shared_by)} if request.shared_by else {}),
                     "group": request.group.name,
                     "chunk": request.chunk.index,
                     "from_km": round(request.chunk.from_km, 3),
@@ -288,6 +318,30 @@ def _unsent(
     )
 
 
+def _planned(
+    args: argparse.Namespace,
+    points: Sequence[Point],
+    distances_m: Sequence[float],
+    categories: Mapping[str, Any],
+) -> dict[str, list[GroupQuery]]:
+    """Each category's requests, in the form asked; what is fetched on demand always exact."""
+    segments = {
+        name: category_geometry(category, points, distances_m, segment_km=args.segment_km)
+        for name, category in categories.items()
+    }
+    # Each tag group is chunked from its own filter count (D-24).
+    planned = {
+        name: group_queries(category, segments[name], query_budget=args.query_budget)
+        for name, category in categories.items()
+    }
+    for group in QUERY_FORMS[args.query_form]:
+        together = {name: categories[name] for name in group if name in categories}
+        # One category alone shares no request, so it is asked exactly.
+        if len(together) > 1:
+            planned.update(broad_queries(together, segments, args.query_budget))
+    return planned
+
+
 @dataclass
 class _Evidence:
     """What a call wrote and timed as it searched."""
@@ -296,9 +350,19 @@ class _Evidence:
     # written: the pass it carries, the request, every query sent and every
     # answer kept.
     paths: list[str]
+    # The queries the server answered without finishing (D-50).
+    unfinished: set[str] = field(default_factory=set)
     # Per category this call fetched, each chunk's (cached, age s, elapsed s):
     # what the message says came from the cache and what was queried.
     fetch_log: dict[str, list[tuple[bool, float, float]]] = field(default_factory=dict)
+
+    def log_fetch(
+        self, name: str, request: GroupQuery, cached: bool, age_s: float, elapsed_s: float
+    ) -> None:
+        """One request's answer, for each category it asks; its time counted once, for ``name``."""
+        for asked in request.shared_by or (name,):
+            took = elapsed_s if asked == name else 0.0
+            self.fetch_log.setdefault(asked, []).append((cached, age_s, took))
 
 
 def _search(
@@ -335,15 +399,35 @@ def _search(
     # Built once: every place of every category is positioned against it.
     index = TrackIndex(track.points)
 
+    to_ask = {name: c for name, c in categories.items() if name not in carried}
+    planned = _planned(args, track.points, index.distances_m, to_ask)
+    # A broad request is sent for the first of its categories and kept for the rest.
+    shared: dict[str, FetchResult | str] = {}
+
     def fetch(name: str, category: Any) -> CategoryAnswer:
+        answer = answered(name, category, planned[name])
+        if evidence.unfinished.isdisjoint(r.query for r in planned[name] if r.shared_by):
+            return answer
+        # Too much for one request: this category is asked alone, exactly.
         segments = category_geometry(
             category, track.points, index.distances_m, segment_km=args.segment_km
         )
-        # Each tag group is chunked from its own filter count (D-24).
-        requests = group_queries(category, segments, query_budget=args.query_budget)
+        return answered(name, category, group_queries(category, segments, args.query_budget))
+
+    def answered(name: str, category: Any, requests: Sequence[GroupQuery]) -> CategoryAnswer:
         in_group = Counter(request.group.name for request in requests)
 
         def ask(request: GroupQuery) -> FetchResult | str:
+            if not request.shared_by:
+                return send(request)
+            if request.query not in shared:
+                shared[request.query] = send(request)
+            held = shared[request.query]
+            if isinstance(held, str):
+                return held
+            return category_share(held, category, request.chunk.boxes)
+
+        def send(request: GroupQuery) -> FetchResult | str:
             return _ask(
                 run,
                 args,
@@ -388,10 +472,13 @@ def _ask(
     Returns the answer, or the error as text where the request failed.
     """
     group, chunk, query = request.group, request.chunk, request.query
+    together = {"categories": list(request.shared_by)} if request.shared_by else {}
     # The query and the answer are the pass's evidence, numbered per
     # call like everything else it writes: a second pass adds its own
     # and the first one's stays readable (D-43).
-    evidence.paths.append(_keep(run, "query", query, name, group, chunk, suffix=".overpassql"))
+    evidence.paths.append(
+        _keep(run, "query", query, name, group, chunk, suffix=".overpassql", **together)
+    )
     progress(
         f"{group.name}: querying km {chunk.from_km:.0f}-{chunk.to_km:.0f} "
         f"({chunk.index}/{of}), {len(chunk.boxes)} rectangles "
@@ -407,6 +494,7 @@ def _ask(
             refresh=args.refresh,
             meta={
                 "category": name,
+                **together,
                 "chunk": chunk.index,
                 "from_km": round(chunk.from_km, 3),
                 "to_km": round(chunk.to_km, 3),
@@ -418,18 +506,20 @@ def _ask(
         )
     except OverpassError as exc:
         elapsed = time_module.perf_counter() - started
+        if isinstance(exc, OverpassIncomplete):
+            evidence.unfinished.add(query)
         progress(f"{group.name}: failed after {elapsed:.0f}s: {exc}")
-        evidence.fetch_log.setdefault(name, []).append((False, 0.0, elapsed))
-        _log_query(run, args, name, category, group, chunk, query, elapsed, attempts, error=exc)
+        evidence.log_fetch(name, request, False, 0.0, elapsed)
+        _log_query(run, args, name, category, request, elapsed, attempts, error=exc)
         return str(exc)
     elapsed = time_module.perf_counter() - started
     age_s = answer_age_s(answer.cached, answer.retrieved_at)
-    evidence.fetch_log.setdefault(name, []).append((answer.cached, age_s, elapsed))
+    evidence.log_fetch(name, request, answer.cached, age_s, elapsed)
     progress(
         f"{group.name}: {answer.elements} elements in {elapsed:.0f}s"
         + (f" (cached {_age_phrase(answer)})" if answer.cached else "")
     )
-    _log_query(run, args, name, category, group, chunk, query, elapsed, attempts, answer=answer)
+    _log_query(run, args, name, category, request, elapsed, attempts, answer=answer)
     evidence.paths.append(
         _keep(
             run,
@@ -440,6 +530,7 @@ def _ask(
             chunk,
             endpoint=args.endpoint,
             cached=answer.cached,
+            **together,
         )
     )
     return answer
@@ -488,6 +579,10 @@ def _write_pass(
         "categories": ",".join(result.name for result in searched),
         "fetched": ",".join(found.fetched),
         "carried_from": carried_from,
+        # Left out where exact, the one form of every pass written before there were others.
+        **({"query_form": args.query_form} if args.query_form != "exact" else {}),
+        # Still to be completed by the next call, which a reader has to know (D-84).
+        **({"first_group": True} if args.first_group else {}),
         # The minor kinds the request kept; every other was set aside (D-84).
         "kept_kinds": ",".join(kept_kinds),
     }
@@ -601,9 +696,7 @@ def _log_query(
     args: argparse.Namespace,
     name: str,
     category: Any,
-    group: TagGroup,
-    chunk: Chunk,
-    query: str,
+    request: GroupQuery,
     elapsed_s: float,
     attempts: Sequence[Mapping[str, str]],
     answer: FetchResult | None = None,
@@ -630,8 +723,10 @@ def _log_query(
     count is what says whether truncated answers happen at all, which is the
     evidence any rule softer than refusal would have to rest on.
     """
+    group, chunk, query = request.group, request.chunk, request.query
     fields: dict[str, Any] = {
         "category": name,
+        **({"categories": list(request.shared_by)} if request.shared_by else {}),
         "group": group.name,
         "chunk": chunk.index,
         "from_km": round(chunk.from_km, 3),
@@ -639,7 +734,9 @@ def _log_query(
         "boxes": len(chunk.boxes),
         # What the chunk count was chosen against: one statement per tag
         # filter per rectangle (D-24).
-        "statements": len(chunk.boxes) * filter_count(group),
+        "statements": query.count("\n  nwr")
+        if request.shared_by
+        else len(chunk.boxes) * filter_count(group),
         "radius_m": category.radius_m,
         "digest": cache_key(args.endpoint, query)[:12],
         "duration_ms": round(elapsed_s * 1000.0, 1),

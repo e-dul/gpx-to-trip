@@ -24,6 +24,11 @@ as `gpx_to_trip.recorded` reads it:
   Overpass's OpenStreetMap attribution, and each recording says where it came
   from.
 
+**Timed** (`--timed`): each query's duration is kept with its answer
+(`took_s`), so a replay can hold the answer back as the server did
+(`GPX_TO_TRIP_RECORDED_DELAYS=on`, testing § 13). The run must have asked the
+server: a cached answer has no such time and is refused.
+
 **The prefetch's pages** (`--pages`), for a graded smoke run (testing § 13):
 every URL the named runs' prefetches requested is fetched now, live, and its
 answer written as a recording into DIR. They are third parties' pages, so DIR
@@ -144,7 +149,15 @@ def _status_attempt(attempt: dict[str, str]) -> dict[str, Any]:
     return {"status": 200, "body": "\n".join(said.split("; ")), "content_type": "text/plain"}
 
 
-def recordings(run: Path, note: str) -> tuple[list[dict[str, Any]], int]:
+def _timed(attempts: list[dict], event: dict[str, Any]) -> list[dict]:
+    """The attempts with how long the query took, on the last: its earlier ones and waits included."""
+    if not event.get("attempts"):
+        raise ValueError("a query answered from the cache took no time of the server's")
+    took = [0.0] * (len(attempts) - 1) + [round(event["duration_ms"] / 1000.0, 1)]
+    return [{**attempt, "took_s": s} for attempt, s in zip(attempts, took, strict=True)]
+
+
+def recordings(run: Path, note: str, timed: bool = False) -> tuple[list[dict[str, Any]], int]:
     """Every query of the run's passes as a recording, and the contact tags scrubbed."""
     rows = open_run(run).documents()
     events = [
@@ -197,6 +210,8 @@ def recordings(run: Path, note: str) -> tuple[list[dict[str, Any]], int]:
             scrubbed += removed
         when = fetched.get(f"osm-{row['discriminator']}")
         attempts = _attempts(event.get("attempts") or [], body, when)
+        if timed:
+            attempts = _timed(attempts, event)
         out.append(
             recording(
                 "overpass",
@@ -291,6 +306,11 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--pages", action="store_true", help="Record the runs' prefetch pages, fetched now."
     )
+    parser.add_argument(
+        "--timed",
+        action="store_true",
+        help="Keep how long each query took, for a replay with GPX_TO_TRIP_RECORDED_DELAYS=on.",
+    )
     parser.add_argument("--out", type=Path, required=True, help="The recordings directory.")
     parser.add_argument("--note", default="", help="Where the recordings came from, for a reader.")
     parser.add_argument(
@@ -307,7 +327,7 @@ def main(argv: list[str]) -> int:
         if len(args.run) != 1:
             raise ValueError("one run at a time without --pages")
         (run,) = args.run
-        made, scrubbed = recordings(run, args.note.strip())
+        made, scrubbed = recordings(run, args.note.strip(), args.timed)
         refused = None if args.skip_probes else guard(run)
         if refused:
             print(f"record_responses: {refused}", file=sys.stderr)

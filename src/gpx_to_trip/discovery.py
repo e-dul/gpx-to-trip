@@ -674,7 +674,10 @@ def answer_category(
             if (place := place_from_element(element, name, category.tags, index)) is not None
         ]
         places.extend(answered)
-        unasked += outside_boxes(answered, request.chunk.boxes)
+        # A broad request asks wider rectangles than the category's own, so an
+        # outline centred outside these is expected (``overpass.category_share``).
+        if not request.shared_by:
+            unasked += outside_boxes(answered, request.chunk.boxes)
     result = category_result(
         name, category, places, failure=failure, segment_km=segment_km, kept_kinds=kept_kinds
     )

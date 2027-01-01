@@ -32,7 +32,9 @@
     "find-places-along-route",
     "example/single-day.gpx",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ],
    "faults": {
     "overpass-*": [

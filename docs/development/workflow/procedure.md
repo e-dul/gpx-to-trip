@@ -41,8 +41,8 @@ flowchart TB
     S0["open the run"]
     S1["§1 establish the request"]
     S2["§2 inspect the route"]
-    S3a["§3 discover: kinds every day rests on"]
-    S3b["§3 discover: kinds the request asks for"]
+    S3a["§3 discover, first part: what the nights are chosen from"]
+    S3b["§3 discover, second part: nature and rest, and kinds the request asks for"]
     S31["§3.1 resolve what the rider named"]
     S4["§4 propose stages, choose a variant"]
     F["§5's first stages: cut, order, prefetch"]
@@ -62,8 +62,9 @@ flowchart TB
 
   X0 --> S0
   S0 --> S1 & S2 & S3a
-  S1 --> S3b
-  S1 & S2 & S3a & S3b --> S31
+  S1 & S3a --> S3b
+  S1 & S2 & S3a --> S31
+  S3b -->|"before any break"| S4
   S31 --> S4 --> F --> S41a --> S5s --> S5m
   S41a --> S41b --> S5v --> S5m
   S5m --> S6 --> SV --> S7 & S8
@@ -93,8 +94,9 @@ flowchart TB
 ## §0–§3.1: the request, the route and the places
 
 §2 and §3's first pass read nothing the rider wrote, so they start with the
-track, beside §1. §3's pass for kinds only some trips need waits on the
-request (D-84).
+track, before §1. The pass has two parts: the nights are shown from the first,
+and breaks wait for the second. What only some trips need waits on the request
+(D-84).
 
 ```mermaid
 flowchart TB
@@ -119,8 +121,8 @@ flowchart TB
     C0["open the run"]
     C1["read and save the request: dates, start times"]
     C2["measure the track: length, climbing, profile, findings"]
-    C3a["discover the first pass"]
-    C3b["discover the request's kinds"]
+    C3a["discover the first part: stays, towns, food, shops, sights"]
+    C3b["discover the second part, and the request's kinds"]
     C31["match the readings against the pass"]
   end
 
@@ -134,8 +136,8 @@ flowchart TB
   C2 --> A2
   A2 -->|"no"| R2
   R2 -.-> A1
-  C1 --> C3b
-  C3a & C3b --> A3
+  C1 & C3a --> C3b
+  C3a --> A3
   A3 -->|"again"| C3b
   A3 -->|"enough"| A31
   A2 -->|"yes"| A31

@@ -19,6 +19,7 @@ cd T/repo && uv run --group trials python scripts/testing/smoke_run.py tests/fix
 cd T/repo && uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded
 uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --no-prefetch
 uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --cache-ttl 5m
+uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --recorded-delays
 cd T/repo && uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --web
 uv run python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --set T/results/smoke-<scenario>-<stamp>.json [--against T/results/<earlier set>.json]
 uv run --group trials python scripts/testing/rider_model.py --check [--route route-1] [--trials N]
@@ -188,6 +189,13 @@ callers:
    worth: `prefetch-references` fetches nothing and `save-research-plan` writes
    its briefs as under its own `--no-prefetch`. The skill is unchanged, and the
    set's versions record `prefetch: off`.
+   `--recorded-delays` holds each map answer back for as long as the server
+   took over it (D-100), so the planner waits as in a live run while two
+   versions of the package or the instructions still meet the same server. The
+   answers are made from live runs with `record_responses.py --timed` into
+   `T/recordings/<track stem>`, which wins over the committed folder; every
+   query form compared has its own there. One without a time refuses the start,
+   and the versions record `recorded_delays: on`.
 4. The opening, then a rider message per reply. A reply that asks nothing
    while a background task runs waits for that task's own turn; every 5 min
    with none, the rider asks for a very short progress update (owner,

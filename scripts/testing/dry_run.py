@@ -391,11 +391,20 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
     if discovery.get("synthetic") is not None:
         recordings = str(work / "recordings")
         synthetic_recordings(REPO / track, request, Path(recordings), float(discovery["synthetic"]))
-        found = chain.call("find-places-along-route", track, recordings=recordings)
+        # What is recorded is exact (D-24).
+        found = chain.call(
+            "find-places-along-route", track, "--query-form", "exact", recordings=recordings
+        )
     elif discovery.get("live"):
         found = chain.call("find-places-along-route", track, "--no-cache")
     else:
-        found = chain.call("find-places-along-route", track, recordings=discovery["recordings"])
+        found = chain.call(
+            "find-places-along-route",
+            track,
+            "--query-form",
+            "exact",
+            recordings=discovery["recordings"],
+        )
     if chain.stop(found):
         return chain
     readings = chain.write("stops/readings.json", {"readings": case.get("readings") or []})

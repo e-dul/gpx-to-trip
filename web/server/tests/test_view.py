@@ -27,7 +27,7 @@ from gpx_to_trip_web.library.recording import (
 )
 from gpx_to_trip_web.view.conversation import chat, moments, running, workers
 from gpx_to_trip_web.view.route import MapView, map_view
-from gpx_to_trip_web.view.search import KINDS, search
+from gpx_to_trip_web.view.search import search
 from gpx_to_trip_web.view.state import state_at, state_now
 
 START = datetime(2027, 5, 1, 9, 0, tzinfo=UTC)
@@ -105,12 +105,15 @@ def test_the_steps_of_one_call_are_one_moment(written):
 
 
 def test_a_search_cut_between_two_queries_names_what_was_found_by_then(replayed):
-    asked = replayed.queries
-    assert len(asked) > 3
-    for count, last in enumerate(asked, start=1):
-        shown = state_at(replayed, moments(replayed)[0].model_copy(update={"at": last.at})).search
-        kinds = [q.category for q in asked[:count] if q.status == "ok"]
-        assert shown.found == [KINDS.get(kind, kind) for kind in kinds]
+    """The first group's two parts, each one request for five kinds, then one for each other kind."""
+    found = []
+    for last in dict.fromkeys(q.at for q in replayed.queries):
+        moment = moments(replayed)[0].model_copy(update={"at": last})
+        found.append(state_at(replayed, moment).search.found)
+    first = {"places to stay", "food", "shops", "sights", "towns and villages"}
+    assert [len(kinds) for kinds in found] == [0, 5, 6, 7]
+    assert set(found[1]) == first
+    assert set(found[3]) == first | {"rest places", "nature"}
     done = next(c.at for c in replayed.commands if c.name == SEARCH)
     assert search(replayed, done) is None
 

@@ -609,3 +609,22 @@ def test_the_conversation_over_the_sdk_waits_for_a_background_turn(tmp_path, mon
     outcome = asyncio.run(smoke_run.converse(scenario, talk, recorder, tmp_path, tmp_path, "none"))
     assert (outcome["stop"], heard) == ("closed", ["/plan-trip", "At noon", "left"])
     assert [m["kind"] for m in recorder.messages] == ["opening", "continued", "rider"]
+
+
+def test_recorded_delays_reach_the_session_and_need_every_answer_timed(tmp_path):
+    for delays in (True, False):
+        env = smoke_run.session_env(tmp_path, "recorded", {}, True, delays)
+        assert env.get("GPX_TO_TRIP_RECORDED_DELAYS") == ("on" if delays else None)
+
+    committed, own = tmp_path / "committed", tmp_path / "own"
+    for folder, attempt in ((committed, {"status": 200}), (own, {"status": 200, "took_s": 4.0})):
+        folder.mkdir()
+        (folder / "overpass-a.json").write_text(json.dumps({"attempts": [attempt]}))
+    assert smoke_run.untimed_recordings((committed,)) == ["overpass-a.json"]
+    assert smoke_run.untimed_recordings((committed, own)) == []
+
+
+def test_recorded_delays_are_refused_on_a_live_network(capsys):
+    with pytest.raises(SystemExit):
+        smoke_run.main(["tests/fixtures/smoke/multi-day-short", "--recorded-delays"])
+    assert "needs --network recorded" in capsys.readouterr().err

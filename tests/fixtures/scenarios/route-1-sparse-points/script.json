@@ -28,7 +28,9 @@
     "find-places-along-route",
     "tests/fixtures/scenarios/route-1-sparse-points/inputs/sparse.gpx",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ]
   },
   {

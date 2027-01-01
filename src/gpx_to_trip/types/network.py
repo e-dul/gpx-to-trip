@@ -76,6 +76,9 @@ class GroupQuery:
     group: TagGroup
     chunk: Chunk
     query: str
+    # The categories a broad request answers together, this one among them;
+    # empty for one asked for its own category alone.
+    shared_by: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

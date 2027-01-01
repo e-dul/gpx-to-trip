@@ -30,6 +30,7 @@ from gpx_to_trip.stage.selected import (
     check_selection,
 )
 from gpx_to_trip.steps.reading import (
+    first_group_alone,
     outside_run_issues,
     read_discovered,
     read_model,
@@ -97,6 +98,7 @@ def propose_stages(
         assumed=inputs.assumed,
         locate=locate,
         bins_path=str(inputs.bins_read.path),
+        breaks_searched=not first_group_alone(inputs.places_read),
     )
     issues = [*proposed.issues, *inputs.notes, *containment]
     if locate is None:

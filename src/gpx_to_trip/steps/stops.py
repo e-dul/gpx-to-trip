@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.constants.places import SECOND_GROUP
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_change import SettledLine
@@ -41,6 +42,7 @@ from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run
 from gpx_to_trip.stage.readings import route_windows
 from gpx_to_trip.steps.reading import (
+    first_group_alone,
     outside_run_issues,
     read_discovered,
     read_model,
@@ -426,6 +428,22 @@ def _write_candidates(
         derived_from=derived_from,
     )
     counts = resolution.counts()
+    if counts["unresolved"] and first_group_alone(places_read):
+        resolution = replace(
+            resolution,
+            issues=[
+                *resolution.issues,
+                Issue(
+                    code="stops_still_searching",
+                    severity="info",
+                    message=(
+                        f"{' and '.join(SECOND_GROUP)} are not searched yet, so an unresolved line "
+                        "naming a lake, a peak or a shelter is still being searched, not missing. "
+                        "It is matched again once the second search is in."
+                    ),
+                ),
+            ],
+        )
     message = (
         f"{lead} {len(resolution.candidates)} line(s): {counts['place']} matched a place, "
         f"{counts['position']} a position, "

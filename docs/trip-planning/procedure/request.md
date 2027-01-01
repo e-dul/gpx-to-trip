@@ -46,10 +46,6 @@ changes, invite more, and then plan with whatever arrived. It is a hint, not a
 form: an unanswered one is a labelled assumption or an open question, never a
 reason to wait.
 
-Where the rider's first words already say more than one day, record them
-before discovery starts, so that its first search includes places to stay
-(D-84).
-
 The opening never waits for discovery. The read-back and the gaps need
 nothing it finds, and it runs for minutes; a rider who gets nothing until it
 returns waits for no reason. Nor is it held back to go out with what

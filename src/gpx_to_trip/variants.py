@@ -35,6 +35,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.constants.places import SECOND_GROUP
 from gpx_to_trip.models.base import OFF_RIDE_PARTS
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
@@ -125,11 +126,14 @@ def propose(
     assumed: Collection[str] = (),
     locate: Callable[[float], tuple[float, float]] | None,
     bins_path: str,
+    breaks_searched: bool = True,
 ) -> Proposed:
     """The route staged at the request's pacing: the day counts, the variants, the issues.
 
     ``assumed`` are the request's values the planner assumed, by path: a
-    buffer among them is labelled as theirs.
+    buffer among them is labelled as theirs. ``breaks_searched`` is whether the
+    pass looked for what a break is placed at: until it has, the outline is
+    the whole answer, the nights pinned or not (D-84).
     """
     pacing = trip_pacing(request, assumed=assumed)
     overnight = [p for p in discovered.places if p.category == "overnight"]
@@ -145,6 +149,14 @@ def propose(
     weighed, not_weighed = asked_splits(schedules, asked) if asked is not None else ([], [])
     variants = propose_variants(schedules, counts)
     variants = [with_daylight(variant, request, locate) for variant in variants]
+    waiting = bool(variants) and not breaks_searched
+    if waiting:
+        variants = []
+    summary = summary_issues(variants, request, counts, candidates, lines)
+    if waiting:
+        # Nothing is left to pin, and no count is without a split: it only waits.
+        over = [i for i in summary if i.code == "no_split_meets_hard_limits"]
+        summary = [_breaks_still_searching(), *over]
     return Proposed(
         pacing=pacing,
         counts=counts,
@@ -166,13 +178,27 @@ def propose(
         windows=schedules.windows,
         variants=variants,
         issues=[
-            *summary_issues(variants, request, counts, candidates, lines),
+            *summary,
             *removed_services(variants),
             *off_ride_stops_unplaced(variants, candidates),
             *stops_without_minutes(variants, candidates),
             *not_weighed,
             *days_beyond_split(request, [*counts, *(line.day_count for line in weighed)]),
         ],
+    )
+
+
+def _breaks_still_searching() -> Issue:
+    """The days are known and their breaks are not: the second search is still out (D-84)."""
+    return Issue(
+        code="breaks_still_searching",
+        severity="info",
+        message=(
+            f"{' and '.join(SECOND_GROUP)} are not searched yet, so no break is placed and there "
+            "is no variant. The outline holds the days; their finish times are approximate. Once "
+            "find-places-along-route without --first-group has returned, an empty apply-change "
+            "draft proposes the days in full."
+        ),
     )
 
 

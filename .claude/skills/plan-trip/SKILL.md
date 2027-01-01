@@ -143,21 +143,20 @@ from instead.
 Take the run directory from `data.path` and use it for every later call. Do this
 first: a call made before the run exists cannot be recorded into it.
 
-**Then make the examples' call (§ *Every call*) and start steps 2 and 3 at once,
-before step 1's read-back**: step 2's `inspect-route` (seconds), and step 3's
-`find-places-along-route` in the background, where a cold cache takes two to six
-minutes. **Step 1's opening waits for nothing**: the read-back goes out as text of
+**Then start step 3's search at once, in the background, before the request is
+read or saved**, and beside it the examples' call (§ *Every call*) and step 2's
+`inspect-route` (seconds). On a cold cache the search takes minutes, so it is
+asked in two parts: `find-places-along-route … --first-group` now, what the
+nights are chosen from; then, in the turn that reads its answer, the same call
+without `--first-group`, again in the background, which adds the rest. Where the
+rider's words say a single day, make the one call without `--first-group`.
+**Step 1's opening waits for nothing**: the read-back goes out as text of
 its own as soon as the request is saved, or drafted where a gap is open, even
 where discovery has already answered. A gap that is asked ends the turn; with
 none, go on to the nights in the same turn. The harness tells you when the
-background call ends, so no polling, `sleep` or wait loop. Read both responses before step 3.1, and a discovery failure at once, even
-mid-question.
-
-**Where the rider's first message already says several days, save the request
-before starting step 3**: step 1's draft of what they said, `days` only where
-they gave a count, so the first pass includes `overnight` (D-84). The start time
-the record requires is `assumed` there, labelled, and still asked in the
-opening.
+background call ends, so no polling, `sleep` or wait loop. Read step 2's
+response and the first search's before step 3.1, and a discovery failure at
+once, even mid-question.
 
 ### 1. Establish the request — §1
 
@@ -352,6 +351,7 @@ never planned around.
 *Started at step 0 in the background, beside step 1.*
 
 ```bash
+uv run gpx-to-trip find-places-along-route <track.gpx> --run <run> --first-group
 uv run gpx-to-trip find-places-along-route <track.gpx> --run <run>
 ```
 
@@ -363,14 +363,25 @@ command may reach, so pass no `allowed_domains` to Bash. A query already asked i
 from the local cache, its age in the source record and `cached` in
 `events.jsonl`; `--refresh` is the deliberate re-ask.
 
-- **The first pass is what step 0 starts**: food, supplies, rest, attraction,
-  natural and settlement, and what a request saved by then adds (D-84).
+- **Two searches, one after the other** (D-84). `--first-group` is places to
+  stay, settlements, food, shops and sights; the call after it adds `natural`
+  and `rest`, and what a request saved by then adds.
+- **While the second is out, go on**: resolve the stops (step 3.1) and show the
+  nights (step 4), their finish times said to be approximate until the breaks
+  are placed. A lake, a peak or a shelter not matched yet is «still searching»,
+  never not found (`stops_still_searching`). Breaks wait for it
+  (`breaks_still_searching`): with every night pinned, show the `outline`'s days
+  and say the places for breaks are still being looked up; once it is in, an
+  empty `apply-change` draft brings the variants. An answer that comes meanwhile
+  is saved as usual.
+- **A second search that fails holds nothing up**: say what is unknown (lakes
+  and peaks, or shelters and parks) and plan on.
 - **What a later request adds is fetched by calling it again**, with the same
   arguments: `overnight` for a request that is not a
   single day, and `preferences.extra_categories`. It carries what the newest
   pass answered and fetches only what is missing, into a new pass.
-- **Say what it left out, in your first message after it returns** (step 0),
-  from the response's `left_out`, never a list of your own: what the kinds are
+- **Say what it left out, once, in your first message after the first search
+  returns** (step 0), from the response's `left_out`, never a list of your own: what the kinds are
   to a rider, each by its `description` with its `count`, why they are left out,
   and that «none» is a safe answer. Not the pass's terms, «set aside», «rank»,
   but: «The route passes thousands of small roadside things that I haven't

@@ -21,7 +21,9 @@
     "find-places-along-route",
     "example/multi-day-alt.gpx",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ]
   },
   {
@@ -57,7 +59,9 @@
     "find-places-along-route",
     "example/multi-day-alt.gpx",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ]
   },
   {

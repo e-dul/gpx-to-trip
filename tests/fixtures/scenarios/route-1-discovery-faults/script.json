@@ -11,7 +11,9 @@
     "example/single-day.gpx",
     "--refresh",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ],
    "faults": {
     "overpass-f7d8dfebf1f3f3de.json": [
@@ -57,7 +59,9 @@
     "--query-budget",
     "40",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ],
    "faults": {
     "overpass-21114ebc70074a68.json": [
@@ -124,7 +128,9 @@
     "--radius",
     "food=1500",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ],
    "must": {
     "codes": [
@@ -142,7 +148,9 @@
     "example/single-day.gpx",
     "--refresh",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ],
    "faults": {
     "overpass-f7d8dfebf1f3f3de.json": [

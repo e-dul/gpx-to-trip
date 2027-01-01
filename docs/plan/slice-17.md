@@ -4,49 +4,17 @@
 2026-12-30, moved here from docs/plan/future/v2.md § *The slices*, widened on
 2026-12-31 (§ *Settled by the owner*). Slice 16 closed on 2026-12-31.
 
-**To pick up, on 2027-01-01.** Two tests with the map server are left, in this order, the owner's
-go given for both on 2026-12-31. Building goes on beside them.
+**To pick up.** Both tests with the map server were sent on 2027-01-01 and all answered
+(§ *The query benchmark*, *The second day*). Tasks 2 and 3 are built; of task 1, the shared wait and
+the websites' timeout; of task 8, both query forms, the two groups and the planner's steps (its
+*Built*), on 1.7.0. Left:
 
-| | Send | Queries | Takes |
-|---|---|---|---|
-| 1 | `full-2`, in the morning | 44 timed, 43 small | 75 min |
-| 2 | `route-1`, ten minutes' wait, `route-2`, as on 2026-12-31 | 11 and 11 | 20 to 30 min |
-
-*1. The second full session.* `full-1` went out at about 17:10 local time, so this one goes at
-another time of day. It asks other stretches than `full-1`.
-
-```bash
-uv run python scripts/measure/bench_plan_forms.py --session full-2 --form set --form broad --minutes 75 --send --out .cache/bench/full-2
-uv run python scripts/measure/bench_plan_forms.py --report .cache/bench/full-1 .cache/bench/full-2
-```
-
-A form passes with the same places, no timeout and at most 0.7 of today's time in both
-sessions. Exit 3 means the server refused twice: the same command later sends the rest.
-
-*2. The whole routes again*, once `full-2` has ended: never beside it, since each would slow the
-other, nor before it, since they ask its stretches. New folders, so the first day's answers stay:
-
-```bash
-B="uv run python scripts/measure/bench_plan_forms.py"
-$B --session route-1 --form broad --send --out .cache/bench/route-1-day2 && sleep 600 \
-  && $B --session route-2 --form broad --send --out .cache/bench/route-2-day2
-$B --report .cache/bench/route-1-day2 .cache/bench/route-2-day2
-```
-
-Report each day's pair by itself. Read it as § *The query benchmark*, *The whole routes' result* does: the
-second group's queries are the same in both sittings, so they show how much the server's speed
-changed. Refused twice (exit 3): `route-2` is not sent; repeat both later into new folders rather
-than send the rest.
-
-*3. Then the query's form is the owner's to choose* (task 8), from both full sessions and both
-days' whole routes; the figures go into § *The query benchmark* first.
-Still mixed: recommended to keep today's queries and build task 8's other two parts, waiting for
-the first group only and starting the search early.
-
-*4. Beside them, build tasks 1, 2 and 3* (§ *Tasks*; the owner's go, 2026-12-31), once `full-2` is
-under way. After them 5, 4, 6 and 7, whose experiments come first. Until both tests are sent, change
-nothing that alters a query: the place kinds, their radii, how a query is built. Read
-§ *Settled by the owner* first. Each item's evidence is still where its row names it, most of it in v2.md.
+1. *One live smoke run* on `multi-day-short`, against the three live ones before it (task 8). It needs
+   the owner's go.
+2. *The rest of task 1*: the missing-contact warning, `look_up.py`, `record_responses.py` on the
+   package's connection, the test that no script opens its own; then the version.
+3. After it 5, 4, 6 and 7, whose experiments come first. Read § *Settled by the owner* first. Each
+   item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
 
@@ -504,6 +472,49 @@ forms, the order and what stops it. It prints its queries unless given `--send`.
   by name, so it is no reason to choose `broad`. The form is chosen on speed and reliability.
   What only `broad` gives breaks a tie: a later question near the track (a pharmacy, a
   bicycle shop) answered without a new search. The useful kinds are in v3.md § *Places and data*.
+- **The second day** (2027-01-01, from 07:51 to 09:34 UTC; no refusal, no timeout, no place lost). Sent
+  in the owner's order, `route-1`, `full-2`, `route-2`, ten minutes between, not the planned one.
+  *`full-2`*, seconds for both groups:
+
+  | Form | barycz-2 | dunajec-3 | jura-3 | trzebnica | Of today's time | Both sessions |
+  |---|---:|---:|---:|---:|---:|---|
+  | `today` | 46.2 | 44.7 | 54.8 | 68.6 | 1.00 | |
+  | `set` | 26.1 | 26.1 | 26.8 | 20.1 | 0.46 | fails: 0.81 in `full-1` |
+  | `broad` | 26.3 | 15.9 | 34.5 | 22.0 | 0.46 | passes: 0.68 and 0.46 |
+
+  *What weakens it.* `route-1` had asked for dunajec-3 and jura-3 shortly before, and those are the two
+  areas where a combined form went first. In `full-1` such areas were the ones combining lost (1.41 to
+  1.57); here it won them, which the warm-up may explain. The other two had `today` first.
+  *The whole routes*, seconds:
+
+  | Track | Sitting | First group as | First group | Second group |
+  |---|---|---|---:|---:|
+  | 190 km | `route-1` | `today` | 131.1 | 21.9 |
+  | 181 km | `route-1` | `broad` | 29.4 | 19.4 |
+  | 190 km | `route-2` | `broad` | 58.9 | 99.2 |
+  | 181 km | `route-2` | `today` | 139.6 | 29.7 |
+
+  `broad` took 0.45 and 0.21 of today's time for the first group, unadjusted, though on the 190 km
+  track it went in the slower sitting. Over both days 210 s against 457, 0.46. The sittings were about
+  95 minutes apart, and the second group slowed 4.5 and 1.5 times between them, too unevenly to adjust by.
+- **Both groups as `broad`, with the package's own command** (2027-01-01, 09:43 to 10:09 UTC, no cache;
+  the owner's request). Seconds of the queries, no category failed:
+
+  | Track | Sitting | Form | First group | Second group |
+  |---|---|---|---:|---:|
+  | 181 km | 1 | `broad` | 64.5 | 94.2 |
+  | 190 km | 1 | `exact` | 93.7 | 38.6 |
+  | 181 km | 2 | `exact` | 259.8 | 94.7 |
+  | 190 km | 2 | `broad` | 155.0 | 115.6 |
+
+  Over both tracks `broad` took 0.62 of exact's time for the first group (219.5 against 353.5) and 1.57
+  for the second (209.8 against 133.3). The server was slower in the second sitting, so a single
+  track says little: each form had it once. One exact query needed a second attempt.
+  *The smoke track, `multi-day-short`* (153 km, 10:09 to 10:19 UTC, one sitting, the forms alternating):
+  first group `broad` 82.9 s, `exact` 184.8; second 99.1 and 102.6. Over the three tracks 0.56 and 1.31.
+  It supports `broad` for the first group and `exact` for the second.
+  These answers are kept with their times in `.cache/bench/timed/multi-day-short`, for
+  `--recorded-delays`; replayed, each search took what it had live, to 0.1 s.
 - **`full-2` keeps `set`** (owner, 2026-12-31), so both full sessions compare the same forms.
 - **Full.** v2.md's marks, fixed 2026-12-13: the same places, no timeout, at most 0.7 of
   today's time in both sessions.
@@ -729,6 +740,35 @@ Designed and agreed by the owner on 2027-01-01.
   *Decisions:* D-11, D-24, D-84.
 - *Waits for* the second full session: until then the queries stay as they are, since they are its
   baseline.
+- *Built* (2027-01-01). `find-places-along-route` takes `--query-form mixed|exact|broad` and
+  `--first-group`. The default is `mixed`, `broad` for the first group and `exact` for the rest (owner,
+  2027-01-01). Step 0 of the skill starts the first group
+  right after `new-run`, then the second in the background; a ride said to be one day is one search.
+  - *What the code holds to, not only the instructions:* on a first-group pass the days and nights
+    are offered and no variant is (`breaks_still_searching`), and a line not matched yet is said to
+    be still searched (`stops_still_searching`). Once the second is in, an empty `apply-change` draft
+    matches and proposes again. A rider who names every night at the start, as the smoke scenario
+    does, sees the days first and the breaks after.
+  - *Checked:* on the smoke track's recorded answers the two groups give the same outline and the
+    same variants as one search; the 16 scenarios show no difference, since they search once.
+  - *The default's replay* (16 scenarios against 1.6.1): no place, stop or time differs. `multi-day-short`
+    and `route-1`, with those built on it, run on `mixed`; the recorded answers of the others are exact, and they
+    ask for it. What differs is bookkeeping: the form in a pass's row, fewer query files, two source
+    records for a kind asked in two parts, and no count of first-group places outside the searched
+    rectangles, which a broad request cannot tell from an outline centred there.
+  - *The recorded answers:* `broad` ones for `single-day` and `multi-day-short` are made from the exact
+    ones by `scripts/testing/broad_recordings.py`, with nothing sent. `single-day` has no answer for
+    places to stay, so none with them.
+  - *A failure costs more:* a first-group request the server refuses after every retry leaves all five
+    kinds unknown, where an exact one left one. None was lost in the trials.
+  - *One query at a time* after a refusal was the behaviour already: queries go one after another.
+  - *The page* names every kind of a `broad` request (web UI 0.1.10).
+- *How its effect is measured.* A live smoke run starts with an empty cache, so the earlier live
+  ones on `multi-day-short` are a baseline (owner, 2027-01-01): from `new-run` to discovery's end
+  242 s (2026-12-17), 138 s (2026-12-26) and 138 s (2026-12-27), of which 224, 105 and 116 s searching.
+  The probes ask the exact queries just before, in every live run, which can only favour the exact
+  form. `--network recorded --recorded-delays` is the other measure: each map answer held back for
+  as long as the server took, so two versions meet the same server.
 
 **9. The geosearch** (10; S)
 

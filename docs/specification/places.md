@@ -518,6 +518,18 @@ names it in `interest_categories` (D-53); a later request naming one restores it
 is matched among them too, never a nameless line's options, and the stop is
 found by reference. Searched, so never *not searched*.
 
+**The first pass has two groups** (owner, 2027-01-01): what a first proposal is
+made from (`overnight`, `settlement`, `food`, `supplies`, `attraction`), and
+`natural` with `rest`. A call may ask for the first alone; the next call
+carries it (D-84a) and adds the rest. This is when a category is fetched, not
+whether, which stays the request's. Before a request exists the first group
+holds `overnight`, which a single-day request leaves out. A pass of the first
+group alone says so in its row. The days and nights are offered from it; no
+variant is, since its breaks need `natural` and `rest`
+(`breaks_still_searching`), and a line it leaves unresolved is said to be still
+searched (`stops_still_searching`). A second group whose queries failed was
+searched, so it holds nothing up.
+
 ### D-84a — A pass carries what it answered, and says what it did not search
 
 **Rule.** A call carries what the run's newest pass answered and fetches what
@@ -602,6 +614,10 @@ tomorrow's).
 - **A recording:** one per key, an ordered list of attempts, each an answer
   with its status, its body and when it was fetched, an HTTP error, or a lost
   connection, served one per request in that order. It never expires.
+- **Served at once, or as the server was:** with
+  `GPX_TO_TRIP_RECORDED_DELAYS=on` an Overpass answer is held back for the
+  seconds the server took over it, kept as the attempt's `took_s`; an answer
+  that holds none is a miss.
 - **The run records it:** a replayed call's `tool_call` event names the
   recordings, and a source record's `retrieved_at` is the recording's fetch
   time, so replayed evidence never reads as a live retrieval (R-05), as a

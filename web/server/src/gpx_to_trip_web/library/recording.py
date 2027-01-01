@@ -157,9 +157,11 @@ def load(folder: Path, transcript: Path | None) -> Recording:
         commands=[Command(_at(e["ts"]), e["command"]) for e in called if e["status"] != "error"],
         failed=[Command(_at(e["ts"]), e["command"]) for e in called if e["status"] == "error"],
         queries=[
-            Query(_at(e["ts"]), e["category"], e["to_km"], e["status"])
+            # One request may ask for several kinds at once (D-24).
+            Query(_at(e["ts"]), category, e["to_km"], e["status"])
             for e in events
             if e["kind"] == "overpass_query"
+            for category in e.get("categories") or [e["category"]]
         ],
         losses=[Loss(_at(ts), call) for ts, call in (losses(transcript) if transcript else ())],
         agents=[Agent(_at(ts), call) for ts, call in (agents(transcript) if transcript else ())],

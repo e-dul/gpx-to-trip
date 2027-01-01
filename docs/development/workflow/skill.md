@@ -38,8 +38,8 @@ flowchart TB
     K0["0 · new-run"]
     K1["1 §1 · draft the record, read it back · save-request"]
     K2["2 §2 · inspect-route"]
-    K3a["3 §3 · find-places-along-route, first pass, in the background"]
-    K3b["3 §3 · find-places-along-route again: overnight, extra kinds"]
+    K3a["3 §3 · find-places-along-route --first-group, in the background"]
+    K3b["3 §3 · find-places-along-route again, in the background: natural, rest, extra kinds"]
     K31["3.1 §3.1 · apply-change: the readings, a line settled; it proposes the stages"]
     K4["4 §4 · apply-change: the pinned nights; then the selection and the days to rank"]
     K5a["5a §5 · prefetch-references, the first round prepared meanwhile"]
@@ -57,8 +57,9 @@ flowchart TB
 
   Y0 --> K0
   K0 --> K1 & K2 & K3a
-  K1 --> K3b
-  K2 & K3a & K3b --> K31
+  K1 & K3a --> K3b
+  K2 & K3a --> K31
+  K3b -->|"before any break"| K4
   K31 --> K4 --> K5a --> K41a --> K5s --> K5m
   K5s --> K41b --> K5v --> K5m
   K5m --> K6 --> K7 --> K8 --> K9 --> Y10
@@ -88,12 +89,11 @@ flowchart TB
 
 ## Steps 0–3.1: the request, the route and the places
 
-Step 0 starts steps 2 and 3 before step 1's read-back; discovery runs in the
-background while the rider reads it, and the opening never waits for it: it is
+Step 0 starts steps 2 and 3 before the request is read; discovery runs in the
+background, the first group and then the rest (D-84), while the rider reads, and the opening never waits for it: it is
 sent as text of its own once the request is saved, and where it asks nothing the
-nights follow in the same turn. Where the rider's first message says several
-days, the request is saved before step 3 starts, so the first pass includes
-`overnight` (D-84).
+nights follow in the same turn. They need the first group only; breaks wait for
+the rest. A ride said to be one day is one search.
 
 ```mermaid
 flowchart TB
@@ -120,9 +120,9 @@ flowchart TB
   subgraph K["Commands"]
     K0["new-run"]
     K2["§2 inspect-route"]
-    K3a["§3 find-places-along-route, first pass, background"]
+    K3a["§3 find-places-along-route --first-group, background"]
     K1["§1 save-request"]
-    K3b["§3 find-places-along-route: what the version adds"]
+    K3b["§3 find-places-along-route, background: the rest, and what a version adds"]
     K31["§3.1 apply-change: the readings"]
     K31s["§3.1 apply-change: a line settled"]
   end
@@ -133,11 +133,12 @@ flowchart TB
   R1 -.-> P1s
   P1s -->|"save"| K1
   K1 -->|"refused: ask, never invent the quote"| P1
-  K1 -->|"multi-day or extra kinds"| K3b
+  K1 -->|"extra kinds"| K3b
+  K3a --> K3b
   K2 --> P2
   P2 -->|"a mismatch"| R2
   R2 -.-> P1s
-  K2 & K3a & K3b --> P3 --> P3e
+  K2 & K3a --> P3 --> P3e
   P3e -->|"yes"| P3s --> P31
   P3e -->|"no"| P31
   K1 --> P31
@@ -349,7 +350,7 @@ flowchart TB
     direction TB
     K0["0 · new-run"]
     K1["1 §1 · save-request: a day's own limits"]
-    K23["2, 3 §2, §3 · inspect-route · find-places-along-route, the overnight kind"]
+    K23["2, 3 §2, §3 · inspect-route · find-places-along-route, first group then the rest"]
     K31["3.1 §3.1 · apply-change: the readings, a locked day end read as a day and an area"]
     K4o["4 §4 · the same call: the outline · propose-stages --splits for a split the rider weighs"]
     K4p["4 §4 · apply-change: the pins as locked lines, quoting the rider, and the split between them · apply-change: the selection, every day ranked"]

@@ -285,6 +285,27 @@ CATEGORIES: dict[str, Category] = {
 
 # What every pass searches, and what is fetched only on demand (D-84).
 FIRST_PASS: tuple[str, ...] = tuple(name for name, c in CATEGORIES.items() if c.first_pass)
+
+# The first pass in two groups (D-84): what a first proposal is made from,
+# then what can follow it. ``overnight`` is the first group's, though the
+# request decides whether the trip needs it.
+FIRST_GROUP: tuple[str, ...] = ("overnight", "settlement", "food", "supplies", "attraction")
+SECOND_GROUP: tuple[str, ...] = ("natural", "rest")
+
+# The ways a pass can be asked (D-24), and the groups each asks broadly: one
+# request for the group, its shared keys asked with any value. Every other
+# category is asked exactly, in a request of its own with every value named.
+QUERY_FORMS: dict[str, tuple[tuple[str, ...], ...]] = {
+    "mixed": (FIRST_GROUP,),
+    "exact": (),
+    "broad": (FIRST_GROUP, SECOND_GROUP),
+}
+DEFAULT_QUERY_FORM = "mixed"
+
+# The keys a broad request may ask with any value. Never ``natural``, which
+# returns every mapped tree, nor ``highway``, every road.
+BROAD_KEYS = frozenset({"amenity", "tourism", "shop", "leisure", "historic"})
+
 ON_DEMAND: tuple[str, ...] = tuple(name for name, c in CATEGORIES.items() if not c.first_pass)
 
 

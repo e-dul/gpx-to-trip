@@ -59,6 +59,18 @@ places, deduplicated. A category's first group is named after it, any other
 `<category>-<what it adds>`, and that name is what the group's evidence files
 and source ids carry.
 
+**How a pass is asked** (owner, 2027-01-01). *Exact* is the rule above. *Broad*
+asks a group of the first pass (D-84) in one request per chunk: a key two or more of its filters share is asked with any value, and
+each category takes its own from the answer, by the same filters. `natural`
+and `highway` are never asked so, since any value returns every tree and road.
+A chunk spans what the group's exact filters would allow. A broad request the
+server does not finish is asked again exactly, category by category; one it
+refuses is not. On two whole tracks' recorded answers broad lost no place.
+*Mixed*, the default, asks the first group broadly and every other category
+exactly: on three whole tracks the first group took 0.56 of exact's time so,
+and the second 1.31. A category asked alone is asked exactly in any form. A
+pass's row names its form, none meaning exact.
+
 ### D-42 — A request is drafted from the rider's words, and every value says whose it is
 
 **Rule.** The request a run plans from is drafted from the rider's words
