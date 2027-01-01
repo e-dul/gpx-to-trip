@@ -456,13 +456,13 @@ def research_pick_readings(
     discovered: Discovered,
     picks: Mapping[str, float | None],
 ) -> list[dict[str, Any]]:
-    """Each place the rider picked for research that no stop of its day takes (D-67)."""
+    """Each place the rider picked for research that no stop takes or lists to see (D-67, D-83)."""
     taken = {
         stop.placement.place_ref
         for day in variant.days
         for stop in day.stops
         if stop.placement is not None and stop.placement.place_ref
-    }
+    } | {inside.ref for day in variant.days for stop in day.stops for inside in stop.places}
     # A pick may be a place the pass set aside, named by the rider (D-84).
     places = {p.place_ref: p for p in discovered.named}
     found: list[dict[str, Any]] = []
@@ -609,6 +609,7 @@ def _day_row(day: DayPlan, characteristics: Any = None) -> dict[str, Any]:
 def _stop_row(stop: PlannedStop) -> dict[str, Any]:
     placement = stop.placement
     hours = placement.hours if placement is not None else None
+    area = stop.span or stop.dense_area
     return {
         "break_id": stop.break_id,
         "name": stop.name,
@@ -634,7 +635,7 @@ def _stop_row(stop: PlannedStop) -> dict[str, Any]:
         "detour_min": stop.detour_min,
         "within_stop_time": placement.within_stop_time if placement is not None else None,
         "hours": hours.reading if hours is not None else None,
-        "area_km": [stop.span.from_km, stop.span.to_km] if stop.span is not None else None,
+        "area_km": [area.from_km, area.to_km] if area is not None else None,
         "settlements": stop.settlements,
         # Read from the stop's own label and counts, never computed afresh.
         "settlement_reading": empty_reading(stop.settlements, stop.near),

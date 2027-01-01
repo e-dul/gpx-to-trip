@@ -125,6 +125,8 @@ def _stands_in_for(stop: PricedStop, candidate: StopCandidate) -> bool:
     if candidate.day_end:
         return False
     outcome = candidate.outcome
+    if isinstance(outcome, PositionResolution) and outcome.area is not None:
+        return stop.place == outcome.area.ref
     if stop.place is not None:
         ref = PlaceRef.parse(stop.place)
         return (

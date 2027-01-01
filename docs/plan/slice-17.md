@@ -7,8 +7,8 @@
 **To pick up.** Both tests with the map server were sent on 2027-01-01 and all answered
 (§ *The query benchmark*, *The second day*). Tasks 1, 2 and 3 are built, and of task 8 both query
 forms, the two groups and the planner's steps (its *Built*). Task 12, the cluster's definition,
-task 5, its places shown, task 4, a place looked up by name, and task 6, the places inside a stop, are
-built too; the core is 1.10.1, the web UI 0.1.11. Left: 7, then 9 to 11. Read § *Settled by the owner* first. Each
+task 5, its places shown, task 4, a place looked up by name, task 6, the places inside a stop, and
+task 7, time in a dense area, are built too; the core is 1.10.2, the web UI 0.1.11. Left: 9 to 11. Read § *Settled by the owner* first. Each
 item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
@@ -588,7 +588,7 @@ A stop that is itself a place gains the same `called` beside its `name` (owner, 
 |---|---|---|
 | 7 | Nowy Sącz, 60 min, a position | the five sights the rider agreed |
 | 6 | the park in Żmigród, 40 min, a place | the palace ruins inside it, whose research holds the 1.5 to 2 hours and the paid tower |
-| 5 | «time in the old town of …», an area: `span` as it is today | the places the rider picks, or none |
+| 5 | «time in the old town of …», an area: its `dense_area` (task 7's *Built* says why not `span`) | the places the rider picks, or none |
 
 **How it reads**, written as code would from what research stored in three recorded runs. Each
 line is the finding's own: its `hours`, else its `access`, then `visit_minutes`. Of 199 sights
@@ -854,8 +854,7 @@ Wikipedia before the map. The rule and its reasons are D-123.
     stop's name in `assemble`, the checks, `variants`, `stops.fit` and `stops.backups`, since `name` stays the
     map's. The maps and height profiles number the stops and name none.
   - *Seen, not built:* `_rider_stops` (`ranking/cut.py`) does not lift a stop's places as the rider's own
-    picks, so a sight listed in a block is researched only where it is picked otherwise. To be settled with
-    task 7, which gives such stops their places.
+    picks, so a sight listed in a block is researched only where it is picked otherwise. Settled in task 7.
   - *Not seen:* a planner filling `places` and `called`, and leaving sights out of the checklist. The closing run.
   - *Tool candidates*, for slice 18: a recorded run's last steps replayed on a copy with changed readings (a
     scratch script, several times), the same as task 4's trial on a copy; `replay_versions.py --jobs`, by hand again;
@@ -870,6 +869,38 @@ Wikipedia before the map. The rule and its reasons are D-123.
   where the day has any, and none enters the plan unasked.
 - *Differences:* the new field of that answer. *Instructions:* it may be suggested beside single
   sights, minutes always asked. *Decisions:* D-83. After 12 and 6.
+- **Built** (2027-01-01, core 1.10.2). A patch, as task 6 was: a reading, a candidate, a planned stop and a
+  ranking's cluster gain optional fields, and a document without them is unchanged. By the letter of the
+  self-review's rule a changed shape is a minor.
+  - *Seen.* On a copy of `20261230T144124Z-multi-day`, its readings changed: «Sightseeing in Stary Sącz», 30 min,
+    and «Sightseeing in Nowy Sącz *(2 places)*», 60 min, each with its area's 7 sights and stretch, the
+    ride out to the nearest sight priced (4.3 and 0.4 min), and the two picked sights ranked as the rider's.
+    Every step and the plan's validation passed. The rider page was read by eye: nothing past the edge at
+    375 px. A new dry-run case, `time-in-a-dense-area`, takes one from the offer to the report.
+  - *Seen in the replay.* The 16 scenarios against dad39147: no plan, stop or time differs. A ranking's
+    cluster has its `settlement`, `rank-candidates` gives `cluster_area`, and the message of
+    `stop_decision_carried_across_edit` names `dense_area`.
+  - *Which comes first: the ranking's own order.* Over December's recorded runs it puts Częstochowa, Bardo,
+    Stary Sącz and Nowy Sącz near the top, and trenches and groups of hills low. By count, 38 caves would come
+    before the castle's town at Ogrodzieniec.
+  - *Decided while building.* The stop has a `dense_area`, not a `span`: a span is a stretch of the track, and
+    an area may lie to one side with no length along it (Rożnów, first on its day; Stary Sącz is 681 m off,
+    Czchów 982 m). One id serves the offer, the pricing and the reading: its sight nearest the track, where
+    the rider turns off. Its town is the settlement at least six of its sights are near, and a group of hills
+    has none. A line's area is read over the whole pass, so where a night cuts one it may count more than the
+    day's offer did (Olkusz: 11 and 12 against 9 and 10). A stop's `places` are lifted as the rider's own
+    picks, which settles what task 6 left.
+  - *Decision entries* (`decision_counts.py`): D-83 100 lines to 111, over the budget of 75; D-78 and D-78a
+    about as they were (66 and 57).
+  - *Readers' grep:* `StopSpan\b|\.span\b|area_km|\.resolution\b` over `src/ web/server/src tools/src scripts/
+    tests/helpers`. Changed: `variants`, whose `area_km` also comes from a dense area. Sound as they are: the
+    checks and the plan's model, which take a position to claim nothing, and the area breaks' readers.
+  - *Not seen:* a planner suggesting an area, asking its minutes and adding none unasked. The closing run.
+  - *Seen, not built:* the spare-time fill and the towns' extents still use D-27's density windows, a
+    separate measure from these areas.
+  - *Tool candidates*, for slice 18: a recorded run's last steps replayed on a copy with changed readings,
+    needed again as in tasks 4 and 6; the clusters of every recorded run listed by day, with town, count and
+    distance (a scratch script, several times); screenshots side by side, again; `replay_versions.py --jobs`, again.
 
 **8. A faster first proposal** (8; L)
 

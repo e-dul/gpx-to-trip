@@ -92,6 +92,11 @@ class RankedCluster(StrictModel):
     members: list[str] = Field(
         default_factory=list, description="The refs the cut kept, researched as one."
     )
+    settlement: str | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="The town it is in, where one is mapped or addressed among its sights (D-83).",
+    )
     representative: str | None = Field(
         default=None,
         description=(

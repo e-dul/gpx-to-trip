@@ -288,6 +288,7 @@ SHAPES: dict[str, Shape] = {
                 "first_line",
                 "cluster_places",
                 "cluster_more",
+                "cluster_area",
             )
         },
     ),
@@ -304,6 +305,7 @@ SHAPES: dict[str, Shape] = {
                 "alternative",
                 "cluster_places",
                 "cluster_more",
+                "cluster_area",
                 "standing",
                 "represented_by",
             )

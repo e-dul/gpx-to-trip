@@ -9,12 +9,14 @@ from helpers.ranking_helpers import _day, _meal, _plan, _rank, _sights
 
 from gpx_to_trip.models.research_plan import ResearchCandidate
 from gpx_to_trip.models.stops import (
+    DenseArea,
     NearestCandidate,
+    PlaceInside,
     PlannedStop,
     StopPlacement,
     StretchBackups,
 )
-from gpx_to_trip.ranking.cut import rank_candidates
+from gpx_to_trip.ranking.cut import area_holding, rank_candidates
 from gpx_to_trip.ranking.selection import (
     apply_ranking,
 )
@@ -329,3 +331,59 @@ def test_a_nights_area_is_ranked_as_the_arriving_days_evening():
     assert day_2.place("node/7").rank is None
     assert day_2.cut_counts == {"evening_before": 1}
     assert day_2.place("node/8").rank == 1
+
+
+def test_the_places_to_see_during_a_stop_are_lifted_and_the_cluster_is_not():
+    """D-78a: the sights the rider picked are researched as theirs, the cluster's first only among them."""
+    centre = _group(100, 55.0, "Tower")
+    stop = _stop("Old town", 55.2, "position")
+    stop.places = [
+        PlaceInside(ref="node/104", called="The tower"),
+        PlaceInside(ref=None, called="The square"),
+        PlaceInside(ref="node/102", called="The gate"),
+    ]
+    topic = _sights(_rank(centre, selected=_day([stop])))
+
+    ranked = topic.ranked()
+    assert [(p.ref, p.trigger) for p in ranked[:2]] == [
+        ("node/104", "rider"),
+        ("node/102", "rider"),
+    ]
+    first = next(p for p in ranked if p.ref == topic.clusters[0].representative)
+    assert first.trigger is None
+
+    # None of them in the ranking: the position lifts its cluster as it would alone.
+    stop.places = [PlaceInside(ref=None, called="The square")]
+    alone = _sights(_rank(centre, selected=_day([stop])))
+    assert alone.ranked()[0].ref == alone.clusters[0].representative
+    assert alone.ranked()[0].trigger == "rider"
+
+
+def test_time_in_a_dense_area_lifts_that_areas_cluster_and_not_the_nearest():
+    near = _group(100, 55.0, "Near")
+    off = [replace(p, lon=20.05, offset_m=2000.0) for p in _group(200, 55.0, "Off")]
+    stop = _stop("Forts", 55.2, "position")
+    stop.dense_area = DenseArea(ref="node/201", from_km=55.0, to_km=55.5, sights=6, offset_m=2000.0)
+    topic = _sights(_rank([*near, *off], selected=_day([stop])))
+
+    assert topic.ranked()[0].name.startswith("Off")
+
+
+def test_the_area_a_sight_stands_in_is_named_by_the_sight_nearest_the_track():
+    centre = _group(100, 30.0, "Tower")
+    centre[3] = replace(centre[3], offset_m=2.0)
+    town = _place(30.2, "settlement", 900, name="Old Town", tags={"place": "town"})
+
+    area = area_holding("node/101", [*centre, town])
+    assert area is not None
+    assert (area.ref, area.settlement, area.sights, area.offset_m) == (
+        "node/103",
+        "Old Town",
+        len(centre),
+        2.0,
+    )
+    # No area: a sight on its own, a place the pass lacks, and one the rider declined.
+    alone = _place(50.0, "attraction", 1, name="Alone")
+    assert area_holding("node/1", [*centre, alone]) is None
+    assert area_holding("node/777", centre) is None
+    assert area_holding("node/101", centre, declined=["node/101"]) is None

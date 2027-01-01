@@ -76,7 +76,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `overpass_cache` | Local cache of Overpass responses |
 | `recorded` | Recorded responses served in place of HTTP for a test, below the cache (D-100) |
 | `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from |
-| `settlements` | A settlement as a label: what a window, an area break or a stop is called by, and what each category holds around it (D-83) |
+| `settlements` | A settlement as a label: what a window, an area break, a stop or a group of sights is called by, and what each category holds around it (D-83) |
 | `route_table` | The per-kilometre route table, the view of it at the trip's pace, the overnight areas along it, and the density rule over it |
 | `legs` | Where a day's riding time falls along its legs: the riding hour at a kilometre and back, the climbing between two points, a position on or off the ride, and the merge window around one (A-18, D-39, D-85) |
 | `stops.names` | The name a stop is shown by in the day view and the report, and named back by in the checklist: a place with what it is, a position by its purpose and town or km; a place the rider named in their words by both names (D-16, D-83) |
@@ -93,7 +93,6 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `stops.placement` | The one placement step: a day's stops placed against the position, the reach cost and the candidate weight (D-40) |
 | `resolve_match` | §3.1's match rule: one line's reading against a pass's places, folded equality in the line's window, or the options considered (D-55, D-86) |
 | `pins` | §3.1's pin: a locked line read as a day's end, resolved to an overnight area or a position, and the pins checked as a set (D-103); an off-ride stop's day checked against the trip's as a pin's is (D-107) |
-| `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
 | `day.split` | §4's day counts and where each day ends: the nights a day may end at, a count's starting split, the counts offered and ruled out (D-57) |
 | `day.stops` | A variant's day: its schedule assessed, its stops placed through `stops.placement` and labelled, a rule break named (D-58, D-61, D-83) |
 | `stage.readings` | What a proposal says about its variants: the density windows, each day's spare time, the sun's times, the call's one verdict (D-58, D-68, D-75) |
@@ -117,8 +116,9 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `worker.review` | A worker result's review before it is saved: the brief it answers, the run's records it carries, its references, the prefetch a brief takes |
 | `research.query` | The query over merged research: what a place or a topic holds |
 | `name_rule` | The name rule: whether an article's title, or another object's name, names the place a name names; how many of the sights' first ranks are picks (D-80, D-78) |
-| `ranking.order` | The order of a topic's ranked places (the rider's interest, a starting point), the clusters, dense cores of sights on the ground, the one a position stands in, and the places the rider is shown of each, each sight pick's alternative, and the pass-by list (D-78) |
-| `ranking.cut` | The cut and the funnels of the research funnel: per topic over a day, the cut, the rider's stops at the head, the services' triggers, the spans filled round-robin (D-78) |
+| `ranking.order` | The order of a topic's ranked places (the rider's interest, a starting point), the clusters, dense cores of sights on the ground, the one a position stands in, the places the rider is shown of each and its figures as an area to spend time in, each sight pick's alternative, and the pass-by list (D-78) |
+| `ranking.cut` | The cut and the funnels of the research funnel: per topic over a day, the cut, the rider's stops at the head, the services' triggers, the spans filled round-robin; the dense area a sight stands in, over the whole pass (D-78, D-83) |
+| `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
 | `ranking.selection` | A ranking read back and applied: the page the planner reads, a plan's departures from it, the day a ranking is for and its issues (D-78) |
 | `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, what a response shows of a variant (D-57, D-65) |
 | `stage.selected` | What is decided once a variant is chosen: a selection's checks, a break's reach, the variant its adjustments leave, the research an adjustment waits for (D-57, D-60, D-71, D-86) |

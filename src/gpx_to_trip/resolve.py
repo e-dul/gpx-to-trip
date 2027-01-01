@@ -35,6 +35,7 @@ from gpx_to_trip.models.stop_candidates import (
 )
 from gpx_to_trip.models.stops import StopSpan, candidate_id
 from gpx_to_trip.pins import checked_pins, off_ride_day_issues, resolve_day_end
+from gpx_to_trip.ranking.cut import area_holding
 from gpx_to_trip.resolve_match import resolve_one, stop_window_km
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue, Refusal
@@ -322,6 +323,21 @@ def _inside_not_in_pass(
     ]
 
 
+def _in_dense_area(ref: str, places: Sequence[Place], request: TripRequest) -> StopResolution:
+    """Time in a dense area: a position where the track passes its nearest sight (D-83)."""
+    area = area_holding(ref, places, request.preferences.declined_places)
+    if area is None:
+        return UnresolvedResolution(
+            reason=(
+                f"No dense area of the pass holds {ref}: it is not a named sight of one. Take "
+                "the ref an area's figures give."
+            ),
+            considered_total=0,
+        )
+    nearest = next(place for place in places if place.place_ref == area.ref)
+    return PositionResolution(at_km=round(nearest.at_km, 3), settlement=area.settlement, area=area)
+
+
 def _inside_named(
     reading: StopReading | DayEndReading, names: Mapping[str, str | None]
 ) -> StopReading | DayEndReading:
@@ -394,6 +410,8 @@ def resolve_stops(
             reading=reading,
             outcome=resolve_day_end(reading, areas, places, priority, window_km, windows, aside)
             if isinstance(reading, DayEndReading)
+            else _in_dense_area(reading.dense_area, places, request)
+            if reading.dense_area is not None
             else resolve_one(reading, places, priority, window_km, windows, aside),
         )
         for reading in ordered
@@ -468,7 +486,8 @@ def _place_fields(reading: StopReading | DayEndReading) -> tuple[Any, ...]:
     another day's end is another reading.
     """
     purpose = reading.day if isinstance(reading, DayEndReading) else reading.kind
-    return (reading.name, reading.settlement, reading.category, reading.at_km, purpose)
+    area = None if isinstance(reading, DayEndReading) else reading.dense_area
+    return (reading.name, reading.settlement, reading.category, reading.at_km, area, purpose)
 
 
 def _carry_decisions(
@@ -481,7 +500,7 @@ def _carry_decisions(
 
     A decision belongs to its line, followed through the request versions'
     ``replaces`` (``successors``): it is kept where that line is read with the
-    same place fields -- name, settlement, category, ``at_km``, kind --
+    same place fields -- name, settlement, category, ``at_km``, ``dense_area``, kind --
     whatever its words or minutes, reported as carried across an edited line
     when the line is not its own (D-55). A line gone with no edit naming it, or
     a place field read differently, drops it.
@@ -531,7 +550,7 @@ def _carry_decisions(
                     "info",
                     f"{before.candidate_id}'s decision ({before.outcome.resolution}) is carried "
                     f"across an edited line to {target}: the request's replaces names the "
-                    "edit, and its place fields -- name, settlement, category, at_km, kind -- "
+                    "edit, and its place fields -- name, settlement, category, at_km, dense_area, kind -- "
                     "are unchanged.",
                     {"from": before.candidate_id, "to": target, "line": fresh[target].reading.line},
                 )

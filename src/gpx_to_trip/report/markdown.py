@@ -16,6 +16,7 @@ from typing import Any
 from gpx_to_trip.constants.result import SOURCE_TIER_TEXT
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.models.research import ClaimFinding
+from gpx_to_trip.models.stops import DenseArea
 from gpx_to_trip.report.day_view import timeline_lines
 from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.report.map import profiled
@@ -135,12 +136,13 @@ def claim_lines(researched: Sequence[ResearchedStop]) -> list[str]:
 
     What the stop's research found for the ride date, beside the verdict on
     the sources that found it, and what the research was done for (D-109).
-    The places to see during a stop are a list under it (D-83).
+    The places to see during a stop are a list under it, and a dense area
+    its figures (D-83).
     """
     lines = []
     for stop in researched:
         at = f" (km {stop.at_km:.1f})" if stop.at_km is not None else ""
-        if stop.places:
+        if stop.places or stop.dense_area is not None:
             lines += _stop_with_places(stop, at)
             continue
         lines.append(
@@ -167,10 +169,24 @@ def _stop_with_places(stop: ResearchedStop, at: str) -> list[str]:
     if stop.verdict is not None:
         found = _found_text(stop)
         own = f" {_verdict_text(stop)}." + (f" {found}" if found else "")
+    if stop.dense_area is not None:
+        own += f" {_dense_area_text(stop.dense_area, bool(stop.places))}"
     return [
         f"- {when}{inline(stop.name)}{at}{minutes}:{own}",
         *(f"  - {_inside_text(place)}" for place in stop.places),
     ]
+
+
+def _dense_area_text(area: DenseArea, picked: bool) -> str:
+    """How many sights the area holds and over what stretch, and whose the choice is (D-83)."""
+    where = (
+        f"km {area.from_km:.1f}"
+        if f"{area.from_km:.1f}" == f"{area.to_km:.1f}"
+        else f"km {area.from_km:.1f}–{area.to_km:.1f}"
+    )
+    return f"{area.sights} named sights mapped close together, {where}; " + (
+        "those you picked:" if picked else "which of them you see is yours to choose there."
+    )
 
 
 def _inside_text(place: InsideRow) -> str:

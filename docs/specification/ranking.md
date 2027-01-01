@@ -81,8 +81,10 @@ The funnel's five steps, by name:
     resolved to a place lifts that place as its own entry, a cluster's member
     included; resolved to a position in reach of a cluster it lifts the
     cluster, by its representative (D-78a); a position out of reach of every
-    cluster lifts nothing. A place the cut keeps out stays cut, and a declined one is never a
-    stop. A break is one of them, one rule.
+    cluster lifts nothing. The places to see during a stop (D-83) are lifted each
+    as its own entry, and then no cluster is; time in a dense area with none of
+    them picked lifts that area's own. A place the cut keeps out stays cut, and a
+    declined one is never a stop. A break is one of them, one rule.
   - *The rest* is spread in rounds, one per group in this order: the rider's
     interest (D-53, a category, a class inside `attraction` or a minor kind),
     then a starting point, a `wikipedia` or `wikidata` tag, a page the prefetch
@@ -103,10 +105,11 @@ reach of each other are one cluster, with no limit on its width; a sight within
 reach of a core one is its edge, which extends it no further. A cluster is one
 ranking entry, by its representative. The rider is shown its first
 `_CLUSTER_SHOWN` (10) places in ranked order and the count of the rest, none
-marked as a pick, and is asked which interest them: those are researched, the
-representative only where it is among them or the rider does not say. «None of
-these» leaves the cluster out of the day's research and declines no place. A
-place the rider named before is its own entry, neither shown nor counted.
+marked as a pick, and is asked which interest them, or whether to spend time
+there (D-83): those picked are researched, the representative only where it is
+among them or the rider does not say. «None of these» leaves the cluster out of
+the day's research and declines no place. A place the rider named before is its
+own entry, neither shown nor counted.
 
 **Why.** A cluster is offered as one place to spend time in, so its sights are
 near each other and can be offered (owner, 2027-01-01). Runs of dense

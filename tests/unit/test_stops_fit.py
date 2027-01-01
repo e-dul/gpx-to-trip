@@ -7,8 +7,13 @@ from helpers.place_helpers import _place
 
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.stages import StopFit
-from gpx_to_trip.models.stop_candidates import PlaceResolution, StopCandidate, StopReading
-from gpx_to_trip.models.stops import candidate_id
+from gpx_to_trip.models.stop_candidates import (
+    PlaceResolution,
+    PositionResolution,
+    StopCandidate,
+    StopReading,
+)
+from gpx_to_trip.models.stops import DenseArea, candidate_id
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.stops.fit import drafted_candidates, price_stops
 from gpx_to_trip.types.result import Refusal
@@ -98,3 +103,22 @@ def test_a_stop_at_a_days_end_km_is_the_days_only_on_the_last_day():
     (last,) = price_stops(_fit({"at_km": 60.0, "minutes": 5}), DAY, True, [], SPEED)
     (start,) = price_stops(_fit({"at_km": 0.0, "minutes": 5}), DAY, False, [], SPEED)
     assert (last.at_km, start.at_km) == (60.0, 0.0)
+
+
+def test_a_dense_area_drafted_again_stands_in_for_the_line_the_rider_took():
+    """Priced by the ref of its nearest sight, the id its figures give (D-83)."""
+    line = "1 h in the old town"
+    area = DenseArea(ref="node/11", from_km=20.0, to_km=20.4, sights=7, offset_m=1050.0)
+    taken = StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", line),
+        reading=StopReading(
+            field="mandatory_stops", line=line, kind="attraction", minutes=60, dense_area="node/11"
+        ),
+        outcome=PositionResolution(at_km=20.0, area=area),
+    )
+    stops = price_stops(
+        _fit({"place": "node/11", "minutes": 45}), DAY, True, [PALACE, CHURCH], SPEED
+    )
+
+    _, drafted = drafted_candidates(stops, [taken], [PALACE, CHURCH])
+    assert [c.reading.minutes for c in drafted] == [45]

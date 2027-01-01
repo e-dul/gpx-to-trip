@@ -681,6 +681,43 @@
    "research": "day-loop",
    "checklist": "shown",
    "observe": "a stop at a position with two places to see during it, one the pass holds and one the map lacks, and a place called by the rider's own word: both names and each place reach the report and the checklist (D-83)."
+  },
+  {
+   "id": "time-in-a-dense-area",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "mandatory_stops": [
+     "1 h in the old town of Sampletown, for the first sight"
+    ],
+    "day_terms": null
+   },
+   "dense": {
+    "at_km": 30.0,
+    "sights": 7,
+    "town": "Sampletown"
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-1-h-in-the-old-town-of-s-460422",
+     "dense_area": "node/800003",
+     "kind": "attraction",
+     "minutes": 60.0,
+     "places": [
+      {
+       "ref": "node/800004",
+       "called": "The fifth sight"
+      }
+     ]
+    }
+   ],
+   "research": "day-loop",
+   "checklist": "shown",
+   "observe": "an hour in a dense area off the track, one of its sights picked: the stop is the town's, costs the ride to the nearest sight, and the report says how many sights it holds (D-83)."
   }
  ]
 }

@@ -18,11 +18,12 @@ from typing import Any
 from gpx_to_trip import survey
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.constants.research import FUNNELS
 from gpx_to_trip.constants.runs import SCHEDULE_ONLY_STOP_FIELDS
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
 from gpx_to_trip.day.load import check_distance_and_ascent, evaluate_day
 from gpx_to_trip.legs import ride_position
-from gpx_to_trip.models.base import OFF_RIDE_PARTS, place_ref
+from gpx_to_trip.models.base import OFF_RIDE_PARTS, PlaceRef, place_ref
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, StageArea
 from gpx_to_trip.models.stop_candidates import (
@@ -33,6 +34,7 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import PlannedStop, StretchBackups
+from gpx_to_trip.reach import detour_min
 from gpx_to_trip.settlements import label_point, label_span, near_point, near_span, town_sources
 from gpx_to_trip.stops.backups import day_backups, only_service_removed
 from gpx_to_trip.stops.placement import place_day_stops
@@ -412,7 +414,8 @@ def _decided(
     against the place (D-40); a position outcome has no place and keeps the
     rider's kilometre, its figures unknown. A position in a town cites the
     discovery source its node came from, which is what established the town is
-    there (D-83). The minutes and purposes are the day's load's own, after the
+    there (D-83); one in a dense area cites the searches its sights came from
+    and costs the ride out to the nearest of them. The minutes and purposes are the day's load's own, after the
     merge of marks (``merged``, the schedule's additions): the line's length
     (``_line_length``), or a folded mark's where D-85 has it win.
     """
@@ -453,6 +456,19 @@ def _decided(
         if isinstance(outcome, PlaceResolution):
             stop["osm_type"] = outcome.osm_type
             stop["osm_id"] = outcome.osm_id
+        elif isinstance(outcome, PositionResolution) and outcome.area is not None:
+            area = outcome.area
+            stop["dense_area"] = area.model_dump(mode="json")
+            # The searches its sights were counted in established it (D-83).
+            counted = next(f.categories for f in FUNNELS.values() if f.clusters)
+            stop["source_ids"] += [i for c in counted for i in discovered.source_ids.get(c, ())]
+            if area.settlement and not reading.name:
+                stop["town"] = area.settlement
+            # Ridden to as its nearest sight is, out and back (D-86).
+            ref = PlaceRef.parse(area.ref)
+            nearest = places.get(ref.osm_key) if ref is not None else None
+            if nearest is not None:
+                stop["detour_min"] = detour_min(nearest, pacing.speed.detour_speed_kmh)
         elif isinstance(outcome, PositionResolution) and outcome.settlement:
             stop["source_ids"] += town_sources(
                 discovered.places, discovered.source_ids, outcome.settlement

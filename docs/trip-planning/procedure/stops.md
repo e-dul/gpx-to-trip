@@ -225,8 +225,12 @@ and leave which of them the rider walks into to the rider — the overnight rule
 area does not depend on any one place being open, and density is the claim
 crowd-sourced data supports best (L-08).
 
+It is suggested at §4.1, beside the single sights, and enters the plan only when
+the rider takes it. The ride out to the area is part of its cost, as it is for a
+single place.
+
 Three things keep it from becoming a way of saying nothing. The density is
-measured and reported, not asserted (D-25): how many candidates, within what stretch,
+measured and reported, not asserted (D-25): how many named sights, within what stretch,
 from which pass. The duration is the rider's (D-83), and the sources establish
 that much is there, not what wandering it costs. And the allowance never
 displaces research the day could have used: where a single place in the area

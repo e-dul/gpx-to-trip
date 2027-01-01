@@ -11,7 +11,13 @@ from gpx_to_trip.constants.stops import MANDATORY_STOPS
 from gpx_to_trip.models.country_facts import FactSource
 from gpx_to_trip.models.plan import OvernightArea, Plan, VerificationTask
 from gpx_to_trip.models.research import ClaimFinding
-from gpx_to_trip.models.stops import LocalFactCited, StopAlternative, StopSpan, candidate_id
+from gpx_to_trip.models.stops import (
+    DenseArea,
+    LocalFactCited,
+    StopAlternative,
+    StopSpan,
+    candidate_id,
+)
 from gpx_to_trip.report.markdown import (
     assumption_lines,
     backup_lines,
@@ -619,3 +625,30 @@ def test_a_place_inside_a_stop_says_what_is_known_and_what_is_not(held, text):
     stop = ResearchedStop(1, None, "Town", None, None, (), None, places=(_inside(**held),))
 
     assert claim_lines([stop]) == ["- Town:", f"  - Castle ruins (Zamek): {text}"]
+
+
+def test_time_in_a_dense_area_tells_how_many_sights_it_holds_and_whose_the_choice_is():
+    """D-83: how many, over what stretch; an area to one side of the track has no stretch."""
+    area = DenseArea(ref="node/1", from_km=112.6, to_km=113.0, sights=7, offset_m=64.0)
+    stop = ResearchedStop(
+        1, None, "Sightseeing in Town", 113.0, None, (), None, minutes=60.0, dense_area=area
+    )
+
+    assert claim_lines([stop]) == [
+        (
+            "- Sightseeing in Town (km 113.0), 60 min: 7 named sights mapped close together, "
+            "km 112.6–113.0; which of them you see is yours to choose there."
+        ),
+    ]
+    beside = dataclasses.replace(
+        stop,
+        dense_area=area.model_copy(update={"to_km": 112.6}),
+        places=(_inside(research="none"),),
+    )
+    assert claim_lines([beside]) == [
+        (
+            "- Sightseeing in Town (km 113.0), 60 min: 7 named sights mapped close together, "
+            "km 112.6; those you picked:"
+        ),
+        "  - Castle ruins (Zamek): not researched",
+    ]

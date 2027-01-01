@@ -12,11 +12,12 @@ Pure, like ``ranking.cut``: no file or network input or output.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from gpx_to_trip.constants.research import CLUSTER_CORE_SIGHTS, CLUSTER_REACH_M
 from gpx_to_trip.models.ranking import RankedCluster, RankedPlace, TopicRanking
+from gpx_to_trip.models.stops import DenseArea
 from gpx_to_trip.name_rule import name_match
 from gpx_to_trip.place_rules import priority_rank
 from gpx_to_trip.utils.geo import Point, haversine_m
@@ -25,6 +26,7 @@ __all__ = [
     "alternatives",
     "cluster_at",
     "cluster_places",
+    "dense_area",
     "find_clusters",
     "order_group",
     "order_key",
@@ -228,6 +230,23 @@ def cluster_places(cluster: RankedCluster, topic: TopicRanking) -> tuple[list[Ra
         and (place.rank is None or ref == cluster.representative)
     ]
     return held[:_CLUSTER_SHOWN], max(0, len(held) - _CLUSTER_SHOWN)
+
+
+def dense_area(cluster: RankedCluster, entries: Iterable[RankedPlace]) -> DenseArea:
+    """A cluster as the area a rider is offered: its town, its stretch, its sights (D-78a, D-83).
+
+    Named by the sight nearest the track, where the rider would turn off to it.
+    """
+    members = set(cluster.members)
+    nearest = min((e for e in entries if e.ref in members), key=lambda e: (e.offset_m, e.ref))
+    return DenseArea(
+        ref=nearest.ref,
+        settlement=cluster.settlement,
+        from_km=cluster.from_km,
+        to_km=cluster.to_km,
+        sights=len(cluster.members),
+        offset_m=nearest.offset_m,
+    )
 
 
 def _same_place(a: RankedPlace, b: RankedPlace) -> bool:

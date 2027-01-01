@@ -30,7 +30,9 @@ stop lines and a research order. Per case, in a fresh run in WORK:
   `save-report --prose` takes it, written for the saved plan's version. With
   `look_up`, over synthetic places, one `look-up-place` by name per entry after
   discovery, answered by a made-up place at its `at_km`: an article where it
-  gives a page id as `article`, else a map object of its `tags` (D-123). With `fit`, one
+  gives a page id as `article`, else a map object of its `tags` (D-123). With
+  `dense`, over synthetic places, a town's named sights side by side at its
+  `at_km` (D-83). With `fit`, one
   `fit-stops` call per entry: a stop of `minutes` on `day` at its `start` or
   `end` kilometre or at its `break`'s mark. Neither stops the case, and a
   command that raises is recorded as a `crash` step. A refusal stops the case,
@@ -221,13 +223,17 @@ def request_record(request: dict) -> dict:
 # --- discovery -----------------------------------------------------------------------
 
 
-def synthetic_recordings(track: Path, request: dict, out: Path, every_km: float) -> int:
+def synthetic_recordings(
+    track: Path, request: dict, out: Path, every_km: float, dense: dict | None = None
+) -> int:
     """Recordings of every query discovery sends, each answered with made-up places.
 
     One place per tag group every ``every_km`` km of the route, on the track,
     named by its category and number; each category starts at its own offset so
     categories do not share a kilometre. An answer with no place is recorded
     twice, since the command confirms an empty answer by asking again.
+    ``dense`` adds that many named ``sights`` side by side about 450 m off the
+    track at ``at_km``, a town's node of the name ``town`` among them (D-83).
     """
     out.mkdir(parents=True, exist_ok=True)
     points = load_track(track).points
@@ -259,6 +265,27 @@ def synthetic_recordings(track: Path, request: dict, out: Path, every_km: float)
                         }
                     )
                 km += every_km
+            held = dense is not None and query.chunk.from_km <= dense["at_km"] < query.chunk.to_km
+            # Once per category: every group of it is asked of the same chunk.
+            if held and query.group == category.groups[0] and name in ("attraction", "settlement"):
+                near = min(
+                    range(len(distances)), key=lambda i: abs(distances[i] - dense["at_km"] * 1000)
+                )
+                named = (
+                    [f"Sample Sight {n + 1}" for n in range(dense["sights"])]
+                    if name == "attraction"
+                    else [dense["town"]]
+                )
+                elements += [
+                    {
+                        "type": "node",
+                        "id": (800_000 if name == "attraction" else 810_000) + n,
+                        "lat": round(points[near].lat + 0.004 + n * 0.0002, 6),
+                        "lon": points[near].lon,
+                        "tags": {key: "town" if name == "settlement" else values[0], "name": what},
+                    }
+                    for n, what in enumerate(named)
+                ]
             body = json.dumps(
                 {
                     "version": 0.6,
@@ -441,7 +468,13 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
         return chain
     if discovery.get("synthetic") is not None:
         recordings = str(work / "recordings")
-        synthetic_recordings(REPO / track, request, Path(recordings), float(discovery["synthetic"]))
+        synthetic_recordings(
+            REPO / track,
+            request,
+            Path(recordings),
+            float(discovery["synthetic"]),
+            case.get("dense"),
+        )
         # What is recorded is exact (D-24).
         found = chain.call(
             "find-places-along-route", track, "--query-form", "exact", recordings=recordings

@@ -209,6 +209,32 @@ def test_the_places_inside_a_stop_and_the_riders_word_reach_the_report(multi_day
     assert "The rock (Sample Rock)" in page and "The radio mast (Sample Mast)" in page
 
 
+def test_time_in_a_dense_area_is_a_stop_priced_to_its_nearest_sight_and_told_in_the_report(
+    multi_day,
+):
+    """D-83: one of its seven sights picked; the nearest is some 450 m off the track."""
+    case = multi_day["cases"]["time-in-a-dense-area"]
+    _reached_the_report(case)
+    run = Path(case["run"])
+    plan = json.loads(next((run / "plans").glob("plan-v*.json")).read_text(encoding="utf-8"))
+    (stop,) = [s for day in plan["days"] for s in day["stops"] if s.get("dense_area")]
+    assert (stop["dense_area"]["ref"], stop["dense_area"]["sights"]) == ("node/800000", 7)
+    assert (stop["town"], stop["minutes"]) == ("Sampletown", 60)
+    assert stop["detour_min"] > 2 and stop["source_ids"]
+
+    # The day's ranking offers the same area, and lifts the picked sight as the rider's.
+    ranked = json.loads(
+        next((run / "places").glob("ranking-day-1-v*.json")).read_text(encoding="utf-8")
+    )
+    sights = next(t for t in ranked["topics"] if t["funnel"] == "places_to_see")
+    assert [c["settlement"] for c in sights["clusters"]] == ["Sampletown"]
+    assert [p["ref"] for p in sights["places"] if p["trigger"] == "rider"] == ["node/800004"]
+
+    text = (run / "report" / "report-v1.md").read_text(encoding="utf-8")
+    assert "| Sightseeing in Sampletown *(1 place)* | yours | 60 |" in text
+    assert "60 min: 7 named sights mapped close together, km 29.9; those you picked:" in text
+
+
 def test_a_day_planned_before_the_next_keeps_its_brief(multi_day):
     case = multi_day["cases"]["research-staged"]
     assert "worker_brief_mismatch" not in _codes(case, "save-worker-result")

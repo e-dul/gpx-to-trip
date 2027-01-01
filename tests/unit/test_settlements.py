@@ -9,6 +9,7 @@ from gpx_to_trip.models.stops import NearbyPlaces, StopSpan
 from gpx_to_trip.settlements import (
     empty_reading,
     group_windows,
+    label_group,
     label_point,
     label_span,
     majority_town,
@@ -17,6 +18,7 @@ from gpx_to_trip.settlements import (
     nearest,
     town_sources,
 )
+from gpx_to_trip.utils.geo import Point
 
 
 def _town(name: str, at_km: float, rank: str, osm_id: int, offset_m: float = 200.0):
@@ -262,3 +264,17 @@ def test_a_towns_name_cites_its_node_else_the_places_whose_addresses_give_it():
 
     assert town_sources(shops, sources, "Kraków") == ["f1", "u1"]
     assert town_sources([*shops, _town("Kraków", 5.0, "city", 9)], sources, "Kraków") == ["s1"]
+
+
+def test_a_group_is_called_by_the_town_enough_of_it_stands_in():
+    """D-83: 14 km of caves were called by twenty hamlets, one beside each end of them."""
+    points = [Point(49.0 + (30.0 + i * 0.1) / 111.195, 20.0) for i in range(8)]
+    hamlet = _town("Hamlet", 29.5, "hamlet", 1)  # two of them within reach
+    village = _town("Village", 30.3, "village", 2)
+    town = _town("Town", 30.4, "town", 3)
+
+    assert label_group([hamlet, village, town], points, 700.0, 6) == "Town"
+    assert label_group([hamlet, village], points, 700.0, 6) == "Village"
+    assert label_group([hamlet], points, 700.0, 6) is None
+    shops = [_shop(30.3, 10, "City"), _shop(30.4, 11, "City")]
+    assert label_group([hamlet, *shops], points, 700.0, 6) == "City"

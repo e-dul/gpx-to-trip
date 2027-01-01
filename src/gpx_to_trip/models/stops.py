@@ -14,6 +14,7 @@ from pydantic import (
     Field,
     NonNegativeFloat,
     NonNegativeInt,
+    PositiveInt,
 )
 from pydantic.json_schema import SkipJsonSchema
 
@@ -419,6 +420,36 @@ class StopAlternative(StrictModel):
     notes: str | None = None
 
 
+class DenseArea(StrictModel):
+    """A dense area as a rider is offered it and a stop is spent in it: a cluster's figures (D-78a, D-83).
+
+    The closest existing type is :class:`StopSpan`, a stretch of the track with
+    its density per kilometre, and it cannot hold the invariant this exists
+    for: **an area measured on the ground**, which may lie to one side of the
+    track and have no length along it, and is counted in named sights.
+    """
+
+    ref: str = Field(
+        pattern=PLACE_REF_PATTERN,
+        description=(
+            "Its sight nearest the track, as TYPE/ID: where the rider turns off to it, and the "
+            "id a reading's dense_area and a fit-stops draft's place name it by."
+        ),
+    )
+    settlement: OneLine | None = Field(
+        default=None,
+        description="The town it is in, where one is mapped or addressed among its sights.",
+    )
+    from_km: NonNegativeFloat = Field(description="Where the track passes its first sight.")
+    to_km: NonNegativeFloat = Field(
+        description="Where the track passes its last; from_km's own where it lies to one side."
+    )
+    sights: PositiveInt = Field(description="The named sights mapped in it.")
+    offset_m: NonNegativeFloat = Field(
+        description="How far off the track its nearest sight is: the detour to it is out and back."
+    )
+
+
 class PlaceInside(StrictModel):
     """A place to see during a stop, as the rider's line calls it and as the map does (D-83).
 
@@ -483,6 +514,15 @@ class PlannedStop(StrictModel):
             "The places to see during the stop, in the order the rider agreed, copied from "
             "its line's reading. They take no minutes and no detour of their own: the stop's "
             "minutes are the whole block's (D-83)."
+        ),
+    )
+    dense_area: DenseArea | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "The dense area the stop's time is spent in, where the rider took one (D-83): its "
+            "figures, copied from its line's outcome. None for every other stop, an area break "
+            "a rule placed included, whose stretch is its span."
         ),
     )
     kind: StopKind = "other"

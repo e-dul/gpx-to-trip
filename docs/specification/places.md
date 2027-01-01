@@ -390,10 +390,9 @@ window or an area break by every named node inside its span, by rank (city,
 town, village, hamlet) then route order; a point stop by the nearest node within
 1.5 km; with no node, by the town most addresses there give, two at least and no
 tie; else by nothing, unknown where settlements were not searched. A stop may
-list the places to see during it, each by its reference in the pass, none where
-the map lacks it, and by the rider's word for it: they share the stop's minutes
-and add no detour, and what research found on them is read when the report is
-written, never stored at the stop.
+list the places to see during it, by reference and by the rider's word: they
+share its minutes, add no detour, and their findings are read when the report is
+written. A stop may be time in a dense area (D-78a), where the rider takes one.
 
 **Why.** Three mapped restaurants in a town are still three mapped restaurants
 (D-11, D-29, L-08); the town's name adds no promise, and a count sharpens only
@@ -475,6 +474,18 @@ hold is refused, and so is a place the request declines. A stop that is itself a
 place carries the rider's word the same way, its own name staying the map's, or
 the rider's word where the map has none. Research prices a visit to one place;
 the stop's minutes stay the rider's for the whole, the two shown side by side.
+
+**Time in a dense area** is a stop at a cluster, suggested beside single sights and
+in the plan only on the rider's yes, its minutes theirs. Which comes first where a
+day has several is the ranking's order: by their count, a hill of 38 caves came
+before a castle's town. It is named by any of its sights and stands where the track
+passes the nearest, whose detour it costs: of the areas on the recorded routes some
+lie 700 m to 2 km off. Its figures are the town, the stretch, and the count of
+named sights, which the report tells with whose the choice is. They are no D-27
+window: a cluster is measured on the ground, and one wholly to one side of the
+track has no length along it. Its town is the one six of its sights stand within
+700 m of, or that their addresses give; a hill or a line of forts has none. Found
+over the whole pass, it may count more than a day's ranking where a night cuts it.
 
 **A window's time comes from the rider only**: a stop line (*an hour in a
 town*) or a spare-time answer (D-68). A-16's sixty minutes stay a density

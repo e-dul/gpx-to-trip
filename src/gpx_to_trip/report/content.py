@@ -201,7 +201,8 @@ def researched_stops(
     """Each researched stop with D-29's verdict, the one ``claims_verified_or_leads`` reads.
 
     And, in the day's order among them, each position with places to see
-    during it, which has no verdict: what is told is its places'.
+    during it or in a dense area, which has no verdict: what is told is its
+    places' and the area's figures.
 
     ``done_for`` is ``research.done_for``'s record per stop, in
     ``Plan.researched_stops``' order (D-109); None leaves it out. A stop's
@@ -222,7 +223,7 @@ def researched_stops(
     lines = line_texts(plan.request)
     stops = []
     for day, stop in ((d, s) for d in plan.days for s in d.stops):
-        if id(stop) not in claims and not stop.places:
+        if id(stop) not in claims and not stop.places and stop.dense_area is None:
             continue
         verdict, done = claims.get(id(stop), (None, None))
         ref = stop.placement.place_ref if stop.placement is not None else None
@@ -243,6 +244,7 @@ def researched_stops(
                 arrival=stop.arrival,
                 minutes=stop.minutes,
                 places=inside_rows(stop.places, day.date, by_ref, searched, pages),
+                dense_area=stop.dense_area,
             )
         )
     return stops

@@ -29,7 +29,9 @@ needs and the table of steps.
   which of a day's stops count as its breaks (D-14), which places nothing.
 - **Agent owns:** proposing each round's selection from the ranking, said in
   the rider's terms, a cluster as its places in their order with none marked as
-  the pick, and asking which interest the rider (D-78a); telling what is at a
+  the pick, and asking which interest the rider (D-78a); suggesting time in a
+  dense area (D-83), at least one where the day's first ranks hold one, its town,
+  its stretch and its count of sights said and its minutes asked; telling what is at a
   rider's rest stop, and offering no other place where something is; telling a
   day that ends after dusk as D-75's hint, never a question; turning a meal
   length the rider gave with no place into a meal line at the model's meal, at

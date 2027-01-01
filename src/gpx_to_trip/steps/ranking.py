@@ -12,7 +12,7 @@ from gpx_to_trip.day.stops import day_areas
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
 from gpx_to_trip.ranking.cut import rank_candidates
-from gpx_to_trip.ranking.order import cluster_places
+from gpx_to_trip.ranking.order import cluster_places, dense_area
 from gpx_to_trip.ranking.selection import ranked_day, ranking_issues
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run
@@ -260,8 +260,9 @@ def _beside(topic: TopicRanking, place: RankedPlace) -> dict[str, Any]:
     """What §4.1 shows beside a sight pick (D-78): its alternative, or the places of its cluster.
 
     Null where the entry has none: a rider's stop has no alternative, and only
-    the place that stands for a cluster has ``cluster_places`` and
-    ``cluster_more``, the count past them (D-78a).
+    the place that stands for a cluster has ``cluster_places``,
+    ``cluster_more``, the count past them (D-78a), and ``cluster_area``, the
+    cluster as an area to spend time in (D-83).
     """
     cluster = next((c for c in topic.clusters if c.representative == place.ref), None)
     shown, more = cluster_places(cluster, topic) if cluster is not None else (None, None)
@@ -271,6 +272,7 @@ def _beside(topic: TopicRanking, place: RankedPlace) -> dict[str, Any]:
         else None,
         "cluster_places": [_named(p) for p in shown] if shown is not None else None,
         "cluster_more": more,
+        "cluster_area": dense_area(cluster, topic.places).model_dump() if cluster else None,
     }
 
 

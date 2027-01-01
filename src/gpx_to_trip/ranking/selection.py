@@ -17,7 +17,7 @@ from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
 from gpx_to_trip.models.research_plan import ResearchPlan, ResearchTopic
 from gpx_to_trip.models.stages import StageArea, StageVariant
-from gpx_to_trip.ranking.order import cluster_places
+from gpx_to_trip.ranking.order import cluster_places, dense_area
 from gpx_to_trip.research.plan_review import declined_issues, review_research_plan
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.research import RankingQuery, ResearchPlanReview
@@ -75,6 +75,8 @@ def _ranking_row(topic: TopicRanking, place: RankedPlace) -> dict[str, Any]:
         "alternative": _brief(topic.place(place.alternative)) if place.alternative else None,
         "cluster_places": [_brief(p) for p in shown] if shown is not None else None,
         "cluster_more": more,
+        # The cluster as an area to spend time in (D-83).
+        "cluster_area": dense_area(held, topic.places).model_dump() if held is not None else None,
     }
 
 

@@ -37,6 +37,7 @@ __all__ = [
     "addressed_in",
     "empty_reading",
     "group_windows",
+    "label_group",
     "label_point",
     "label_span",
     "majority_town",
@@ -155,6 +156,31 @@ def label_point(places: Sequence[Place], at_km: float) -> list[str]:
     if not near:
         return _by_address(p for p in places if distance_m(p, at_km) <= SETTLEMENT_RADIUS_M)
     return [min(near, key=lambda p: (distance_m(p, at_km), p.at_km)).name or ""]
+
+
+def label_group(
+    places: Sequence[Place], points: Sequence[Point], reach_m: float, least: int
+) -> str | None:
+    """The town a group of points on the ground is in, or None (D-83).
+
+    The named settlement with ``least`` of the points within ``reach_m`` of its
+    node, the highest rank first and then the one with most of them: a hamlet
+    beside one end of a long group names nothing. With none, the town most
+    addresses within that reach of ``least`` of them give.
+    """
+
+    def among(place: Place) -> int:
+        here = Point(place.lat, place.lon)
+        return sum(1 for point in points if haversine_m(here, point) <= reach_m)
+
+    nodes = [(p, held) for p in _nodes(places) if (held := among(p)) >= least]
+    if nodes:
+        best = min(
+            nodes,
+            key=lambda n: (_RANK.get(n[0].tags.get("place", ""), len(_RANK)), -n[1], n[0].key),
+        )
+        return best[0].name
+    return next(iter(_by_address(p for p in _addressed(places) if among(p) >= least)), None)
 
 
 def _summarise(

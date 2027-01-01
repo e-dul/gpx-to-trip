@@ -463,6 +463,12 @@ take no minutes and no lines of their own. On a stop that is itself a place,
 `called` on the reading is the rider's word where the map's name is in another
 language; leave it out for a shop or a restaurant.
 
+**Time in a dense area the rider took** (step 4.1) is a reading with `dense_area`,
+the `ref` of its `cluster_area`: *"1 h in the old town of Millbrook"* is
+`{"dense_area": "way/12", "kind": "attraction", "minutes": 60}`, with no `at_km`,
+`settlement` or `category`, a `name` only where the area's `settlement` is null,
+and `places` for the sights they picked there.
+
 After a correction write only the lines that changed: an unchanged line keeps
 its reading, and a replaced line's is dropped (D-96). The first readings are a
 draft with nothing else, which also proposes the stages (step 4); with no line
@@ -683,7 +689,12 @@ about these stops.
   `cluster_places` stands for a group of sights**: offer the group as one, its
   places listed in the order given, each with its first line where it has one,
   then how many more there are (`cluster_more`); mark none as your pick, and ask
-  which interest them (D-78a). Read the request's `preferences` first: they
+  which interest them (D-78a). **Suggest time there too**, where its first ranks
+  hold one, in the order ranked: `cluster_area` has its `settlement`, `from_km` to
+  `to_km`, its `sights` and how far off it is (`offset_m`): «Millbrook's old town
+  holds 23 named sights close together, km 41.2–42.0: would you like time there,
+  say an hour, or any of these?» The minutes are always asked, yours said as a
+  suggestion, and it is in the plan only on their yes (D-83). Read the request's `preferences` first: they
   are easy to lose in a long run. Then ask what to leave out and what to add.
 - **As in step 4**: each `readings` entry with `rider_stop: true` and each stop
   of the day in `stop_without_minutes` asked, each `reading: rest_at_stop` told.
@@ -692,7 +703,8 @@ about these stops.
   `windows`, is `query-stages --variant <id> --day <n>`'s `variant.spare_time`.
   Ask *whether* to fill it and with how many minutes, with a proposal: the
   ranked places in the entry's labelled `windows`, the one the day ends in
-  first, in a draft at the rider's minutes where their words give them, else a
+  first, or time in a dense area (its `cluster_area.ref` as the draft's `place`),
+  in a draft at the rider's minutes where their words give them, else a
   length you state as yours, priced by `fit-stops <draft> --run <run>`
   (`stop-fit`): quote its `spare_time`, the day placed with them (`adds_min`
   under `cost_min`: a break taken in, or a stop the day held). Say each place's
@@ -763,8 +775,11 @@ Where the answers go, a round's all in one draft:
 - An added place: name it in the same new request version's
   `preferences.interests`, and carry it in the research plan as
   `selected_by: rider`.
-- A group's places (`cluster_places`): each one picked, a place past the list
-  too, is an added place, as above, and the group's first is researched only
+- Time in a dense area: a stop line with their minutes, read with `dense_area`
+  (step 3.1), the sights they picked its `places`; ranked again, those are the
+  ranking's `rider` entries.
+- A group's places (`cluster_places`) without time there: each one picked, a
+  place past the list too, is an added place, as above, and the group's first is researched only
   where it is among them. "None of these" leaves the group out of the day's
   research plan, with a note, and declines no place. No answer: its first is
   researched.

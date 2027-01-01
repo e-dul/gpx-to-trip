@@ -27,6 +27,7 @@ from gpx_to_trip.constants.stops import STOP_LINE_FIELDS
 from gpx_to_trip.models.base import (
     MAX_LIST_ITEMS,
     OFF_RIDE_PARTS,
+    PLACE_REF_PATTERN,
     CategoryName,
     DayPart,
     OneLine,
@@ -35,7 +36,7 @@ from gpx_to_trip.models.base import (
     StrictModel,
 )
 from gpx_to_trip.models.stages import StageArea
-from gpx_to_trip.models.stops import PlacesInside, candidate_id
+from gpx_to_trip.models.stops import DenseArea, PlacesInside, candidate_id
 
 StopLineField = Literal["mandatory_stops", "locked_decisions"]
 
@@ -156,6 +157,16 @@ class LineReadingParts(LinePlace):
             "the whole stop's (D-83). Never the stop's own place."
         ),
     )
+    dense_area: Annotated[str, Field(pattern=PLACE_REF_PATTERN)] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "The dense area the line's time is spent in ('an hour in the old town'), where the "
+            "rider took one: the ref its figures gave, or any named sight's in it. It says "
+            "where the stop is, so at_km, settlement and category are left out; name only "
+            "where the area has no town to be called by (D-83)."
+        ),
+    )
     minutes_source_ids: list[str] = Field(
         default_factory=list,
         description=(
@@ -175,6 +186,12 @@ class LineReadingParts(LinePlace):
             raise ValueError(
                 "day names the day of an off-ride item (day_part before_ride or after_ride); "
                 "a stop on the ride is placed by its kilometre (D-107)"
+            )
+        if self.dense_area is not None and (
+            self.at_km is not None or self.settlement is not None or self.category is not None
+        ):
+            raise ValueError(
+                "dense_area says where the stop is: leave out at_km, settlement and category"
             )
         return self
 
@@ -384,6 +401,14 @@ class PositionResolution(StrictModel):
             "position is the kilometre the reading gave, where it lies in the town's stretch "
             "of the route, else the town node's at_km, or with no node its middle address's, with no reach test: the name stands "
             "for the route's stretch through it (D-83). None for a kilometre alone."
+        ),
+    )
+    area: DenseArea | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "The dense area the reading named, its figures read from the pass; the position is "
+            "then where the track passes its nearest sight (D-83)."
         ),
     )
     considered: list[ConsideredPlace] = Field(

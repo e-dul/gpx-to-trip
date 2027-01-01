@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
 from gpx_to_trip.models.request import RiderPreferences, TripRequest
 from gpx_to_trip.models.stop_candidates import (
@@ -756,3 +757,34 @@ def test_a_reading_with_no_places_is_stored_as_before():
     stored = _reading("Zamek", name="Zamek").model_dump(mode="json")
 
     assert "places" not in stored and "called" not in stored
+
+
+def _sights(count: int) -> list:
+    """Named sights 100 m apart along the track from km 10, the second the nearest to it."""
+    return [
+        _place(f"Sight {i}", 10.0 + i * 0.1, osm_id=i + 1, offset_m=40.0 if i == 1 else 300.0)
+        for i in range(count)
+    ]
+
+
+def test_time_in_a_dense_area_is_a_position_at_its_nearest_sight_with_its_figures():
+    resolution = _one([_reading("1 h in the old town", dense_area="node/4")], _sights(7))
+
+    outcome = resolution.candidates[0].outcome
+    assert (outcome.resolution, outcome.at_km) == ("position", 10.1)
+    assert (outcome.area.ref, outcome.area.sights) == ("node/2", 7)
+    assert (outcome.area.from_km, outcome.area.to_km) == (10.0, 10.6)
+
+
+def test_a_ref_in_no_dense_area_is_unresolved_and_says_so():
+    resolution = _one([_reading("1 h in the old town", dense_area="node/4")], _sights(5))
+
+    outcome = resolution.candidates[0].outcome
+    assert outcome.resolution == "unresolved"
+    assert "No dense area of the pass holds node/4" in outcome.reason
+
+
+def test_a_dense_area_says_where_the_stop_is_alone():
+    for part in ({"at_km": 10.0}, {"settlement": "Town"}, {"category": "attraction"}):
+        with pytest.raises(ValidationError, match="dense_area says where the stop is"):
+            _reading("1 h in the old town", dense_area="node/4", **part)

@@ -20,7 +20,7 @@ from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.models.research import ClaimFinding
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.models.stops import LocalFactCited, StretchBackups
+from gpx_to_trip.models.stops import DenseArea, LocalFactCited, StretchBackups
 from gpx_to_trip.types.research import DoneFor
 from gpx_to_trip.types.stops import EffortModelMinutes
 
@@ -295,6 +295,7 @@ class ResearchedStop:
     (``hours.claim_for``); None where nothing answered them. ``places``
     are those to see during the stop. A position with some is told too,
     its ``verdict`` None: it makes no claim of its own (D-83).
+    So is one in a dense area, by the area's ``dense_area`` figures.
     """
 
     day: int
@@ -309,6 +310,7 @@ class ResearchedStop:
     arrival: str | None = None
     minutes: float | None = None
     places: tuple[InsideRow, ...] = ()
+    dense_area: DenseArea | None = None
 
 
 # Where the run read a source: discovery's map queries, the prefetch's pages

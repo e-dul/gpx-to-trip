@@ -38,31 +38,40 @@ No file or network input or output: the caller reads the documents.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
-from gpx_to_trip.constants.research import FUNNELS, Funnel
+from gpx_to_trip.constants.research import (
+    CLUSTER_CORE_SIGHTS,
+    CLUSTER_REACH_M,
+    FUNNELS,
+    Funnel,
+)
 from gpx_to_trip.day.stops import day_part_on
 from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedCluster, RankedPlace, TopicRanking
 from gpx_to_trip.models.stages import StageArea
-from gpx_to_trip.models.stops import StretchBackups
+from gpx_to_trip.models.stops import DenseArea, StretchBackups
 from gpx_to_trip.name_rule import picks_reach
 from gpx_to_trip.place_rules import sources_of
 from gpx_to_trip.ranking.order import (
     alternatives,
     cluster_at,
+    dense_area,
     find_clusters,
     order_group,
     order_key,
     pass_by_list,
 )
+from gpx_to_trip.settlements import label_group
 from gpx_to_trip.types.places import Place
+from gpx_to_trip.utils.geo import Point
 
 # The overnight areas a day starts from and ends in, and whether it is the last.
 DayAreas = tuple[StageArea | None, StageArea | None, bool]
 
 __all__ = [
+    "area_holding",
     "rank_candidates",
 ]
 
@@ -175,6 +184,45 @@ def _cut(entry: RankedPlace, funnel: Funnel, declined: frozenset[str]) -> str | 
     return None
 
 
+def _named_clusters(
+    entries: Sequence[RankedPlace], priority: Sequence[str], discovered: Sequence[Place]
+) -> list[RankedCluster]:
+    """The clusters among ``entries``, each with the town it is in (D-78a, D-83)."""
+    by_ref = {e.ref: e for e in entries}
+    return [
+        cluster.model_copy(
+            update={
+                "settlement": label_group(
+                    discovered,
+                    [Point(by_ref[ref].lat, by_ref[ref].lon) for ref in cluster.members],
+                    CLUSTER_REACH_M,
+                    CLUSTER_CORE_SIGHTS,
+                )
+            }
+        )
+        for cluster in find_clusters(entries, priority)
+    ]
+
+
+def area_holding(
+    ref: str, discovered: Sequence[Place], declined: Collection[str] = ()
+) -> DenseArea | None:
+    """The dense area the sight ``ref`` stands in, over the whole pass, or None (D-83).
+
+    A day's ranking finds its clusters among the day's own sights; a stop's
+    line is read before any day is chosen, so an area a night cuts in two is
+    whole here and may count more.
+    """
+    funnel = next(f for f in FUNNELS.values() if f.clusters)
+    entries = [
+        e
+        for e in _entries(discovered, funnel.categories, {})
+        if _cut(e, funnel, frozenset(declined)) is None
+    ]
+    held = next((c for c in _named_clusters(entries, (), discovered) if ref in c.members), None)
+    return dense_area(held, entries) if held is not None else None
+
+
 def _rider_stops(
     selected: DayPlan,
     entries: Sequence[RankedPlace],
@@ -186,7 +234,10 @@ def _rider_stops(
     lifts that place as its own entry, a cluster's member included -- the rider
     named it, not the centre; resolved to a position in reach of a cluster it
     lifts the cluster (``cluster_at``), by its representative; a position out of
-    reach of every cluster lifts nothing. Only what the topic holds and the cut kept can be lifted: a
+    reach of every cluster lifts nothing. The places to see during a stop are
+    picks of the rider's too, each lifted as its own entry, and then no cluster
+    is lifted for the position (D-78a). Time in a dense area lifts that area's
+    own cluster, not the nearest. Only what the topic holds and the cut kept can be lifted: a
     declined or unnamed place stays cut. Returns the refs of the lifted places
     and, in order, the refs the topic ranks first.
     """
@@ -196,15 +247,21 @@ def _rider_stops(
     for stop in sorted(
         (s for s in selected.stops if s.candidate_id is not None), key=lambda s: s.at_km or 0.0
     ):
-        ref: str | None = None
-        if stop.resolution == "place" and stop.placement and stop.placement.place_ref in held:
-            ref = stop.placement.place_ref
-            places.append(ref)
-        elif stop.resolution == "position" and stop.at_km is not None:
-            cluster = cluster_at(stop.at_km, clusters, entries)
-            ref = cluster.representative if cluster is not None else None
-        if ref is not None and ref not in lifted:
-            lifted.append(ref)
+        refs: list[str | None] = []
+        if stop.resolution == "place" and stop.placement:
+            refs.append(stop.placement.place_ref)
+        named = [ref for ref in (*refs, *(p.ref for p in stop.places)) if ref in held]
+        places += named
+        if not named and stop.resolution == "position" and stop.at_km is not None:
+            area = stop.dense_area
+            cluster = (
+                next((c for c in clusters if area.ref in c.members), None)
+                if area is not None
+                else cluster_at(stop.at_km, clusters, entries)
+            )
+            if cluster is not None and cluster.representative is not None:
+                named = [cluster.representative]
+        lifted += [ref for ref in dict.fromkeys(named) if ref not in lifted]
     return places, lifted
 
 
@@ -248,7 +305,7 @@ def _rank_topic(
             cut_counts[reason] += 1
         entries.append(entry.model_copy(update={"cut": reason}))
 
-    clusters = find_clusters(entries, priority) if funnel.clusters else []
+    clusters = _named_clusters(entries, priority, discovered) if funnel.clusters else []
     member_of = {ref: c.id for c in clusters for ref in c.members}
     entries = [e.model_copy(update={"cluster": member_of.get(e.ref)}) for e in entries]
     representatives = {c.representative for c in clusters if c.representative}
