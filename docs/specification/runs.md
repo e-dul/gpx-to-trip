@@ -40,7 +40,8 @@ usable result into an error.
 **Rule.** `manifest.json` carries `status`: `in_progress` from creation until
 `close-run` sets `complete` or `abandoned`. `complete` needs one
 `validate-plan` at exit 0 in the run, beside the other required calls, so a
-run whose every validation failed is mended or closed `abandoned`. `abandoned`
+run whose every validation failed is mended or closed `abandoned`. It also
+needs the newest export to be of the newest plan version (D-93). `abandoned`
 is always open: no check or hook refuses it, and a failed check is a verdict,
 never a gate on the close. One trip is planned at a time (A-08), so the run
 directory needs no grouping above it, and the timestamp in the run id supplies

@@ -9,11 +9,9 @@
 the websites' timeout; of task 8, both query forms, the two groups and the planner's steps (its
 *Built*), on 1.7.0. Left:
 
-1. *One live smoke run* on `multi-day-short`, against the three live ones before it (task 8). It needs
-   the owner's go.
-2. *The rest of task 1*: the missing-contact warning, `look_up.py`, `record_responses.py` on the
+1. *The rest of task 1*: the missing-contact warning, `look_up.py`, `record_responses.py` on the
    package's connection, the test that no script opens its own; then the version.
-3. After it 5, 4, 6 and 7, whose experiments come first. Read § *Settled by the owner* first. Each
+2. After it 5, 4, 6 and 7, whose experiments come first. Read § *Settled by the owner* first. Each
    item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
@@ -763,6 +761,28 @@ Designed and agreed by the owner on 2027-01-01.
     kinds unknown, where an exact one left one. None was lost in the trials.
   - *One query at a time* after a refusal was the behaviour already: queries go one after another.
   - *The page* names every kind of a `broad` request (web UI 0.1.10).
+- *The live smoke run* (2027-01-01 10:50 UTC, 1.7.0 at cb72238, `multi-day-short`, `~/gpx-trial-17`; closed,
+  reliable, $4.24, 873 s, 10 rider messages). Seconds from the rider's message, beside the three live runs before:
+
+  | | 2026-12-17 | 2026-12-26 | 2026-12-27 | 2027-01-01 |
+  |---|---:|---:|---:|---:|
+  | The search starts | 24 | 36 | 27 | 7 |
+  | All queries, their time added | 224 | 104 | 116 | 120 |
+  | The search ends | 248 | 141 | 143 | 136 |
+  | The planner has the days | 268 | 165 | 160 | 94 |
+  | The rider is shown the days | 332 | 365 | 345 | 108 |
+  | The rider is shown day 1 with its stops | 332 | 365 | 459 | 263 |
+
+  The days reach the rider within the 3 min aimed at, said to be approximate; breaks waited for the second
+  group, 41 s later. The whole search is no shorter: the gain is the order and the early start. One run.
+  *Two slips of the planner's.* The opening (45 s) said only that the search was running, with no
+  read-back. And plan v2 and v3 were saved with no new export (`export_is_of_the_accepted_plan` fails); the
+  days' kilometres had not changed. The second has nothing to do with this task.
+  *Both mended* (2027-01-01, 1.7.1; owner: «go ahead with both fixes»). The skill's step 0 says what ends
+  the turn while the search runs: the opening, never only that the search is running. Step 10's list for a
+  revision had left the export out, and now names it; `close-run --status complete` is refused
+  (`export_of_another_plan`) while the newest export is not of the newest plan. Refused, not warned after:
+  a closed run takes no export (D-47). The opening's wording is not yet seen in a live run.
 - *How its effect is measured.* A live smoke run starts with an empty cache, so the earlier live
   ones on `multi-day-short` are a baseline (owner, 2027-01-01): from `new-run` to discovery's end
   242 s (2026-12-17), 138 s (2026-12-26) and 138 s (2026-12-27), of which 224, 105 and 116 s searching.

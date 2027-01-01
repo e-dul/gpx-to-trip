@@ -301,7 +301,7 @@ sequenceDiagram
       Rider-->>Planner: their choice
     end
     Planner->>Commands: a selection where the call stopped, then adjust-variant, a kept place as a settle
-    Planner->>Commands: save-plan, validate-plan, save-report
+    Planner->>Commands: save-plan, validate-plan, export-days, save-report
     Planner->>Rider: TELL what changed, what was kept, what it exposed, then ASK accept again
   else accepted, or abandoned
     Rider->>Planner: acceptance of the last saved plan, a partial result included
@@ -442,7 +442,7 @@ sequenceDiagram
   Planner->>Services: day 3's brief
   Planner->>Commands: merge-research, adjust-variant for day 3
   Planner->>Rider: what day 3's research found, where it asks something
-  Planner->>Commands: save-plan, validate-plan (the figures across the days), save-report
+  Planner->>Commands: save-plan, validate-plan (the figures across the days), export-days, save-report
   Planner->>Rider: the plan, the checks, the judgement · ASK accept?
 ```
 

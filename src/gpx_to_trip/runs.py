@@ -585,6 +585,18 @@ def missing_required_commands(run: Run) -> list[str]:
     return [command for command in REQUIRED_FOR_COMPLETE if command not in called]
 
 
+def export_of_another_plan(run: Run) -> dict[str, Any] | None:
+    """The newest export and the newest plan, where the export is not of that plan.
+
+    None where they agree, or where the run holds no plan or no export.
+    """
+    plan = run.latest_document("plan")
+    export = run.latest_document("exports")
+    if plan is None or export is None or plan["path"] in (export.get("derived_from") or []):
+        return None
+    return {"plan": plan["path"], "export": export["path"], "exported": export["derived_from"]}
+
+
 def create_run(
     slug: str,
     runs_dir: str | Path = DEFAULT_RUNS_DIR,

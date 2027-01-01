@@ -15,6 +15,7 @@ from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.runs import (
     close_run,
     create_run,
+    export_of_another_plan,
     missing_required_commands,
     open_run,
     slug_for_track,
@@ -247,6 +248,19 @@ def _handle_close_run(args: argparse.Namespace) -> Result:
             "of the run is concerned. Make the call with --run, or close the run as "
             "abandoned and say in a note where it stopped.",
             detail={"missing": missing, "required": list(REQUIRED_FOR_COMPLETE)},
+        )
+
+    # Before the close, not after it: a closed run takes no further export (D-47).
+    stale = export_of_another_plan(run) if args.status == "complete" else None
+    if stale is not None:
+        exported = ", ".join(stale["exported"]) or "boundaries stated by hand"
+        return Result.input_error(
+            "close-run",
+            "export_of_another_plan",
+            f"The day GPX files are of {exported}, and the newest plan is {stale['plan']}, so "
+            "the run is still open. Call export-days again, then close: a day that did not "
+            "change keeps its file.",
+            detail=stale,
         )
 
     manifest = close_run(run, status=args.status)

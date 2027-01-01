@@ -67,7 +67,8 @@ question: a question asking the day count, a daily distance and a deadline
 at once gets one of them answered. Each thing is asked or offered once: what a
 question asks for is not also listed beside it. Where it leaves nothing open, one line is
 the opening: what planning starts from, what the planner can use, and an
-invitation to correct any of it.
+invitation to correct any of it. That the search is still running may be said
+beside it, never in its place.
 
 Every time is the route's local time. A route crossing a time-zone boundary is
 out of scope in this version (*V1 boundaries*): assume the track does not cross

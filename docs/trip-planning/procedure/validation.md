@@ -125,7 +125,7 @@ the first one did. Say which days the validated version changed.
   value arose. The notice, the source register and the checklist are present
   as they stand, every section of code's is written, an agent's section not
   written is left out and named in the closing metadata, and the
-  supported exports are emitted, one per riding day. Where the plan was
+  supported exports are emitted from that plan version, one per riding day. Where the plan was
   revised, the report says which days the revision changed, and which stops
   rest on research done for another date or an earlier version, or on none. Nothing internal
   to the project — a check code, a requirement id, a path — appears in the

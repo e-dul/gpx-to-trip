@@ -152,8 +152,11 @@ without `--first-group`, again in the background, which adds the rest. Where the
 rider's words say a single day, make the one call without `--first-group`.
 **Step 1's opening waits for nothing**: the read-back goes out as text of
 its own as soon as the request is saved, or drafted where a gap is open, even
-where discovery has already answered. A gap that is asked ends the turn; with
-none, go on to the nights in the same turn. The harness tells you when the
+where discovery has already answered. A gap that is asked ends the turn.
+With none, the opening is step 1's "planning from: …" line with what the
+planner can use; go on to the nights in the same turn where the search has
+answered, else end the turn on that opening. "The search is running" may follow
+it, and is never the whole message. The harness tells you when the
 background call ends, so no polling, `sleep` or wait loop. Read step 2's
 response and the first search's before step 3.1, and a discovery failure at
 once, even mid-question.
@@ -1176,8 +1179,8 @@ tasks carry "check the forecast for <date>".
 **Ask the rider whether they accept the plan before closing.** A change they ask
 for is §10 inside this run: a request change is one `apply-change`, then
 `adjust-variant` where the run holds an adjustment, and a new plan version,
-validated and reported again, its prose written again for it (`save-report`
-refuses prose for another version); the previous version stays. Tell the rider
+validated, exported (`export-days`) and reported again, its prose written again
+for it (`save-report` refuses prose for another version); the previous version stays. Tell the rider
 what changed, what was kept as it was, and what the change exposed (D-95). Over
 more than one day, the proposal's `reach` says it, compared with the previous
 proposal: each field changed and the days it reaches, the days that differ and
@@ -1212,7 +1215,8 @@ could not export: say so in a note, and close all the same. Before an
 `abandoned` close run the export too.
 
 `complete` is refused (`required_calls_missing`) while a required command has
-no successful call in the event log.
+no successful call in the event log, and (`export_of_another_plan`) while the
+newest export is not of the newest plan: call `export-days` again, then close.
 
 After closing, every call naming the run is refused (`run_closed`), reads
 included, so make the last note before this call rather than after it.
