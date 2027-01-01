@@ -274,7 +274,7 @@ SHAPES: dict[str, Shape] = {
     "save-stop-candidates": _RESOLUTION,
     "settle-stop": _RESOLUTION,
     "rank-candidates": Shape(
-        drop=("days.*.topics.*.cluster_bins", "days.*.topics.*.clusters"),
+        drop=("days.*.topics.*.clusters",),
         keep={
             "days.*.topics.*.places.*": (
                 "ref",

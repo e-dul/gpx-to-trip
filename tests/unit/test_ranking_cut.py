@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from helpers.place_helpers import _place
 from helpers.ranking_helpers import _day, _meal, _plan, _rank, _sights
 
@@ -16,6 +18,13 @@ from gpx_to_trip.ranking.cut import rank_candidates
 from gpx_to_trip.ranking.selection import (
     apply_ranking,
 )
+
+
+def _group(first_id, at_km, name):
+    return [
+        _place(at_km + i * 0.1, "attraction", first_id + i, name=f"{name} {i}", offset_m=5.0)
+        for i in range(6)
+    ]
 
 
 def test_stage_one_cuts_by_name_and_never_by_minor_kind():
@@ -202,7 +211,7 @@ def test_a_stop_at_a_place_lifts_that_place_and_never_the_cluster_that_absorbed_
     sparse = [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
     centre = [
         _place(55.1 + i * 0.1, "attraction", 100 + i, name=f"Tower {i}", offset_m=5.0)
-        for i in range(5)
+        for i in range(6)
     ]
     day = _day([_stop("Tower 4", 55.5, "place", "node/104")])
     topic = _sights(_rank([*sparse, *centre], selected=day))
@@ -215,20 +224,31 @@ def test_a_stop_at_a_place_lifts_that_place_and_never_the_cluster_that_absorbed_
     assert len([p for p in topic.ranked() if p.ref == "node/104"]) == 1
 
 
-def test_a_stop_at_a_position_inside_a_cluster_lifts_the_cluster_and_outside_lifts_nothing():
+def test_a_stop_at_a_position_in_reach_of_a_cluster_lifts_it_and_out_of_reach_lifts_nothing():
     sparse = [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
     centre = [
         _place(55.1 + i * 0.1, "attraction", 100 + i, name=f"Tower {i}", offset_m=5.0)
-        for i in range(5)
+        for i in range(6)
     ]
     inside = _day([_stop("Old town", 55.5, "position")])
-    outside = _day([_stop("A field", 12.0, "position")])
+    # The track passes the cluster's last member 600 m before it.
+    outside = _day([_stop("A field", 56.2, "position")])
 
     lifted = _sights(_rank([*sparse, *centre], selected=inside))
     assert lifted.ranked()[0].ref == lifted.clusters[0].representative
     assert lifted.ranked()[0].trigger == "rider"
     untouched = _sights(_rank([*sparse, *centre], selected=outside))
     assert all(p.trigger is None for p in untouched.ranked())
+
+
+def test_a_position_between_two_clusters_lifts_the_one_nearest_to_get_to():
+    """Both are passed there, so the kilometre alone does not choose: one stands 2 km off."""
+    near = _group(100, 55.0, "Near")
+    off = [replace(p, lon=20.05, offset_m=2000.0) for p in _group(200, 55.0, "Off")]
+    topic = _sights(_rank([*off, *near], selected=_day([_stop("Town", 55.2, "position")])))
+
+    assert len(topic.clusters) == 2
+    assert topic.ranked()[0].name.startswith("Near")
 
 
 def test_a_place_the_cut_keeps_out_stays_cut_where_the_rider_names_it():

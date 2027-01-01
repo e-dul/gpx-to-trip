@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "http://kopalnia.muzeumczestochowa.pl",
+ "recorded_at": "2026-12-23T08:59:22.860136Z",
+ "note": "An authored stand-in for a page no recorded run fetched.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>kopalnia.muzeumczestochowa.pl</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-12-23T08:59:22.860136Z"
+  }
+ ]
+}

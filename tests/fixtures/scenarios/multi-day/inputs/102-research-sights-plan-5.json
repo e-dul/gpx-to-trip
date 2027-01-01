@@ -41,7 +41,7 @@
    "name": "Dwór Stadnickich w Rożnowie",
    "at_km": 139.132,
    "kind": "attraction",
-   "notes": "Forms of visit: seen from outside only (through the fence, per a photo caption on rs-2); the historic park around it is said to exist but the page does not say whether the public may enter it. Interiors not open: privately owned (rs-2, rs-3). No booking, tour or hours found. Not an arrangement one can make by phone from the sources read. The prefetched page for this candidate (prefetch-3-24) is the Wikipedia summary of the castle complex, not of this manor; I did not use it as a source for this manor.",
+   "notes": "Forms of visit: seen from outside only (through the fence, per a photo caption on rs-2); the historic park around it is said to exist but the page does not say whether the public may enter it. Interiors not open: privately owned (rs-2, rs-3). No booking, tour or hours found. Not an arrangement one can make by phone from the sources read. The prefetched page for this candidate (prefetch-3-14) is the Wikipedia summary of the castle complex, not of this manor; I did not use it as a source for this manor.",
    "claims": {
     "identity": {
      "status": "confirmed",
@@ -209,7 +209,7 @@
  "not_researched": [],
  "uncertainties": [
   "The brief's example (workers/contract/worker-result.example.json) could not be read: a PreToolUse hook refused it as outside this worker's permitted files. This result follows the field names in research-worker.md, not the example; the boundary may refuse unknown fields. The coordinator should check the shape against the example.",
-  "Brief fault: the manor's prefetched entry (prefetch-3-24) is the Wikipedia summary of the castle complex, not of the Dwór. The castle's entry (prefetch-3-24) is the same page. The brief should carry the manor's own page, or none.",
+  "Brief fault: the manor's prefetched entry (prefetch-3-14) is the Wikipedia summary of the castle complex, not of the Dwór. The castle's entry (prefetch-3-14) is the same page. The brief should carry the manor's own page, or none.",
   "Identity of way/167655956 is unresolved: sources describe the Upper ruin (outdoor, parking, by the dam road) and the Lower Renaissance bulwark (not showcased) under the 'Zamek Dolny' or 'castle' name. If the candidate is the bulwark, the ruin-based notes do not apply to it.",
   "Ownership of the castle site conflicts: the 2015 article says the gmina sold the Upper ruin's plot to the Stadnicki descendants; an undated article seen only in search says the renaissance part went to the gmina; a fotopolska comment says the grounds returned to the Stadnicki family. Unverified, so public access on the ground is unknown.",
   "Castle hours and visit duration are unknown: no official page stated them, and the outdoor ruin's entry rules were not found. Whether hours apply at all is unsettled: if the site is an open outdoor ruin, hours may not apply, but no source says so.",

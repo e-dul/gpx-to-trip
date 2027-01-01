@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Cyrlowa_Ska%C5%82ka",
+ "recorded_at": "2026-12-15T14:08:38.794386Z",
+ "note": "An authored stand-in for a page no recorded run fetched.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Cyrlowa Skałka\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-15T14:08:38.794386Z"
+  }
+ ]
+}

@@ -6,8 +6,8 @@
 
 **To pick up.** Both tests with the map server were sent on 2027-01-01 and all answered
 (§ *The query benchmark*, *The second day*). Tasks 1, 2 and 3 are built, and of task 8 both query
-forms, the two groups and the planner's steps (its *Built*); the core is 1.7.2. Left: 5, 4, 6 and 7,
-whose experiments come first, in that order, then 9 to 11. Read § *Settled by the owner* first. Each
+forms, the two groups and the planner's steps (its *Built*); the core is 1.8.0. Task 12, the
+cluster's definition, is built too. Left: 5, 4, 6 and 7, in that order, then 9 to 11. Read § *Settled by the owner* first. Each
 item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
@@ -231,6 +231,31 @@ objects a stretch with 67 objects and no name, Dobrogoszczyce, comes second on `
 So today's figure alone would offer Gołkowice before Stary and Nowy Sącz. Neither other count is
 right everywhere: per kilometre, Ogrodzieniec's 7 km (16 named, 4 linked) loses to Olkusz.
 
+**How a cluster is cut** (offline, 2027-01-01; 17 days of December's runs ranked again as if the
+rider had named nothing, 91 sights the riders chose, which favours 1.7.2's rule since they chose
+from what it showed). Under that rule a cluster reached 8.9 km across, as distance sideways was not
+counted. Jasna Góra's rank is its cluster's, in three runs of one route.
+
+| Rule | Clusters, picked a day | Widest, km | Riders' sights in a pick or its cluster | Picks kept of 204 | Jasna Góra's rank |
+|---|---|---|---|---|---|
+| runs of dense kilometres (1.7.2) | 5.0, 2.6 | 8.9 | 71 | 204 | 1, 1, 11 |
+| circle of 750 m, 6 named | 6.3, 2.5 | 1.5 | 66 | 189 | 19, 16, 17 |
+| circle of 1 km, 8 named | 4.8, 2.1 | 2.0 | 66 | 191 | 10, 9, 19 |
+| dense cores, 500 m, 6 named (1.8.0) | 3.2, 1.5 | 4.0 | 70 | 185 | 19, 16, 11 |
+| dense cores, 700 m, 6 named | 4.8, 2.2 | 4.7 | 72 | 185 | 10, 9, 11 |
+
+- *The sweep*, 300 to 800 m and 4 to 10 sights. From 400 to 700 m with 5 to 8 sights the riders'
+  sights covered stay at 69 to 72 and the picks kept at 185 to 190, and Ogrodzieniec and Kraków keep
+  their ranks; the clusters a day go from 2.2 to 6.2. 300 m covers 64 and loses Ogrodzieniec, 10
+  sights lose it too, and 800 m reaches 7.5 km.
+- *Częstochowa* is why 700 m may be better: at 500 m the older pass splits the city, its match museum
+  a cluster ranked first and Jasna Góra's 19th. At 700 m 17 clusters are over 2 km wide, not 6, some
+  of them hills.
+- *Circles* cut a city into several clusters, of which the day's spread takes one.
+- *Tried with a distance up to 100 m wrong, so without figures here:* a rule by linked places, and
+  clusters ranked before single places or by their number of links, kept fewer picks; cutting a
+  circle's tail, or a core over 3 km, lost Ogrodzieniec or Jasna Góra.
+
 **A town stop as it is stored** (`20261230T144124Z-multi-day`). Nowy Sącz, 60 min, is a position;
 its five sights are in a note and in the checklist, not at the stop. The recorded places
 hold all five, three of them within 300 m of the town's point and the castle and its tower
@@ -302,8 +327,8 @@ until it is checked against the page's own text.
 10. **A second server is asked only where the first has failed after its retries** (8).
     *Rejected:* rotating between them, which splits the cache and shows each route to more
     parties. README names the second one with the code.
-11. **Item 13 is dropped**: clusters are good enough as they are, and no way was seen to
-    improve them without a loss elsewhere.
+11. **Item 13 is dropped**: no bridging of a kilometre between dense stretches. That clusters are
+    good enough as they are no longer holds (31).
 12. **One slice to start** (3 above): split only if the tasks show the need.
 13. **A town stop shows a list of places** (5, 6, 7), begun with real examples such as Nowy Sącz
     and adjusted from what they show.
@@ -351,12 +376,22 @@ until it is checked against the page's own text.
     inside a stop*).
 26. **The city rule of task 3**: the town most addresses within 1.5 km give, by two at least, also
     where the town's map point is in the pass but too far off (2027-01-01, in place of 1 km).
-27. **A dense area starts from today's density figures**, with further experiments before it is
-    built (5; § *What is already known*, *Which stretch is a day's dense area*).
+27. **A dense area is a cluster** (5), in place of today's density figures (2027-01-01; 31, 32).
 28. **One slice** (12 above).
 29. **No second server** (8), after its pilot; 10, 16 and 23 above no longer hold.
 30. **The owner drives the closing run**, three days on `multi-day-alt`, discovery not from the
     cache. The quoted-line pilot (11) stays, done last.
+31. **A cluster is a dense core of named sights** (4, 5; 2027-01-01; task 12), measured on the ground
+    and not along the track, with no limit on its width: a large historic centre is one cluster.
+    The order between picks and inside a cluster stays (6). 500 m and 6 sights are starting
+    values, checked by replays and sweeps.
+32. **The cluster is what the rider is offered**, its ranked places listed for the rider to pick from
+    (4, 5). *Rejected:* suggesting the fullest 1 km circle in it, a guess at the rider's interests
+    and one more number without a ground.
+33. **What the rider's answer on a cluster's places does** (5; 2027-01-01). The places picked are
+    researched as the rider's, today's first only where it is among them; a place named from
+    beyond the ten is a pick too. «None of these» leaves the cluster out of that day's research with
+    a note, and declines no place. No answer: today's first is researched (6).
 
 ## The query benchmark
 
@@ -694,14 +729,51 @@ Designed and agreed by the owner on 2027-01-01.
   asking between two. *Decisions:* D-19, D-78, README's table of what is shared.
 - *Needs:* one or two requests for the recorded answer. After 1.
 
+**12. A cluster is a dense core of named sights** (4, 5; M)
+
+- *Core.* `find_clusters` (D-78a) works on the named sights the cut kept. A sight is core when at least
+  6 of them, itself included, are within 500 m. Core sights within 500 m of each other are one
+  cluster, and a sight within 500 m of a core one is its edge, which extends it no further. A place
+  is in one cluster at most. 6 is the six sights that fill an hour (D-27); 500 m is a starting
+  value (§ *What is already known*, *How a cluster is cut*).
+- *With it.* A position the rider names lifts the cluster the track passes a member of within that
+  distance, the nearest to get to of several, since two can overlap along the track. The counts
+  per kilometre behind the clusters leave the ranking.
+- *Done when.* Unit tests: sights on both sides of the track kilometres apart are not one cluster, a
+  thin tail is left out, an edge does not extend. On the recorded days the figures of the table
+  above come out of the built code. The 16 scenarios replayed, each difference read. The closing
+  run's clusters are judged by name.
+- *Differences:* clusters, the picks they move, and what is researched and prefetched with them.
+  *Instructions:* none. *Decisions:* D-78a. Before 5.
+- **Built** (2027-01-01, core 1.8.0: a stored ranking loses fields and `rank-candidates` its counts).
+  - *Decided while building.* A stop at a position has a kilometre and no point, so "nearest on the
+    ground" is along the track, then out to the member. A cluster's id is its representative's ref, as
+    two can share their kilometres. A ranking stored before is still read, its counts dropped (D-48).
+  - *Replayed.* All 16 scenarios run to the end, 15 as recorded; `route-1-research-faults` expected 26
+    carried pages and now has 22, as fewer are fetched. No stop, time or day of any plan moved. What
+    differs: rankings, the pages fetched, source ids, a report's source list and its page counts.
+  - *Fixtures.* 31 stand-ins authored for pages no recorded run fetched, nothing sent, a geosearch
+    among them answering "none" and one Wikidata id "no article", which nobody checked. Five worker
+    results cite the same pages by their new ids. The baselines are not rewritten (task 11).
+  - *On recorded runs*, the 42 positions riders named: Olkusz gains its cluster in two runs, two
+    5-minute breaks and a meal at Kraków's edge no longer lift one, and Milicz loses its own (11
+    places, too far apart). Szczawnica lifts a group of hills, as before.
+  - *Readers' grep:* `cluster_bins|ClusterBin|CLUSTER_FACTOR|cluster_factor|cluster_threshold` over
+    `src/ tools/ scripts/ tests/ docs/`: the ranking's own modules, `cli/short.py`, two test builders.
+    The dev page counts clusters only and is unchanged.
+  - *Not seen:* a live run.
+  - *Tool candidates:* authoring the stand-ins a replay lacks (once, 31 pages; by hand it is a replay
+    per page), and mapping a fixture's cited page ids by address after the picks change (once, two
+    scenarios). Both for slice 18.
+
 **5. A cluster's places shown as equals** (4; S)
 
 - *Core.* `query-ranking` gives a cluster's first ten places in ranked order, each with its
   Wikipedia line where the prefetch has one, and how many more there are.
 - *Done when.* On `multi-day-alt` the answer holds Zamek Ogrodzieniec and the chapel together. In the
   closing run the rider is asked which interest them.
-- *Differences:* that answer. *Instructions:* show the list without a pick, ask, and go on with
-  today's first where the rider does not say. *Decisions:* D-78.
+- *Differences:* that answer. *Instructions:* show the list without a pick, ask, and do what
+  § *Settled by the owner*, 33 says with the answer. *Decisions:* D-78.
 
 **6. Places inside a stop, and both names** (6, 7; L)
 
@@ -718,18 +790,13 @@ Designed and agreed by the owner on 2027-01-01.
 
 **7. Time in a dense area** (5; M)
 
-- *First, experiments*, offline, when this task is built and not before (owner, 2026-12-31): over
-  every recorded run, which count picks the stretches a rider would, all objects, named, linked,
-  or a mix, per kilometre or whole. The owner judges the picks. Starting point: § *What is already
-  known*, *Which stretch is a day's dense area*, where today's count offers Gołkowice (55 objects, 2 named)
-  before Nowy Sącz, and Ogrodzieniec's long stretch loses to Olkusz per kilometre.
-- *Core.* A day's dense stretches of sights, as the density windows already find them, are given with
-  town, km and count, the densest first. Taken by the rider, one becomes a stop with its `span`, the
-  rider's minutes, and `places` where they pick some.
+- *Core.* A day's clusters (task 12) are its dense areas, each given with its town, km, count and ranked
+  places (32). Taken by the rider, one becomes a stop with its `span`, the rider's minutes, and
+  `places` where they pick some. Which comes first where a day has several: to be designed.
 - *Done when.* A replay turns one into a stop; in the closing run the planner suggests at least one
   where the day has any, and none enters the plan unasked.
 - *Differences:* the new field of that answer. *Instructions:* it may be suggested beside single
-  sights, minutes always asked. *Decisions:* D-83. After 6.
+  sights, minutes always asked. *Decisions:* D-83. After 12 and 6.
 
 **8. A faster first proposal** (8; L)
 
@@ -837,7 +904,13 @@ Designed and agreed by the owner on 2027-01-01.
   demand, or dropped.
 - *Done when.* The decision is in D-80c, and a prefetch without it takes a few seconds on a recorded
   run's places, where it took about 20.
-- *Differences:* no searched articles in the prefetch records. *Instructions:* the on-demand use, if kept.
+- *Also here* (owner, 2027-01-01, from task 5's review): the prefetch fetches only what the rider is
+  shown of a cluster. It takes the first place and the next ten with an article. Were a cluster shown as
+  its first ten places, as § *Settled by the owner*, 20 has it, 21 of the 185 pages fetched for 41
+  researched clusters (December's runs) would not be shown. Where only places with an article are
+  listed, the two are the same and nothing is left to do: read task 5's outcome first.
+  *Done when* a unit test shows no page fetched for a cluster's place that the answer leaves out.
+- *Differences:* no searched articles in the prefetch records, and no page of a cluster's place not shown. *Instructions:* the on-demand use, if kept.
 
 **10. The quoted line** (11; S)
 
@@ -863,7 +936,7 @@ If the owner wants something released sooner, 1 to 7 stand without it.
 ## Open, for the owner
 
 1. The geosearch (task 9), before that task.
-2. Which count picks a day's dense area, after the experiments (task 7).
+2. Whether a cluster's reach goes from 500 to 700 m (task 12's *Built*, Częstochowa).
 3. The quoted-line pilot's trials, last (task 10).
 
 ## What needs the owner's go
@@ -877,8 +950,8 @@ If the owner wants something released sooner, 1 to 7 stand without it.
 
 ## Decisions it touches
 
-To be amended, not worked around: D-19 (the rider's words), D-78 (the
-ranking), D-80 with its lettered entries (the prefetch), D-83 (settlements, and time in a
+To be amended, not worked around: D-19 (the rider's words), D-78 with D-78a (the
+ranking and its clusters), D-80 with its lettered entries (the prefetch), D-83 (settlements, and time in a
 dense area), D-11 (a busy server), D-84 (what the first pass holds), and D-24 if the query form changes.
 
 ## What it deliberately leaves out

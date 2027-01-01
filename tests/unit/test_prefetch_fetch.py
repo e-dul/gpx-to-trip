@@ -191,7 +191,6 @@ def _ranking(*topics):
         day=1,
         from_km=0.0,
         to_km=60.0,
-        cluster_factor=3.0,
         places="p",
         topics=list(topics),
     )
@@ -444,7 +443,7 @@ def test_the_alternatives_and_a_picked_clusters_tier_two_follow_every_pick():
         quota=1,
         spans=1,
         places=[pick, alternative, member],
-        clusters=[RankedCluster(id="c", from_km=1, to_km=2, count=2, bins=[2], threshold=1.0,
+        clusters=[RankedCluster(id="c", from_km=1, to_km=2,
                                 members=["node/1", "node/3"], representative="node/1",
                                 summary_tier=["node/3"])],
     )  # fmt: skip

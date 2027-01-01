@@ -47,9 +47,7 @@ one: it is a band, not a sum; the order without it put the rider's fortress
 100th, and the starting point as a tie-break inside a span left a span's lone
 linkless place at rank 2); dropping cut places from the document (the pass-by
 list and a rider's interest both read them); a request field restoring a minor
-kind (reversed 2026-12-03: D-84's request names them); density over every
-place the corridor holds (off-track hills raised route 1's median to 9.5, made
-a pass a cluster and left the fortress out at every factor).
+kind (reversed 2026-12-03: D-84's request names them).
 
 **Rests on.** D-22, D-53, D-109.
 
@@ -79,9 +77,9 @@ The funnel's five steps, by name:
   - *The rider's stops head each topic*, in route order, with trigger `rider`:
     a stop of the selected day a request line asked for (`candidate_id`),
     resolved to a place lifts that place as its own entry, a cluster's member
-    included; resolved to a position inside a cluster's span it lifts the
-    cluster, by its representative; a position outside every cluster lifts
-    nothing. A place the cut keeps out stays cut, and a declined one is never a
+    included; resolved to a position in reach of a cluster it lifts the
+    cluster, by its representative (D-78a); a position out of reach of every
+    cluster lifts nothing. A place the cut keeps out stays cut, and a declined one is never a
     stop. A break is one of them, one rule.
   - *The rest* is spread in rounds, one per group in this order: the rider's
     interest (D-53, a category, a class inside `attraction` or a minor kind),
@@ -96,42 +94,55 @@ The funnel's five steps, by name:
 
 ### D-78a — A cluster is one ranking entry, and a funnel of its own
 
-**Rule.** A cluster is a run of consecutive 1 km bins each holding at least
-`CLUSTER_FACTOR` (3) times the day's median per occupied kilometre, **counted
-in reach** (cut by name or not), when the cut kept at least two of its places:
-one ranking entry with its span, its members and a representative, which
-carries its rank and is the member the order puts first. A cluster is a funnel
-of its own, its members in the order's key. Tier 1, the representative, is
-researched. Tier 2, the next `_SUMMARY_TIER_SIZE` (10, monitored) members
-carrying a `wikipedia` or `wikidata` tag, gets the prefetched summary and
-first line and no research. Tier 3, the rest, is the name alone, counted at
-§4.1 (`name_only`). A member the rider named is its own entry, in no tier.
+**Rule.** A cluster is a dense core of the sights the cut kept, on the ground.
+A sight is core when at least `CLUSTER_CORE_SIGHTS` (6) of them, itself
+included, are within `CLUSTER_REACH_M` (500 m) of it. Core sights within that
+reach of each other are one cluster, with no limit on its width; a sight within
+reach of a core one is its edge, which extends it no further. A cluster is one
+ranking entry, its members in the order's key, and a funnel of its own. Tier 1,
+the representative, carries its rank and is researched. Tier 2, the next
+`_SUMMARY_TIER_SIZE` (10, monitored) members with a `wikipedia` or `wikidata`
+tag, gets the prefetched summary and first line and no research. Tier 3, the
+rest, is the name alone, counted at §4.1 (`name_only`). A member the rider
+named is its own entry, in no tier.
 
-**Why.** The cluster factor was a starting figure. **Kept after two runs on
-route 2** (2026-11-18), unfitted, because two runs on one route can fit
-nothing: `CLUSTER_FACTOR`, 3. Both runs gave km 0–2, km 24–25 and km 56–57,
-the three centres expected. The km 24 cluster stood for its museum rather than
-its viewpoint, a choice of representative, not of factor. Ten, not five: five
-cut a town's tagged members after its fifth, a church sixth before the
-`heritage=1` key, and ten costs 2 summaries more on route 1 and none on
-route 2.
+**Why.** A cluster is offered as one place to spend time in, so its sights are
+near each other and can be offered (owner, 2027-01-01). Runs of dense
+kilometres, the rule until 1.7.2, put places up to 8.9 km apart in one, distance
+to either side of the track not counting, and counted unnamed shrines that no
+one is offered. Six sights fill an hour (D-27). 500 m is a starting figure,
+unfitted: over 17 recorded days, 400 to 700 m with 5 to 8 sights cover 69 to 72
+of the riders' 91 sights, where the kilometres covered 71. A large historic
+centre is one cluster, Kraków's 4 km wide. Ten in tier 2, not five: five cut a
+town's tagged members after its fifth, a church sixth before the `heritage=1`
+key.
 
-**Rejected.** Two members researched by default (route 1's three clusters take
-three of the sights' 12 slots); ordering tier 2 by sitelinks or page views (a
-call, and a notability measure: V2); geosearching linkless members.
+**Rejected.** A circle of 750 m or 1 km around the fullest place (it cuts a
+city into several clusters, of which the day's spread takes one, and covers
+66); a limit on a core's width, for the same reason; a cluster needing linked
+places (fewer picks kept, and a small town's centre missed); clusters before
+single places, or by their number of links (fewer picks kept); two members
+researched by default (route 1's three clusters take three of the sights' 12
+slots); ordering tier 2 by sitelinks or page views (a call, and a notability
+measure: V2); geosearching linkless members.
 
 **Rests on.** D-78.
 
 **Detail.**
 
+- **A place is in one cluster at most**: an edge two cores reach is the nearest
+  core's, and a core left with fewer than six sights so is no cluster.
 - **The representative** is the member the order puts first, by the same key
   (priority, starting point, name, `heritage=1`, the nearer): under an
   attraction priority a peak with a Wikidata tag no longer stands for a cluster
   of attractions, and a UNESCO church 630 m off stands for its cluster, where
   by distance it came 7th of 37 (owner, 2026-12-05). `heritage=2`, a regional
   register, is not read; notability otherwise is V2's (sitelinks, page views).
-  The ranking reports the dense and near-miss bins, so the factor is fitted
-  from it.
+- **A position the rider names** is a kilometre, with no point on the ground. It
+  is in reach of a cluster where the track passes one of its members within
+  `CLUSTER_REACH_M` of it; of several, the one whose member is nearest to get
+  to, along the track and then out to it. Two clusters can share their
+  kilometres.
 - The rider may add a second member at §4.1, a request line taking a slot of
   the quota.
 

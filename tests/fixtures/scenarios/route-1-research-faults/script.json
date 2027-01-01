@@ -30,7 +30,7 @@
     "data": {
      "made": 4,
      "failed": 4,
-     "carried": 26,
+     "carried": 22,
      "refused": 8
     },
     "why": "D-80: a fetch that fails is recorded as failed, and the call goes on; a page the run already holds is carried, not fetched again; each one it lacks is refused, retried once, then failed"

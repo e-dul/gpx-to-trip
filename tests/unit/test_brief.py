@@ -396,6 +396,7 @@ def test_a_candidates_address_contact_and_nearest_settlement_are_leads():
         "attraction",
         1,
         name="Zamek",
+        lat=49.0,
         tags=TAGS,
         contact={"addr:street": "Zamkowa", "phone": "+48 1"},
     )

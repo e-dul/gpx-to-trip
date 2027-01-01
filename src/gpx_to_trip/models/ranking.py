@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import (
     Field,
     NonNegativeFloat,
     PositiveInt,
+    model_validator,
 )
 
 from gpx_to_trip.models.base import OneLine, PlaceRef, StrictModel
@@ -78,7 +79,7 @@ class RankedPlace(PlaceRef):
 
 
 class RankedCluster(StrictModel):
-    """A run of dense kilometres, ranked as one candidate (D-78).
+    """A dense core of sights, ranked as one candidate (D-78a).
 
     The closest existing type is ``StopSpan``, an area a stop covers; it holds
     a placed stop's density and cannot hold what a ranking needs of a cluster:
@@ -86,16 +87,8 @@ class RankedCluster(StrictModel):
     """
 
     id: str
-    from_km: NonNegativeFloat
-    to_km: NonNegativeFloat
-    count: int = Field(ge=0, description="The topic's discovered places in reach inside the span.")
-    bins: list[int] = Field(description="The in-reach count per 1 km bin of the span (D-23).")
-    threshold: float = Field(
-        description=(
-            "The count a bin had to reach: cluster_factor times the day's median in-reach "
-            "count per occupied kilometre."
-        )
-    )
+    from_km: NonNegativeFloat = Field(description="Where the track passes its first member.")
+    to_km: NonNegativeFloat = Field(description="Where the track passes its last member.")
     members: list[str] = Field(
         default_factory=list, description="The refs the cut kept, researched as one."
     )
@@ -117,20 +110,6 @@ class RankedCluster(StrictModel):
     )
 
 
-class ClusterBin(StrictModel):
-    """One kilometre's counts as the cluster rule read them, for fitting its factor."""
-
-    km: NonNegativeFloat
-    all: int = Field(ge=0, description="Every discovered place of the topic, any offset.")
-    in_reach: int = Field(ge=0, description="What the density counts: within the reach.")
-    kept: int = Field(ge=0, description="What the cut kept, which a cluster's members are.")
-    dense: bool
-    too_few_members: bool = Field(
-        default=False,
-        description="Dense, but its run kept fewer members than a cluster needs.",
-    )
-
-
 class TopicRanking(StrictModel):
     """One topic's funnel over one day: what the cut removed, and the order."""
 
@@ -143,13 +122,6 @@ class TopicRanking(StrictModel):
     spans: PositiveInt
     places: list[RankedPlace] = Field(default_factory=list)
     clusters: list[RankedCluster] = Field(default_factory=list)
-    cluster_threshold: float | None = Field(
-        default=None, description="The in-reach count a bin had to reach; null with no clusters."
-    )
-    cluster_bins: list[ClusterBin] = Field(
-        default_factory=list,
-        description="The dense bins and the near-misses (half the threshold or more).",
-    )
     cut_counts: dict[str, int] = Field(default_factory=dict)
     outside_span: int = Field(
         default=0, ge=0, description="The topic's discovered places outside the day's span."
@@ -170,6 +142,21 @@ class TopicRanking(StrictModel):
     def place(self, ref: str) -> RankedPlace | None:
         """The entry for ``ref``, ranked or not."""
         return next((p for p in self.places if p.ref == ref), None)
+
+
+def _topic_without_counts(topic: Any) -> Any:
+    if not isinstance(topic, dict):
+        return topic
+    topic = {k: v for k, v in topic.items() if k not in ("cluster_threshold", "cluster_bins")}
+    clusters = topic.get("clusters")
+    if isinstance(clusters, list):
+        topic["clusters"] = [
+            {k: v for k, v in c.items() if k not in ("count", "bins", "threshold")}
+            if isinstance(c, dict)
+            else c
+            for c in clusters
+        ]
+    return topic
 
 
 class CandidateRanking(StrictModel):
@@ -201,7 +188,6 @@ class CandidateRanking(StrictModel):
     variant_id: OneLine | None = Field(
         default=None, description="The selected variant the day is read from."
     )
-    cluster_factor: float
     topics: list[TopicRanking]
     pass_by: list[str] = Field(
         default_factory=list,
@@ -211,6 +197,21 @@ class CandidateRanking(StrictModel):
         ),
     )
     pass_by_omitted: int = Field(default=0, ge=0)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _without_kilometre_counts(cls, data: Any) -> Any:
+        """Read a ranking from before 1.8.0, whose clusters were runs of dense kilometres.
+
+        It carries the counts they were read from, which no reader takes: dropped (D-48).
+        """
+        if not isinstance(data, dict):
+            return data
+        data = {key: value for key, value in data.items() if key != "cluster_factor"}
+        topics = data.get("topics")
+        if isinstance(topics, list):
+            data["topics"] = [_topic_without_counts(topic) for topic in topics]
+        return data
 
     def topic(self, worker: str) -> TopicRanking | None:
         """The ranking of ``worker``'s topic, or None where it has none."""

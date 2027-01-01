@@ -186,14 +186,11 @@ def _topic_rows(ranking: CandidateRanking) -> list[dict[str, Any]]:
                     for t in topic.thin_stretches
                 ],
                 "outside_span": topic.outside_span,
-                "cluster_threshold": topic.cluster_threshold,
-                # The dense kilometres and the near-misses, so the factor can be
-                # fitted from the response (D-78).
-                "cluster_bins": [b.model_dump() for b in topic.cluster_bins],
                 "clusters": [
                     {
                         "id": c.id,
-                        "count": c.count,
+                        "from_km": c.from_km,
+                        "to_km": c.to_km,
                         "members": len(c.members),
                         "representative": _named(topic.place(c.representative))
                         if c.representative
@@ -245,7 +242,6 @@ def _ranked_data(ranked: _Ranked, topics: list[dict[str, Any]]) -> dict[str, Any
         "priority": ranked.priority,
         "selection": ranked.selection_path,
         "variant_id": ranking.variant_id,
-        "cluster_factor": ranking.cluster_factor,
         "topics": topics,
         **pass_by(ranking),
     }

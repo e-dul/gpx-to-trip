@@ -18,8 +18,8 @@ topic, over one day's span:
    start from the place (a ``wikipedia`` or ``wikidata`` tag); inside each of
    those bands the day is cut into one equal span per retrieval of the topic's
    quota and the spans are filled round-robin, so the order bites where the
-   ranking holds more than the quota admits. A run of dense kilometres is a
-   cluster, ranked once, its representative the member the order puts first.
+   ranking holds more than the quota admits. A dense core of sights is
+   a cluster, ranked once, its representative the member the order puts first.
 
 Funnel B, the services, ranks first where the selected day turns on a
 service (D-88): the one option of each stretch between its stops whose
@@ -28,9 +28,8 @@ reported with nothing to research. The trigger is the ranking's, not the
 worker's. The meal has no trigger: its place is the rider's pick at §4.1,
 researched as the rider's stop (``rider``).
 
-``CLUSTER_FACTOR`` is a starting figure, kept unfitted after two runs on
-route 2 (D-78 records what the runs showed). No offset cuts a place: the category radius discovery
-searched is the one bound (D-86).
+No offset cuts a place: the category radius discovery searched is the one
+bound (D-86).
 The order and the clusters are ``ranking.order``; reading a ranking back and
 applying a plan to it is ``ranking.selection``.
 No file or network input or output: the caller reads the documents.
@@ -41,7 +40,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping, Sequence
 
-from gpx_to_trip.constants.research import CLUSTER_FACTOR, FUNNELS, Funnel
+from gpx_to_trip.constants.research import FUNNELS, Funnel
 from gpx_to_trip.day.stops import day_part_on
 from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.plan import DayPlan
@@ -51,6 +50,7 @@ from gpx_to_trip.models.stops import StretchBackups
 from gpx_to_trip.name_rule import picks_reach
 from gpx_to_trip.ranking.order import (
     alternatives,
+    cluster_at,
     find_clusters,
     order_group,
     order_key,
@@ -77,7 +77,6 @@ def rank_candidates(
     quotas: Mapping[str, int | None],
     places_path: str,
     priority: Sequence[str] = (),
-    cluster_factor: float = CLUSTER_FACTOR,
     selected: DayPlan | None = None,
     selection: str | None = None,
     variant_id: str | None = None,
@@ -107,7 +106,6 @@ def rank_candidates(
             to_km=to_km,
             quota=quotas.get(worker),
             priority=priority,
-            cluster_factor=cluster_factor,
             selected=selected,
             declined=frozenset(declined),
             areas=areas,
@@ -124,7 +122,6 @@ def rank_candidates(
         priority=list(priority),
         selection=selection,
         variant_id=variant_id,
-        cluster_factor=cluster_factor,
         topics=topics,
         pass_by=pass_by,
         pass_by_omitted=omitted,
@@ -187,9 +184,9 @@ def _rider_stops(
 
     A stop a request line asked for (``candidate_id``): resolved to a place it
     lifts that place as its own entry, a cluster's member included -- the rider
-    named it, not the centre; resolved to a position inside a cluster's span it
-    lifts the cluster, by its representative; a position outside every cluster
-    lifts nothing. Only what the topic holds and the cut kept can be lifted: a
+    named it, not the centre; resolved to a position in reach of a cluster it
+    lifts the cluster (``cluster_at``), by its representative; a position out of
+    reach of every cluster lifts nothing. Only what the topic holds and the cut kept can be lifted: a
     declined or unnamed place stays cut. Returns the refs of the lifted places
     and, in order, the refs the topic ranks first.
     """
@@ -204,7 +201,7 @@ def _rider_stops(
             ref = stop.placement.place_ref
             places.append(ref)
         elif stop.resolution == "position" and stop.at_km is not None:
-            cluster = next((c for c in clusters if c.from_km <= stop.at_km <= c.to_km), None)
+            cluster = cluster_at(stop.at_km, clusters, entries)
             ref = cluster.representative if cluster is not None else None
         if ref is not None and ref not in lifted:
             lifted.append(ref)
@@ -221,7 +218,6 @@ def _rank_topic(
     to_km: float,
     quota: int | None,
     priority: Sequence[str],
-    cluster_factor: float,
     selected: DayPlan | None = None,
     declined: frozenset[str] = frozenset(),
     areas: DayAreas = (None, None, False),
@@ -252,11 +248,7 @@ def _rank_topic(
             cut_counts[reason] += 1
         entries.append(entry.model_copy(update={"cut": reason}))
 
-    clusters, cluster_bins, threshold = (
-        find_clusters(entries, from_km, to_km, priority, cluster_factor)
-        if funnel.clusters
-        else ([], [], None)
-    )
+    clusters = find_clusters(entries, priority) if funnel.clusters else []
     member_of = {ref: c.id for c in clusters for ref in c.members}
     entries = [e.model_copy(update={"cluster": member_of.get(e.ref)}) for e in entries]
     representatives = {c.representative for c in clusters if c.representative}
@@ -350,8 +342,6 @@ def _rank_topic(
         spans=spans,
         places=entries,
         clusters=clusters,
-        cluster_threshold=threshold,
-        cluster_bins=cluster_bins,
         cut_counts=dict(sorted(cut_counts.items())),
         outside_span=len(everything) - len(inside),
         thin_stretches=thin,
