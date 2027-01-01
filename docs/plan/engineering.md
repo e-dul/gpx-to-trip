@@ -147,7 +147,11 @@ Wikipedia at home for a while that evening. Whether that was a block was never c
 a minute, a geosearch 1 s apart, a refusal waited out up to 15 s and tried once more;
 Overpass a 429 retried once.
 
-**What it lacks**, as read in the code:
+**Built since** (2026-12-31 and 2027-01-01; docs/plan/slice-17.md § *Tasks*, 1): a service's wait holds
+every request to it, a missing contact is warned of, and scripts ask through one module that stops
+at the second refusal. No cap, by the owner's decision. The list below is as it was before.
+
+**What it lacked**, as read in the code:
 
 - **It does not stop.** A request refused twice fails alone, and the next one is sent.
 - **The budget is one call's.** `Pace` is made anew by each `prefetch_all`, so two

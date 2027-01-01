@@ -17,6 +17,7 @@ from gpx_to_trip import overpass
 from gpx_to_trip.overpass_cache import cache_key
 from gpx_to_trip.recorded import Replay, recording_name
 from gpx_to_trip_tools import record_responses as record
+from gpx_to_trip_tools.asking import Asker
 
 ENDPOINT = "https://overpass.example/api/interpreter"
 AT = "2026-11-13T18:49:58.000000Z"
@@ -270,14 +271,15 @@ def test_pages_are_recorded_as_answered_and_not_fetched_twice(tmp_path):
 
     asked: list[str] = []
 
-    def get(url: str) -> tuple[int, str, str]:
+    def get(url: str, timeout_s: float) -> tuple[int, str, str]:
         asked.append(url)
         if "gone" in url:
             raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
         return 200, "application/json", url
 
     run, out = _prefetched(tmp_path), tmp_path / "pages"
-    assert record.pages([run], out, "", get, pause_s=0) == (5, 1, 0)
+    asker = Asker(get, sleep=lambda s: None)
+    assert record.pages([run], out, "", asker) == (5, 1, 0, 0)
 
     replay = Replay(out)
     assert replay.prefetch("https://data.example/Q1.json", 1.0)[2] == "https://data.example/Q1.json"
@@ -285,8 +287,33 @@ def test_pages_are_recorded_as_answered_and_not_fetched_twice(tmp_path):
         replay.prefetch("https://gone.example/", 1.0)
 
     asked.clear()
-    assert record.pages([run], out, "", get, pause_s=0) == (0, 0, 5)
+    assert record.pages([run], out, "", asker) == (0, 0, 5, 0)
     assert asked == []
+
+
+def test_a_refusal_is_no_recording_and_the_second_leaves_the_rest(tmp_path, capsys):
+    """A 429 written as a page's answer would be what every replay reads (D-80b)."""
+    import urllib.error
+
+    run, out = tmp_path / "refused", tmp_path / "pages"
+    (run / "workers").mkdir(parents=True)
+    urls = [f"https://pl.wikipedia.org/api/rest_v1/page/summary/{n}" for n in "ABCD"]
+    document = {"fetched": [{"url": url} for url in urls]}
+    (run / "workers" / "prefetch-001.json").write_text(json.dumps(document))
+    asked: list[str] = []
+
+    def get(url: str, timeout_s: float) -> tuple[int, str, str]:
+        asked.append(url)
+        if len(asked) > 1:
+            raise urllib.error.HTTPError(url, 429, "Too Many Requests", None, None)
+        return 200, "application/json", "{}"
+
+    made = record.pages([run], out, "", Asker(get, sleep=lambda s: None))
+    assert made == (1, 0, 0, 3)
+    assert asked == [urls[0], urls[1], urls[1]]
+    assert len(list(out.iterdir())) == 1
+    said = capsys.readouterr().err
+    assert "to ask: 4 Wikipedia and Wikidata, 0 websites" in said and "stopped" in said
 
 
 def test_pages_are_refused_inside_the_repository(capsys):

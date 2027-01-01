@@ -17,6 +17,7 @@ from helpers.cli_helpers import (
     _write,
 )
 
+from gpx_to_trip.constants.network import CONTACT_ENVIRONMENT
 from gpx_to_trip.constants.research import RESEARCH_BUDGET, ResearchBudget
 from gpx_to_trip.models.request import RiderPreferences, TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
@@ -743,3 +744,17 @@ def test_query_research_without_a_merge_is_refused(capsys, tmp_path, offline_fet
     _, envelope = _run(capsys, "query-research", "--run", run)
 
     assert "research_missing" in _issue_codes(envelope)
+
+
+def test_a_runs_prefetches_warn_of_a_missing_contact_once(
+    capsys, tmp_path, monkeypatch, offline_fetch
+):
+    monkeypatch.delenv(CONTACT_ENVIRONMENT, raising=False)
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run)
+    _, first = _run(capsys, "prefetch-references", "--run", run)
+    _, second = _save_plan(capsys, tmp_path, run, _plan(11, 12))
+
+    assert offline_fetch
+    assert "contact_missing" in _issue_codes(first)
+    assert "contact_missing" not in _issue_codes(second)

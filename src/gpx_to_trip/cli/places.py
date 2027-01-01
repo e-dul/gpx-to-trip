@@ -17,7 +17,7 @@ from gpx_to_trip.cli.parsing import (
     add_command,
     add_run_option,
 )
-from gpx_to_trip.cli.support import call_parameters, progress
+from gpx_to_trip.cli.support import call_parameters, contact_issues, progress
 from gpx_to_trip.constants.network import DEFAULT_ENDPOINT, DEFAULT_QUERY_BUDGET
 from gpx_to_trip.constants.places import (
     CARRY_PARAMETERS,
@@ -280,6 +280,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         [
             *place_issues(survey),
             *discarded_issues(found.discarded),
+            *contact_issues(run, sent=evidence.asked_a_server),
         ],
     )
 
@@ -363,6 +364,10 @@ class _Evidence:
         for asked in request.shared_by or (name,):
             took = elapsed_s if asked == name else 0.0
             self.fetch_log.setdefault(asked, []).append((cached, age_s, took))
+
+    @property
+    def asked_a_server(self) -> bool:
+        return any(not cached for chunks in self.fetch_log.values() for cached, _, _ in chunks)
 
 
 def _search(

@@ -5,14 +5,10 @@
 2026-12-31 (§ *Settled by the owner*). Slice 16 closed on 2026-12-31.
 
 **To pick up.** Both tests with the map server were sent on 2027-01-01 and all answered
-(§ *The query benchmark*, *The second day*). Tasks 2 and 3 are built; of task 1, the shared wait and
-the websites' timeout; of task 8, both query forms, the two groups and the planner's steps (its
-*Built*), on 1.7.0. Left:
-
-1. *The rest of task 1*: the missing-contact warning, `look_up.py`, `record_responses.py` on the
-   package's connection, the test that no script opens its own; then the version.
-2. After it 5, 4, 6 and 7, whose experiments come first. Read § *Settled by the owner* first. Each
-   item's evidence is still where its row names it, most of it in v2.md.
+(§ *The query benchmark*, *The second day*). Tasks 1, 2 and 3 are built, and of task 8 both query
+forms, the two groups and the planner's steps (its *Built*); the core is 1.7.2. Left: 5, 4, 6 and 7,
+whose experiments come first, in that order, then 9 to 11. Read § *Settled by the owner* first. Each
+item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
 
@@ -625,6 +621,22 @@ L a stored shape or a new command with every reader of it.
 - *Done when.* Unit tests with a stand-in server show the shared wait and the stop. A repository
   test fails on a script that opens a connection of its own.
 - *Differences:* none. *Instructions:* none. *Decisions:* D-80b, D-11.
+- *Built* (the shared wait and the timeouts before; the rest 2027-01-01, 1.7.2). Nothing was sent to
+  any service to build or test it.
+  - *The warning* is `contact_missing`, from the first call of a run that asks a server; a replay or an
+    all-cached search gives none. A new issue code, yet a patch, by the owner's rule of 2026-12-30.
+  - *One way for scripts to ask*, `gpx_to_trip_tools.asking`: one pace for a whole call, ended by the
+    second refusal, or by a wait over 15 s. `look_up.py` and `record_responses.py --pages` both use it.
+    The core gained a `pace` to pass to `prefetch_all`, and `paced_get` made public.
+  - *`record_responses.py --pages`* prints how many it will ask for. It no longer writes a Wikimedia
+    refusal as a page's answer, and exits 2 with pages left.
+  - *`bench_endpoints.py`* read the status page on a connection of its own; it uses the package's now.
+  - *The repository test* (`tests/repo/test_connections.py`) lets one file through, `smoke_web.py`, which
+    asks the web UI it started on this machine. It reads imports, so a program inside a string is not seen.
+  - *Checked:* the suite; the 16 scenarios against `9a54792`, no difference; `look_up.py` printed unsent
+    on `20261230T144124Z-multi-day`. Not seen: a live lookup, and the warning in a live run.
+  - *Seen, not built:* `test_two_replays_of_one_version_answer_alike` fails on a busy machine. The
+    prefetch's message holds its seconds, and «0.1 s» against «0.0 s» reads as a difference.
 
 **2. Three small fixes** (17, 15, 16; S)
 
@@ -794,7 +806,24 @@ Designed and agreed by the owner on 2027-01-01.
   On 2026-12-27 the read-back was the turn's last message, and arrived. So the likely cause is its place
   before a call, not the wording; why it is stored so is not known (Claude Code 2.1.358, 2.1.357 before).
   *Step 0 changed for it* (owner: «go ahead with the step 0 change»): while the search runs, the opening is the
-  turn's last message, no call after it. Not yet seen in a live run: the next smoke run checks it.
+  turn's last message, no call after it. Seen to work in the next run, once.
+- *The third live smoke run, both groups broad* (2027-01-01 11:54 UTC, 9a54792 with the default form set to
+  `broad` in the trial folder alone, `~/gpx-trial-17-broad`; closed, reliable, $3.37, 919 s, 5 rider messages).
+  The opening reached the rider, at 38 s, with every value read back.
+
+  | Seconds of query | 1.7.0, mixed | 1.7.1, mixed | both broad |
+  |---|---:|---:|---:|
+  | First group, the same queries in all three | 65 | 100 | 44 |
+  | Second group | 55 | 95 | 42 |
+  | Second over first | 0.84 | 0.95 | 0.94 |
+
+  Beside the server's speed that hour the second group gained nothing, as the trial found on this track. The
+  places are the same 1023 in all three runs; the second group's answers were 188 KB against 110 KB. The
+  rider was shown the days at 86 s, which is the first group's speed, not the form's.
+  *Two labels missed, neither by the query*: `day-2-starts-at-10` and `day-1-untouched`. The rider model
+  accepted before its last turning point was due, so day 2's later start was never asked for, and day 1
+  changed by the fill it asked for after the first saved plan. That came of the planner's order: told that
+  food and supplies were its pick, it saved a plan (463 s) before showing any day with its stops (486 s).
 - *How its effect is measured.* A live smoke run starts with an empty cache, so the earlier live
   ones on `multi-day-short` are a baseline (owner, 2027-01-01): from `new-run` to discovery's end
   242 s (2026-12-17), 138 s (2026-12-26) and 138 s (2026-12-27), of which 224, 105 and 116 s searching.

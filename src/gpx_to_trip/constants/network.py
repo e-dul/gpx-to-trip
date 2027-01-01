@@ -81,6 +81,9 @@ WIKIMEDIA_PER_MINUTE = 200
 # "server asking for 10s is still ok, but 30 is not worth it").
 RETRY_CEILING_S = 15.0
 
+# One prefetch request's socket timeout: a summary answers in well under a second.
+FETCH_TIMEOUT_S = 10.0
+
 # A server's refusal, as distinct from a page that is not there.
 REFUSED_STATUSES = frozenset({429, 503})
 

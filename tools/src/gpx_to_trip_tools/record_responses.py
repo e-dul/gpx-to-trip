@@ -33,8 +33,10 @@ server: a cached answer has no such time and is refused.
 every URL the named runs' prefetches requested is fetched now, live, and its
 answer written as a recording into DIR. They are third parties' pages, so DIR
 is outside the repository and is never committed; a committed test's are
-authored stand-ins. A URL DIR already holds is not fetched again, so naming a
-later run tops the set up.
+authored stand-ins. How many it asks for is printed first. They are asked at the
+prefetch's pace (`asking`): a refusal is never written as an answer, and a second
+one ends the call. A URL DIR already holds is not fetched again, so the same
+command goes on where it ended, and naming a later run tops the set up.
 
 **Re-recording**, by hand and live: a fresh run over the track with the cache
 off (`find-places-along-route --no-cache`), then this script into a scratch
@@ -47,7 +49,8 @@ writes nothing, so a bad answer never becomes the baseline replays trust. A
 track with no probe file is recorded unguarded, said on stderr;
 `--skip-probes` records a miss anyway.
 
-Exit codes: 0 written; 1 nothing written, the reason on stderr.
+Exit codes: 0 written; 1 nothing written, the reason on stderr; 2 pages left
+unasked or refused, the same command asks for them.
 """
 
 from __future__ import annotations
@@ -57,19 +60,19 @@ import html
 import json
 import re
 import sys
-import time
 import urllib.error
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.overpass import status_url
 from gpx_to_trip.overpass_cache import cache_key
-from gpx_to_trip.prefetch import fetch
+from gpx_to_trip.prefetch.pace import wikimedia
 from gpx_to_trip.recorded import recording, recording_name
 from gpx_to_trip.runs import open_run
 from gpx_to_trip_tools import probes
+from gpx_to_trip_tools.asking import Asker, Stopped, Unanswered, contact_note
 from gpx_to_trip_tools.paths import REPO
 
 # Tag keys holding a contact: personal data in a fixture (testing § 8).
@@ -244,13 +247,16 @@ def requested_urls(run: Path) -> set[str]:
     return urls
 
 
-def _page(url: str, get: Callable[[str], tuple[int, str, str]]) -> dict[str, Any]:
-    """One URL's answer as a recorded attempt, a failure kept as the failure it was."""
+def _page(url: str, asker: Asker) -> dict[str, Any]:
+    """One URL's answer as a recorded attempt, a failure kept as the failure it was.
+
+    A Wikimedia refusal is no answer: ``Unanswered``.
+    """
     try:
-        status, content_type, body = get(url)
+        status, content_type, body = asker.page(url)
     except urllib.error.HTTPError as error:
         return {"status": error.code}
-    except (urllib.error.URLError, TimeoutError, OSError) as error:
+    except OSError as error:
         return {"error": str(getattr(error, "reason", error)) or type(error).__name__}
     return {"status": status, "content_type": content_type, "body": body}
 
@@ -259,29 +265,38 @@ def pages(
     runs: Iterable[Path],
     out: Path,
     note: str,
-    get: Callable[[str], tuple[int, str, str]] = fetch.http_get,
-    pause_s: float = 0.5,
-) -> tuple[int, int, int]:
-    """The runs' prefetch URLs recorded into ``out``: written, of them failed, already held."""
+    asker: Asker | None = None,
+) -> tuple[int, int, int, int]:
+    """The runs' prefetch URLs recorded into ``out``: written, of them failed, already held, left."""
+    asker = asker or Asker()
     urls = set().union(*(requested_urls(run) for run in runs))
     if not urls:
         raise ValueError("the runs hold no prefetch request")
     out.mkdir(parents=True, exist_ok=True)
-    written = failed = held = 0
-    for url in sorted(urls):
-        path = out / recording_name("prefetch", url)
-        if path.exists():
-            held += 1
+    paths = {url: out / recording_name("prefetch", url) for url in sorted(urls)}
+    asked = {url: path for url, path in paths.items() if not path.exists()}
+    ours = sum(map(wikimedia, asked))
+    print(
+        f"to ask: {ours} Wikipedia and Wikidata, {len(asked) - ours} websites{contact_note()}",
+        file=sys.stderr,
+    )
+    written = failed = 0
+    for url, path in asked.items():
+        try:
+            attempt = _page(url, asker)
+        except Stopped as stop:
+            print(f"record_responses: stopped: {stop}", file=sys.stderr)
+            break
+        except Unanswered as refusal:
+            print(f"record_responses: not answered, {url}: {refusal}", file=sys.stderr)
             continue
-        attempt = _page(url, get)
-        time.sleep(pause_s)
         item = recording(
             "prefetch", url, [attempt], recorded_at=datetime.now(UTC).isoformat(), note=note
         )
         path.write_text(json.dumps(item, ensure_ascii=False, indent=1) + "\n", "utf-8")
         written += 1
         failed += "body" not in attempt
-    return written, failed, held
+    return written, failed, len(paths) - len(asked), len(asked) - written
 
 
 def guard(run: Path) -> str | None:
@@ -321,9 +336,12 @@ def main(argv: list[str]) -> int:
         if args.pages:
             if args.out.resolve().is_relative_to(REPO):
                 raise ValueError("third parties' pages are kept outside the repository")
-            written, failed, held = pages(args.run, args.out, args.note.strip())
-            print(f"wrote {written} pages to {args.out}, {failed} of them failures, {held} held")
-            return 0
+            written, failed, held, left = pages(args.run, args.out, args.note.strip())
+            print(
+                f"wrote {written} pages to {args.out}, {failed} of them failures, {held} held, "
+                f"{left} left"
+            )
+            return 2 if left else 0
         if len(args.run) != 1:
             raise ValueError("one run at a time without --pages")
         (run,) = args.run

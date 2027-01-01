@@ -29,7 +29,7 @@ from helpers.cli_helpers import (
 from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip import overpass
-from gpx_to_trip.constants.network import DEFAULT_ENDPOINT
+from gpx_to_trip.constants.network import CONTACT_ENVIRONMENT, DEFAULT_ENDPOINT
 from gpx_to_trip.constants.places import FIRST_PASS
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models.request import TripRequest
@@ -1762,3 +1762,16 @@ def test_by_default_the_first_group_is_one_request_a_chunk_and_the_places_are_th
             assert "query_form" not in envelope["data"]["detail"]["parameters"]
     broad, exact = found.values()
     assert broad == exact
+
+
+def test_a_search_with_no_contact_warns_once_and_a_cached_one_never(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    monkeypatch.delenv(CONTACT_ENVIRONMENT, raising=False)
+    _fake_overpass(monkeypatch)
+    run = _wanting(capsys, tmp_path, "water")
+    first = _find_water(capsys, run, multi_day_gpx)
+    assert _issue(first, "contact_missing")["severity"] == "warning"
+
+    again = _wanting(capsys, tmp_path, "water", slug="again")
+    assert "contact_missing" not in _issue_codes(_find_water(capsys, again, multi_day_gpx))

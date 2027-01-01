@@ -36,6 +36,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
 from gpx_to_trip.constants.network import (
+    FETCH_TIMEOUT_S,
     MAX_BODY_BYTES,
     MIN_INTERVAL_S,
     REFUSED_STATUSES,
@@ -63,6 +64,7 @@ __all__ = [
     "chosen",
     "host",
     "http_get",
+    "paced_get",
     "picks",
     "prefetch",
     "prefetch_all",
@@ -71,13 +73,11 @@ __all__ = [
     "summary_url",
 ]
 
-# Per fetch. A summary answers in well under a second; a slow operator site is
-# given up on sooner, and the failure is recorded.
-_FETCH_TIMEOUT_S = 10.0
+# A slow operator site is given up on sooner than Wikimedia, and the failure is recorded.
 _WEBSITE_TIMEOUT_S = 5.0
 
 
-def http_get(url: str, timeout_s: float = _FETCH_TIMEOUT_S) -> tuple[int, str, str]:
+def http_get(url: str, timeout_s: float = FETCH_TIMEOUT_S) -> tuple[int, str, str]:
     """GET ``url``: the HTTP status, the content type and the body as text."""
     request = urllib.request.Request(url, headers={"User-Agent": user_agent()})
     with urllib.request.urlopen(request, timeout=timeout_s) as response:
@@ -138,7 +138,7 @@ class _Refusal(Exception):
         super().__init__(message)
 
 
-def _get(
+def paced_get(
     url: str, transport: Transport, timeout_s: float, pace: Pace, refusals: list[Refused]
 ) -> tuple[int, str, str]:
     """One request in its turn; a Wikimedia refusal waited out and tried once more (D-80).
@@ -188,7 +188,7 @@ def _one(
     try:
         if url.startswith("wikidata:"):
             _, lang, entity_url = url.split(":", 2)
-            status, _, body = _get(entity_url, transport, timeout_s, pace, refusals)
+            status, _, body = paced_get(entity_url, transport, timeout_s, pace, refusals)
             if status >= 400:
                 raise LookupError(f"HTTP {status}")
             entity = next(iter(json.loads(body)["entities"].values()))
@@ -196,7 +196,7 @@ def _one(
             if not link:
                 raise LookupError(f"the Wikidata entity has no {lang} Wikipedia article")
             url = summary_url(lang, link["title"])
-        status, content_type, body = _get(url, transport, timeout_s, pace, refusals)
+        status, content_type, body = paced_get(url, transport, timeout_s, pace, refusals)
         retrieved = clock()
         if status >= 400:
             raise LookupError(f"HTTP {status}")
@@ -260,7 +260,7 @@ def prefetch(
     lang: str,
     transport: Transport | None = None,
     sleep: Callable[[float], None] | None = None,
-    timeout_s: float = _FETCH_TIMEOUT_S,
+    timeout_s: float = FETCH_TIMEOUT_S,
     clock: Callable[[], datetime] | None = None,
     geosearch: Collection[str] = (),
 ) -> list[Fetched]:
@@ -378,13 +378,14 @@ def prefetch_all(
     lang: str,
     transport: Transport | None = None,
     sleep: Callable[[float], None] | None = None,
-    timeout_s: float = _FETCH_TIMEOUT_S,
+    timeout_s: float = FETCH_TIMEOUT_S,
     clock: Callable[[], datetime] | None = None,
     geosearch: Collection[str] = (),
     earlier: Earlier | None = None,
     homepage: Callable[[RankedPlace, str], str | None] | None = None,
     concurrent: bool | None = None,
     monotonic: Callable[[], float] = time.monotonic,
+    pace: Pace | None = None,
 ) -> Prefetched:
     """Fetch every reference of ``places`` not already in the run, paced (D-80).
 
@@ -398,14 +399,15 @@ def prefetch_all(
 
     The pace is ``prefetch.pace``'s: concurrent against the network, in the
     order planned where a ``transport`` is given (a test, a replay), unless
-    ``concurrent`` says otherwise; ``monotonic`` is the pace's clock. ``clock``
-    says when an answer arrived, now by default; a replayed one takes its
-    recording's fetch time (D-100).
+    ``concurrent`` says otherwise; ``monotonic`` is the pace's clock. A caller
+    making several calls gives them one ``pace`` in place of those, so they
+    share its budget. ``clock`` says when an answer arrived, now by default; a
+    replayed one takes its recording's fetch time (D-100).
     """
     get = transport or http_get
     now = clock or _now
     before = earlier or Earlier()
-    pace = Pace(
+    pace = pace or Pace(
         sleep=sleep or time.sleep,
         interval_s=MIN_INTERVAL_S,
         concurrent=transport is None if concurrent is None else concurrent,

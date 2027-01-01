@@ -88,6 +88,7 @@ uv run python scripts/testing/grade_run.py runs/<run>   # the shared graders' pr
 uv run python scripts/testing/replay_versions.py [--ref <commit>] [--expect '<pattern>'] [--read-through <kind>=<module>:<class>]   # every scenario under two versions, each on its own fixtures: what differs, the first failing step, and the time (testing § 6)
 uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl]   # the run benchmark against its last record (testing § 4)
 uv run python scripts/inspect/dev_page.py runs/<run> [--out PATH]   # a run's intermediate data as one HTML page in the procedure's step order, beside the run as runs/<run-id>-dev.html
+uv run python scripts/inspect/look_up.py --service wikipedia|overpass [--run runs/<run>] [--file PLACES] [--send] PLACE...   # places by id or name at Wikipedia or OpenStreetMap: the requests counted by kind, sent only with --send, ended by the second refusal, gone on with by the same command. Never a script of your own
 ```
 
 `scripts/` holds development scripts, not package commands, one folder each
@@ -95,7 +96,8 @@ by who runs them: `runtime/` what the planning skill runs during a run
 (`export_dialogue.py`), `testing/` the test machinery pytest imports and a
 developer runs (replay, extraction, recordings, variants, the dry run, the
 graders, the sweep), `measure/` what reports a run's or a session's figures,
-`inspect/` what shows a run's documents to read by eye (the dev page),
+`inspect/` what shows a run's documents to read by eye (the dev page) and looks a
+place up,
 `repo/` the repository's upkeep. What another script, a test of something else or
 the web UI needs is a module of `gpx_to_trip_tools` (`tools/`), imported by name;
 its file here is then the command alone. `uv sync` installs the package with the

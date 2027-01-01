@@ -157,10 +157,10 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `steps.stages` | `propose_stages` and `select_variant` (§4) |
 | `steps.ranking` | `rank_days`: the selected days' candidates cut and ordered (D-78) |
 | `steps.change` | `apply_change`: a rider's answer through the steps above, in order, up to the first that cannot go on; the one step that imports others (D-122) |
-| `cli.prefetching` | The prefetch as the run records it, shared by the two commands that go online for it: the run's earlier prefetches read and carried, a chain's homepage left to the store, a research plan's candidates as the top-up reads them, the call written (D-80) |
 | `cli.parsing` | The parser every command is built on: a usage error in the envelope, each command's line and manual for `--help --verbose`, `emit`, the shared `--run` and `--field` with its projection, and the options several commands share (`--places`, `--bin-km`, `--ascent-threshold-m`), each command passing in its own reason |
 | `cli.short` | The short view a command prints by default: what the next step reads, the record of a document read cut to its path, run-relative paths, and the paths left out in `omitted`; applied by `cli.app` where `--field` is |
-| `cli.support` | What the groups share that reads no run: a call's options as a document's row records them (`call_parameters`), the progress line, the days `--day` names, and the write of a worker's result |
+| `cli.support` | What the groups share that reads no document of a run: a call's options as a document's row records them (`call_parameters`), the progress line, the days `--day` names, the write of a worker's result, and the warning that no contact is set |
+| `cli.prefetching` | The prefetch as the run records it, shared by the two commands that go online for it: the run's earlier prefetches read and carried, a chain's homepage left to the store, a research plan's candidates as the top-up reads them, the call written (D-80) |
 | `cli.<group>` | One group of subcommands: their parsers, handlers, and response prose |
 | `cli.app` | `main`, the event log, parser assembly; `cli` re-exports `main` |
 

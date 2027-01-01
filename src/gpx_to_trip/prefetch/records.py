@@ -182,7 +182,7 @@ def top_up_places(
             ref = candidate.place_ref
             if any(p.ref == ref for p in places):
                 continue
-            place = (ranked.place(ref) if ranked else None) or _as_ranked(
+            place = (ranked.place(ref) if ranked else None) or as_ranked(
                 list(discovered.get(candidate.osm_key, [])), ref
             )
             if place is None:
@@ -194,7 +194,7 @@ def top_up_places(
     return places, geosearch, ranking_lang(ranking)
 
 
-def _as_ranked(found: list[Place], ref: str) -> RankedPlace | None:
+def as_ranked(found: list[Place], ref: str) -> RankedPlace | None:
     """A discovered place as the prefetch reads one, for a candidate the ranking does not hold."""
     if not found:
         return None

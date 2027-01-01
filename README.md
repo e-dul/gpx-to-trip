@@ -123,7 +123,7 @@ You need:
   Overpass, Wikipedia, Wikidata and the places' websites names yours in its
   User-Agent, as their operators ask. Without it, Wikimedia counts the
   client as unidentified and allows it 10 requests a minute, so some of a
-  run's summaries can fail to fetch.
+  run's summaries can fail to fetch; the run warns of it once.
 
 ```bash
 git clone https://github.com/e-dul/gpx-to-trip.git

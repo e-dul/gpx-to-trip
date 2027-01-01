@@ -1,11 +1,12 @@
-"""Shared pieces of the command line interface that read no run.
+"""Shared pieces of the command line interface that read no document of a run.
 
 A call's options as a document's row records them, the progress line of a slow
-call, the days a repeatable option names, and the write two commands share of a
-worker's result. What a command reads a run through is
-:mod:`gpx_to_trip.steps.reading`; the parser and the options every command
-shares are :mod:`gpx_to_trip.cli.parsing`. Separate from :mod:`gpx_to_trip.cli`
-so a command module can use them without importing the module that imports it.
+call, the days a repeatable option names, the write two commands share of a
+worker's result, and the warning the commands that go online share. What a
+command reads a run through is :mod:`gpx_to_trip.steps.reading`; the parser and
+the options every command shares are :mod:`gpx_to_trip.cli.parsing`. Separate
+from :mod:`gpx_to_trip.cli` so a command module can use them without importing
+the module that imports it.
 """
 
 from __future__ import annotations
@@ -15,16 +16,21 @@ import sys
 from collections.abc import Sequence
 from typing import Any
 
+from gpx_to_trip.constants.network import CONTACT_ENVIRONMENT
 from gpx_to_trip.constants.research import WORKER_RESULT
 from gpx_to_trip.models.research import WorkerResult
+from gpx_to_trip.recorded import from_environment
 from gpx_to_trip.runs import Run
+from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.runs import Document
+from gpx_to_trip.utils.network import contact
 from gpx_to_trip.utils.text import slug
 
 __all__ = [
     "DAY_OPTION_HELP",
     "asked_days",
     "call_parameters",
+    "contact_issues",
     "progress",
     "worker_slug",
     "write_worker_result",
@@ -78,6 +84,31 @@ def write_worker_result(run: Run, result: WorkerResult, derived_from: Sequence[s
         parameters={"worker": result.worker, "research_plan": result.research_plan_version},
         derived_from=derived_from,
     )
+
+
+def contact_issues(run: Run, sent: bool) -> list[Issue]:
+    """The warning that requests went out with no contact, once a run (D-80).
+
+    ``sent`` says whether the call asked a server; a replay never does. The
+    run's events say whether an earlier call warned already.
+    """
+    if not sent or contact() or from_environment() is not None:
+        return []
+    code = "contact_missing"
+    if any(code in (event.get("issue_codes") or []) for event in run.events()):
+        return []
+    return [
+        Issue(
+            code=code,
+            severity="warning",
+            message=(
+                f"{CONTACT_ENVIRONMENT} is not set, so this run's requests name no one to "
+                "reach. Wikimedia allows such a client fewer requests, and some summaries "
+                "may fail to fetch. Set it to an e-mail address or a URL before the next run."
+            ),
+            detail={"variable": CONTACT_ENVIRONMENT},
+        )
+    ]
 
 
 def worker_slug(value: str) -> str:

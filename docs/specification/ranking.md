@@ -227,9 +227,11 @@ counting the prefetch against A-17 (the cap is the agents').
   no worker's spend.
 - **The bounds**, as discovery's are: one user agent, a 10 s timeout per
   fetch, the pace D-80b sets. The user agent names the project, its version
-  and the contact `GPX_TO_TRIP_CONTACT` sets, read at each request; unset or
-  blank, no contact, and no issue in a response (a throttled fetch reports as
-  a failed one). Discovery's requests carry the same user agent (D-11).
+  and the contact `GPX_TO_TRIP_CONTACT` sets, read at each request. Unset or
+  blank, no contact is sent, and the first call of the run that asks a server
+  warns of it (`contact_missing`), once a run; a replay or a cached answer asks
+  none (owner, 2026-12-31). Discovery's requests carry the same user agent
+  (D-11).
 
 ### D-80a — What the prefetch carries across a run, settles, and keeps as text
 
@@ -306,6 +308,12 @@ the run.
   15 s is not sent and its fetch fails, saying so. The search service's busy
   error, which is no refusal of the service, holds the searches alone.
 - *Timeouts*: a website is given up on after 5 s, Wikimedia after 10.
+- *Development scripts* ask through the package's two network modules, at one
+  such pace for the whole call, and end at the second refusal (a 429, a 5xx, a
+  lost connection, a busy search): on 2026-12-30 a script of ours that went on
+  after them was followed by the owner losing access to Wikipedia. No cap on
+  requests, since a chosen figure would mostly be wrong (owner, 2026-12-31).
+  `tests/repo/test_connections.py` fails on a script that opens its own.
 
 ### D-80c — A linkless sight is geosearched, and matched by a name rule
 

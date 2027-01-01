@@ -86,7 +86,6 @@ import statistics
 import sys
 import time
 import urllib.error
-import urllib.request
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -98,9 +97,8 @@ from gpx_to_trip.constants.network import (
 )
 from gpx_to_trip.constants.places import CATEGORIES, Category
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.overpass import filter_count, http_transport
+from gpx_to_trip.overpass import filter_count, http_status, http_transport, status_url
 from gpx_to_trip.utils.geo import Point, TrackIndex, cumulative_distances_m, decimate_indices
-from gpx_to_trip.utils.network import user_agent
 
 # The circles' vertex spacing as a fraction of the radius, as the package sent
 # them before rectangles replaced them (D-11). Bench-only, so the two forms
@@ -513,12 +511,9 @@ def read_status(endpoint: str) -> Status:
     The endpoint is derived from the interpreter URL rather than configured,
     because the two are the same instance by definition.
     """
-    url = endpoint.rsplit("/", 1)[0] + "/status"
-    request = urllib.request.Request(url, headers={"User-Agent": user_agent()})
     status = Status(endpoint=endpoint)
     try:
-        with urllib.request.urlopen(request, timeout=30.0) as response:
-            body = response.read().decode("utf-8", errors="replace")
+        body = http_status(status_url(endpoint), timeout_s=30.0)
     except (urllib.error.HTTPError, urllib.error.URLError, OSError) as exc:
         status.error = f"{type(exc).__name__}: {exc}"
         return status
