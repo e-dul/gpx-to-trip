@@ -32,7 +32,7 @@ from gpx_to_trip.models.stop_candidates import (
 )
 from gpx_to_trip.models.stops import StopSpan
 from gpx_to_trip.place_rules import priority_rank
-from gpx_to_trip.settlements import distance_m
+from gpx_to_trip.settlements import addressed_in, distance_m, label_point, majority_town
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.utils.geo import Point, haversine_m
 from gpx_to_trip.utils.text import fold
@@ -209,18 +209,24 @@ def _within_reach(places: Iterable[Place], at_km: float, window_km: float) -> li
 class _Town:
     """The settlement a reading names, its stretch of the route, and its places."""
 
-    node: Place
+    name: str
+    # Its ``place`` node, or the middle one of the places addressed in it.
+    anchor: Place
     # The D-27 windows labelled with it; empty where it has none.
     spans: list[StopSpan]
     members: list[Place]
+    # The pass, for a town known from addresses alone; empty where it has a node.
+    addressed: Sequence[Place] = ()
 
     def holds(self, at_km: float) -> bool:
         """Whether a kilometre lies in the town as the route sees it: inside one
         of its windows, or within the settlement radius of its node where it has
-        none."""
+        none. A town known from addresses holds what they label with it too."""
+        if self.addressed and label_point(self.addressed, at_km) == [self.name]:
+            return True
         if self.spans:
             return any(w.from_km <= at_km <= w.to_km for w in self.spans)
-        return distance_m(self.node, at_km) <= SETTLEMENT_RADIUS_M
+        return distance_m(self.anchor, at_km) <= SETTLEMENT_RADIUS_M
 
     def within(self, places: Sequence[Place]) -> list[Place]:
         """The services among ``places`` inside the town: in one of its windows,
@@ -228,7 +234,7 @@ class _Town:
         services = [p for p in places if p.category not in LABEL_CATEGORIES]
         if self.spans:
             return [p for p in services if any(w.from_km <= p.at_km <= w.to_km for w in self.spans)]
-        origin = Point(self.node.lat, self.node.lon)
+        origin = Point(self.anchor.lat, self.anchor.lon)
         return [
             p for p in services if haversine_m(origin, Point(p.lat, p.lon)) <= SETTLEMENT_RADIUS_M
         ]
@@ -236,7 +242,8 @@ class _Town:
     def extent(self) -> str:
         if self.spans:
             return f"km {min(w.from_km for w in self.spans):g}-{max(w.to_km for w in self.spans):g}"
-        return f"within {SETTLEMENT_RADIUS_M:.0f} m of its node at km {self.node.at_km:.1f}"
+        what = "its addresses around" if self.addressed else "its node at"
+        return f"within {SETTLEMENT_RADIUS_M:.0f} m of {what} km {self.anchor.at_km:.1f}"
 
 
 def _town(
@@ -248,7 +255,11 @@ def _town(
     (D-55). Its places are those inside the D-27 windows labelled with it -- the
     town's extent as the route sees it -- or, where it has no window, those
     within the settlement radius of the node. Two nodes of the name are a
-    judgement, as two places of one name are.
+    judgement, as two places of one name are. With no node it is the town the
+    places' addresses give, standing at the middle one of them.
+
+    A node's town takes only the windows its node lies in: one labelled with it
+    by address alone names the stretch and adds nothing to the town (D-83).
     """
     wanted = fold(reading.settlement or "")
     nodes = {
@@ -256,6 +267,11 @@ def _town(
         for p in places
         if p.category in LABEL_CATEGORIES and any(name == wanted for _, name in _names(p))
     }
+    if not nodes and (found := addressed_in(places, wanted)):
+        name = majority_town(p.contact["addr:city"] for p in found) or wanted
+        spans = [w for w in windows if any(fold(n) == wanted for n in w.settlements or [])]
+        town = _Town(name, found[len(found) // 2], spans, [], places)
+        return replace(town, members=town.within(places))
     if not nodes:
         return UnresolvedResolution(
             reason=f"No settlement in the pass is called {reading.settlement!r}.",
@@ -277,8 +293,13 @@ def _town(
         )
     (node,) = nodes.values()
     label = fold(node.name or "")
-    spans = [w for w in windows if any(fold(name) == label for name in w.settlements or [])]
-    town = _Town(node=node, spans=spans, members=[])
+    spans = [
+        w
+        for w in windows
+        if w.from_km <= node.at_km <= w.to_km
+        and any(fold(name) == label for name in w.settlements or [])
+    ]
+    town = _Town(name=node.name or "", anchor=node, spans=spans, members=[])
     return replace(town, members=town.within(places))
 
 
@@ -302,8 +323,8 @@ def resolve_one(
         town = _town(reading, places, windows)
         if isinstance(town, UnresolvedResolution):
             return town
-        node, places, aside = town.node, town.members, town.within(aside)
-        where = f" in {node.name}"
+        places, aside = town.members, town.within(aside)
+        where = f" in {town.name}"
         if reading.name is None:
             # The town itself, labelling a position: the kilometre the reading
             # gave where the town holds it, else the node's (D-83).
@@ -311,25 +332,25 @@ def resolve_one(
             if at_km is not None and not town.holds(at_km):
                 return UnresolvedResolution(
                     reason=(
-                        f"The line names {node.name} and km {at_km:g}, and km {at_km:g} is "
-                        f"outside {node.name} as the route sees it ({town.extent()}): either "
+                        f"The line names {town.name} and km {at_km:g}, and km {at_km:g} is "
+                        f"outside {town.name} as the route sees it ({town.extent()}): either "
                         "the town or the kilometre is not the one meant."
                     ),
                     considered_total=0,
                 )
-            position = at_km if at_km is not None else node.at_km
+            position = at_km if at_km is not None else town.anchor.at_km
             in_town = [
                 p for p in places if reading.category is None or p.category == reading.category
             ]
             options = _ordered(
-                [(p, f"in {node.name}; which place answers it is not settled") for p in in_town],
+                [(p, f"in {town.name}; which place answers it is not settled") for p in in_town],
                 position,
                 priority,
                 by_offset=True,
             )
             return PositionResolution(
                 at_km=round(position, 3),
-                settlement=node.name,
+                settlement=town.name,
                 considered=options.listed,
                 considered_unnamed=options.unnamed,
             )

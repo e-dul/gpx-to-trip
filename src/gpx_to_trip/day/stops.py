@@ -33,7 +33,7 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import PlannedStop, StretchBackups
-from gpx_to_trip.settlements import label_point, label_span, near_point, near_span
+from gpx_to_trip.settlements import label_point, label_span, near_point, near_span, town_sources
 from gpx_to_trip.stops.backups import day_backups, only_service_removed
 from gpx_to_trip.stops.placement import place_day_stops
 from gpx_to_trip.stops.plan import derive_stop_plan
@@ -49,7 +49,8 @@ def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[Pl
     """Each stop with its settlement label and what is around it (D-83).
 
     An area break is labelled by span membership, a point stop by the nearest
-    node within the settlement radius; a stop with no position stays
+    node within the settlement radius, either by its addresses where it has no
+    node; a stop with no position stays
     unlabelled. The label is None where the pass did not search settlements,
     so it never reads as no town.
     """
@@ -445,7 +446,9 @@ def _decided(
             stop["osm_type"] = outcome.osm_type
             stop["osm_id"] = outcome.osm_id
         elif isinstance(outcome, PositionResolution) and outcome.settlement:
-            stop["source_ids"] += list(discovered.source_ids.get("settlement", []))
+            stop["source_ids"] += town_sources(
+                discovered.places, discovered.source_ids, outcome.settlement
+            )
             if not reading.name:
                 stop["town"] = outcome.settlement
             # Over a settlement the stop is on the route: no detour (D-83, D-86).

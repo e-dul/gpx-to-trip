@@ -19,8 +19,10 @@ import bisect
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.constants.places import LABEL_CATEGORIES, SETTLEMENT_RADIUS_M
 from gpx_to_trip.constants.route import MIN_FLAT_STRETCH_KM
 from gpx_to_trip.models.plan import DayPlan, Plan
+from gpx_to_trip.settlements import majority_town
 from gpx_to_trip.types.report import DayContent, MapContent, MapEnd, MapLabel, MapStop
 from gpx_to_trip.utils.geo import (
     Point,
@@ -57,23 +59,44 @@ def report_maps(
         return ()
     cumulative = cumulative_distances_m(points)
     settlements = _settlements(discovery)
+    addresses = _addresses(discovery)
     rows = {day.day: day for day in days}
     several = len(plan.days) > 1
     first = plan.days[0]
-    start = _nearest(settlements, point_at_km(points, cumulative, first.start_km))
+    start = _end_name(settlements, addresses, point_at_km(points, cumulative, first.start_km))
     # A day's start is the night before it, named as that night is.
     starts = [start] + [
         before.overnight.area
         if before.overnight is not None
-        else _nearest(settlements, point_at_km(points, cumulative, before.end_km))
+        else _end_name(settlements, addresses, point_at_km(points, cumulative, before.end_km))
         for before in plan.days[:-1]
     ]
     maps = [
-        _map(None, plan.days, start, rows, points, cumulative, settlements, numbered=not several)
+        _map(
+            None,
+            plan.days,
+            start,
+            rows,
+            points,
+            cumulative,
+            settlements,
+            addresses,
+            numbered=not several,
+        )
     ]
     if several:
         maps += [
-            _map(day.day, [day], name, rows, points, cumulative, settlements, numbered=True)
+            _map(
+                day.day,
+                [day],
+                name,
+                rows,
+                points,
+                cumulative,
+                settlements,
+                addresses,
+                numbered=True,
+            )
             for day, name in zip(plan.days, starts, strict=True)
         ]
     return tuple(maps)
@@ -87,6 +110,7 @@ def _map(
     points: Sequence[Point],
     cumulative: Sequence[float],
     settlements: Sequence[Mapping[str, Any]],
+    addresses: Sequence[tuple[Point, str]],
     *,
     numbered: bool,
 ) -> MapContent:
@@ -117,7 +141,11 @@ def _map(
                 )
         end = at(day.end_km)
         ends.append(MapEnd(day.day, end.lat, end.lon, day.end_km))
-        name = day.overnight.area if day.overnight is not None else _nearest(settlements, end)
+        name = (
+            day.overnight.area
+            if day.overnight is not None
+            else _end_name(settlements, addresses, end)
+        )
         if name is not None:
             named.append(MapLabel(name, end.lat, end.lon, True, day.end_km))
     named += _towns(settlements, (plan_days[0].start_km, plan_days[-1].end_km), named)
@@ -189,9 +217,10 @@ def track_profile(
     named: list[MapLabel] = []
     if discovery is not None:
         settlements = _settlements(discovery)
+        addresses = _addresses(discovery)
         length = cumulative[-1] / 1000.0
         for km, point in ((0.0, points[0]), (length, points[-1])):
-            name = _nearest(settlements, point)
+            name = _end_name(settlements, addresses, point)
             if name is not None and name not in {label.name for label in named}:
                 named.append(MapLabel(name, point.lat, point.lon, True, km))
         named += _towns(settlements, (0.0, length), named)
@@ -201,6 +230,28 @@ def track_profile(
 def profiled(day: DayContent) -> bool:
     """Whether the day's track has heights for at least half its km, so a profile is drawn."""
     return 2 * sum(b - a for a, b in day.flat_km or ()) <= day.distance_km
+
+
+def _addresses(discovery: Mapping[str, Any] | None) -> list[tuple[Point, str]]:
+    """Where each place with a town in its address is, and the town, an object once."""
+    found = {
+        (p.get("osm_type"), p.get("osm_id")): (
+            Point(lat=float(p["lat"]), lon=float(p["lon"])),
+            p["contact"]["addr:city"],
+        )
+        for p in (discovery or {}).get("places") or []
+        if p.get("category") not in LABEL_CATEGORIES and (p.get("contact") or {}).get("addr:city")
+    }
+    return list(found.values())
+
+
+def _end_name(
+    settlements: Sequence[Mapping[str, Any]], addresses: Sequence[tuple[Point, str]], point: Point
+) -> str | None:
+    """What a day's start or end is called: the nearest settlement, else its addresses' town."""
+    return _nearest(settlements, point) or majority_town(
+        city for at, city in addresses if haversine_m(point, at) <= SETTLEMENT_RADIUS_M
+    )
 
 
 def _nearest(settlements: Sequence[Mapping[str, Any]], point: Point) -> str | None:

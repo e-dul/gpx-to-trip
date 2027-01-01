@@ -179,7 +179,7 @@ Checked on 2026-12-31 against the code (core 1.6.0) and the recorded runs.
 
   `multi-day` ends near Tarnów, not shown to be in it: 8 addresses in its last 3 km, none within 300 m
   of the track. At `single-day-alt`'s end 22 places give Wrocław and none another town, but only
-  one of them within 300 m, so the reach is 1 km (§ *Tasks*, 3).
+  one of them within 300 m, so the reach is longer (§ *Tasks*, 3).
   About one place in ten near the track has a town in its address, and one spelling differs
   (Krakow). Not a query, so nothing is added to the wait.
 - *The castle loses to the chapel by 107 m.* Both carry a Wikipedia article, so the order
@@ -387,7 +387,8 @@ until it is checked against the page's own text.
       sends the route before the rider submits.
 25. **A stop's list of places** (5, 6, 7): agreed in shape; the layout waits for the build (§ *Places
     inside a stop*).
-26. **The city rule of task 3**, to be tried: the town most addresses within 1 km give, by two at least.
+26. **The city rule of task 3**: the town most addresses within 1.5 km give, by two at least, also
+    where the town's map point is in the pass but too far off (2027-01-01, in place of 1 km).
 27. **A dense area starts from today's density figures**, with further experiments before it is
     built (5; § *What is already known*, *Which stretch is a day's dense area*).
 28. **One slice** (12 above).
@@ -625,19 +626,40 @@ L a stored shape or a new command with every reader of it.
   test, and the unsent one a test that nothing is sent.
 - *Differences:* the shortened reason, on long tracks. *Instructions:* the two `query-places` forms.
 
-**3. The city a track enters** (2; S)
+**3. The city a track enters** (2; M)
 
-- *Core.* For each kilometre of the track, the town most addresses within 1 km of it give, where at
-  least two places give it and no settlement of the pass has that name. Its position is where
-  those addresses run, its source the places. A name only: which shops belong to it stays as
-  D-83 has it.
-- *Done when.* On the recorded answers `multi-day-alt` names Kraków at its end and `single-day-alt`
-  Wrocław; Trzebniów and Zgłobice, one place each, are not named.
-- *Differences:* the ends of those tracks, Zawiercie and Rudno. *Instructions:* none. *Decisions:* D-83.
+Designed and agreed by the owner on 2027-01-01.
+
+- *The rule.* A stop or a stretch is called by its map point, as today. Where it has none, by the
+  town that most addresses within 1.5 km give, where at least two give it and no other town ties.
+  Spellings count together (Krakow, Kraków), the commonest shown.
+- *Core.* Worked out where a label is needed, from the addresses the pass already holds: no stored
+  shape, since a town without a map object has no id to store. Read by the label of a stop and of
+  a stretch, by a rider's line naming a town (its position the middle one of the town's addresses
+  where no kilometre is given), by the stop's sources (the places whose addresses were used), and
+  by the map's name for a day's end. A name only: which shops belong to it stays as D-83 has it.
+- *Nights keep their names.* A pin takes the first area of its name (`pins.resolve_day_end`), so an
+  area at km 0 to 2 called Nowy Targ would take a night meant for the one at km 4 to 5.
+- *Done when.* Unit tests: a tie, one address, two spellings, a map point before addresses. On the
+  recorded runs the stops in Kraków and both tracks' ends are named, and a line naming Kraków
+  resolves. In the replay only an empty label gains a name; no night, break or time moves.
+- *Differences:* empty labels of stops and stretches that gain a town. *Instructions:* none.
+  *Decisions:* D-83.
+- *Measured on 13 recorded runs*, 255 stops at a point: 221 have a map point's name. Of the 34 without,
+  19 gain one at 1.5 km and 14 at 1 km. Five of the 19 are of a town whose map point is in the pass but too
+  far off (Bielawa), so a name is not required to be missing from it. One rider's line was
+  refused for it: Kraków, `20261221T143734Z-multi-day-alt`.
 - *Tried on the five tracks' recorded answers*, 300 m to 1.5 km. At 300 and 500 m Wrocław has one
-  address and is missed; at 1 km it has 18. At 1 km the rule names Kraków, Zawiercie, Wrocław and
-  Rudno, a village by the track; at 1.5 km also Hucisko, Maniowy and Zgłobice. None is a wrong
-  name. Two tracks gain nothing.
+  address and is missed. At 1.5 km the names missing from the pass are Kraków, Zawiercie, Wrocław,
+  Rudno, Hucisko, Maniowy and Zgłobice. Not checked against the cities' boundaries.
+
+- *Built 2027-01-01*, as designed (`settlements.majority_town` and its readers; D-83). Replayed over
+  the 16 scenarios against `65c3e8e`: 14 differ, and every changed label was empty before. No
+  night, stop position or time moves. Follows from it, not claimed in the design: stretches of one
+  name are grouped, so a town's listed stretch can grow (Nowy Targ from km 3 to km 0, Bielawa
+  to km 41) and Kraków joins a day's list. Found while building: a town with a map point takes
+  only the stretches its point lies in, or the shops counted in it would have changed.
+  *Open:* a worker's brief still gives the nearest map point as the search term (`brief._near`).
 
 **4. A place the rider names** (1; L)
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from helpers.place_helpers import _place
 
 from gpx_to_trip.models.stops import NearbyPlaces, StopSpan
@@ -10,9 +11,11 @@ from gpx_to_trip.settlements import (
     group_windows,
     label_point,
     label_span,
+    majority_town,
     near_point,
     near_span,
     nearest,
+    town_sources,
 )
 
 
@@ -202,3 +205,60 @@ def test_the_nearest_settlement_is_by_the_straight_line_with_no_radius():
     assert settlement.name == "Nowa Wieś"
     assert 2000 < distance < 3000
     assert nearest([cafe], cafe) is None
+
+
+def _shop(at_km: float, osm_id: int, city: str, category: str = "food", offset_m: float = 200.0):
+    return _place(at_km, category, osm_id, offset_m=offset_m, contact={"addr:city": city})
+
+
+@pytest.mark.parametrize(
+    ("cities", "town"),
+    [
+        ([], None),
+        (["Kraków"], None),
+        (["Kraków", "Rząska"], None),
+        (["Kraków", "Kraków", "Rząska", "Rząska"], None),
+        (["Kraków", "Kraków", "Rząska"], "Kraków"),
+        # One town under two spellings, the commonest shown.
+        (["Krakow", "Kraków", "Kraków", "Rząska", "Rząska"], "Kraków"),
+        (["Krakow", "Kraków", "  "], "Krakow"),
+    ],
+)
+def test_a_town_is_named_by_two_addresses_or_more_and_never_by_a_tie(cities, town):
+    assert majority_town(cities) == town
+
+
+def test_a_stop_and_a_stretch_with_no_node_are_called_by_their_addresses_town():
+    places = [_shop(189.0, 1, "Kraków"), _shop(189.4, 2, "Kraków"), _shop(150.0, 3, "Krzeszowice")]
+
+    assert label_point(places, 189.5) == ["Kraków"]
+    assert label_span(places, 188.0, 190.0) == ["Kraków"]
+    assert label_point(places, 150.0) == []
+    # Past the radius from the stop, and past it from the track.
+    assert label_point(places, 192.0) == []
+    far = [_shop(10.0, n, "Kraków", offset_m=1600.0) for n in (1, 2)]
+    assert label_point(far, 10.0) == [] and label_span(far, 9.0, 11.0) == []
+
+
+def test_a_node_names_a_stop_before_any_address():
+    places = [
+        _town("Podzamcze", 87.0, "village", 9),
+        *(_shop(87.0, n, "Zawiercie") for n in (1, 2)),
+    ]
+
+    assert label_point(places, 87.0) == ["Podzamcze"]
+    assert label_span(places, 86.0, 88.0) == ["Podzamcze"]
+
+
+def test_one_object_in_two_categories_is_one_address():
+    places = [_shop(5.0, 1, "Kraków"), _shop(5.0, 1, "Kraków", category="overnight")]
+
+    assert label_point(places, 5.0) == []
+
+
+def test_a_towns_name_cites_its_node_else_the_places_whose_addresses_give_it():
+    sources = {"settlement": ["s1"], "food": ["f1"], "supplies": ["u1"], "rest": ["r1"]}
+    shops = [_shop(5.0, 1, "Krakow"), _shop(5.1, 2, "Kraków", category="supplies")]
+
+    assert town_sources(shops, sources, "Kraków") == ["f1", "u1"]
+    assert town_sources([*shops, _town("Kraków", 5.0, "city", 9)], sources, "Kraków") == ["s1"]

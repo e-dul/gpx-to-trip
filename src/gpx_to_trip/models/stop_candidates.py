@@ -361,7 +361,7 @@ class PositionResolution(StrictModel):
         description=(
             "The settlement the line named and no place in it, as the position's label. The "
             "position is the kilometre the reading gave, where it lies in the town's stretch "
-            "of the route, else the town node's at_km, with no reach test: the name stands "
+            "of the route, else the town node's at_km, or with no node its middle address's, with no reach test: the name stands "
             "for the route's stretch through it (D-83). None for a kilometre alone."
         ),
     )

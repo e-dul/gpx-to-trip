@@ -311,7 +311,8 @@ class NearbyPlaces(StrictModel):
 SETTLEMENTS_DESCRIPTION = (
     "The settlements this is called by: for a span, every place node whose at_km falls "
     "inside it, by rank then route order; for a point stop, the nearest node within the "
-    "settlement radius. Empty where the pass searched settlements and none is there, so "
+    "settlement radius. With no node, the town most addresses there give. Empty where the "
+    "pass searched settlements and neither is there, so "
     "the stretch is a kilometre range and never a town; None where it did not search them."
 )
 NEAR_DESCRIPTION = (

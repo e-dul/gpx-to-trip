@@ -389,16 +389,17 @@ feeds: it has no gap of its own, covers no other category's gap, gets no
 density window, and is no stop line's match. It labels the route: a D-27
 window or an area break is called by every named `place` node whose kilometre
 falls inside its span, by rank (city, town, village, hamlet) and then route
-order; a point stop by the nearest node within the settlement radius. No node,
-no label: an empty label is a kilometre range, never a town, and a pass that
-did not search settlements leaves it unknown.
+order; a point stop by the nearest node within the settlement radius. Where
+there is no node, by the town that most addresses there give, two at least and
+no tie. Neither, no label: an empty label is a kilometre range, never a town,
+and a pass that did not search settlements leaves it unknown.
 
 **Why.** Three mapped restaurants in a town are still three mapped restaurants
 (D-11, D-29, L-08); the town's name adds no promise, and a count sharpens only
 as far as the mapped hours go: *two of three mapped as open at 12:40, one
 unmapped*, never further.
 
-**Rejected.** An administrative boundary or `addr:city` as membership
+**Rejected.** An administrative boundary or `addr:city` as membership, a name apart
 (docs/plan/future/v3.md, the section on a settlement). A radius per `place`
 rank in place of 1.5 km from a town's node, the alternative kept in
 docs/plan/future/v3.md.
@@ -447,6 +448,15 @@ start, so a walk before the ride read as a break in it. A planned stop resolved
 so is called by the town and cites the settlement source its node came from.
 On route 1 *"snack in Żabka in a town"* offers the town's 18 Żabkas and none
 from the route's start.
+
+**The town its addresses give** (owner, 2027-01-01) names the city a track
+enters, whose node lies kilometres off. It is read from the pass's places when
+a label is needed and stored nowhere. Spellings count together. A line naming
+such a town resolves to the middle one of its addresses, or to the kilometre
+given where they surround it, and cites those places' sources. It is a name
+only: a town with a node takes no window its node lies outside of, and an
+overnight area is never named by addresses, since a pin takes the first area
+of its name (D-103). Of 34 stops with no label in 13 recorded runs, 19 gain one.
 
 **A window's time comes from the rider only**: a stop line (*an hour in a
 town*) or a spare-time answer (D-68). A-16's sixty minutes stay a density

@@ -122,3 +122,25 @@ def test_a_day_has_a_profile_where_the_track_has_heights_for_half_its_km():
     assert profiled(dataclasses.replace(day, flat_km=((0.0, 32.3),)))
     assert not profiled(dataclasses.replace(day, flat_km=((0.0, 20.0), (40.0, 52.4))))
     assert profiled(dataclasses.replace(day, flat_km=None))
+
+
+def test_an_end_with_no_settlement_near_is_called_by_its_addresses_town():
+    """The track ends at 17.0° E, 7 km past the last settlement, as one ends inside a city."""
+    shops = [
+        {
+            "osm_type": "node",
+            "osm_id": n,
+            "category": "food",
+            "lat": 50.001,
+            "lon": lon,
+            "at_km": 71.6,
+            "contact": {"addr:city": "Example City"},
+        }
+        for n, lon in enumerate((16.995, 16.999, 16.97), 1)
+    ]
+
+    view = track_profile(TRACK, {"places": [*DISCOVERY["places"], *shops[:2]]})
+    one_near = track_profile(TRACK, {"places": [*DISCOVERY["places"], *shops[1:]]})
+
+    assert [n.name for n in view.labels] == ["Example Town", "Example City", "Midway"]
+    assert [n.name for n in one_near.labels] == ["Example Town", "Midway"]
