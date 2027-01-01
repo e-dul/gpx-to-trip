@@ -145,7 +145,8 @@ class RunStats:
     overpass_queries: int
     overpass_cached: int
     files: list[tuple[str, str, int, bool]]  # (relative path, layer, bytes, agent-written)
-    # The prefetch's geosearches (D-80): made, each outcome, refused attempts, retries.
+    # The prefetch's geosearches (D-80): made, each outcome, refused attempts, retries,
+    # and those the local cache answered.
     geosearch: Counter = field(default_factory=Counter)
     # Bursts, by command and the arguments varied: bursts, calls, largest, first seqs.
     bursts: list[dict] = field(default_factory=list)
@@ -365,6 +366,10 @@ def run_stats(run_dir: Path) -> RunStats:
                 # Judged again from an earlier call's articles: no request.
                 geosearch["carried"] += 1
                 continue
+            if record.get("cached_at"):
+                # Another run's answer, from the local cache: no request (D-80c).
+                geosearch["cached"] += 1
+                continue
             geosearch["made"] += 1
             geosearch[str(record.get("outcome"))] += 1
             geosearch["retries"] += max(0, len(attempts) - 1)
@@ -556,13 +561,14 @@ def render_markdown(all_stats: list[RunStats], show_files: bool = False) -> str:
                 ),
                 "",
             ]
-        if stats.geosearch["made"]:
+        if stats.geosearch["made"] or stats.geosearch["cached"]:
             g = stats.geosearch
             out += [
                 (
                     f"Geosearches (D-80): {g['made']} made; {g['accepted']} accepted, "
                     f"{g['no_match']} no match, {g['empty']} empty, {g['failed']} failed; "
-                    f"{g['refused']} attempts refused, {g['retries']} retries."
+                    f"{g['refused']} attempts refused, {g['retries']} retries"
+                    + (f"; {g['cached']} more from the cache." if g["cached"] else ".")
                 ),
                 "",
             ]

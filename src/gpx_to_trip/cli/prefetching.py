@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.cli.support import contact_issues
-from gpx_to_trip.constants.network import PREFETCH_ENVIRONMENT
+from gpx_to_trip.constants.network import PREFETCH_ENVIRONMENT, TTL_GEOSEARCH
 from gpx_to_trip.constants.research import PREFETCH
 from gpx_to_trip.models.prefetch import Geosearch, Prefetch, PrefetchedReference
 from gpx_to_trip.models.ranking import RankedPlace
@@ -34,6 +34,7 @@ from gpx_to_trip.prefetch.records import (
     prefetch_record,
 )
 from gpx_to_trip.recorded import from_environment
+from gpx_to_trip.response_cache import FileCache
 from gpx_to_trip.runs import Run
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.network import Carried, Earlier, Prefetched
@@ -62,6 +63,7 @@ class WrittenPrefetch:
     def message(self, candidates: int) -> str:
         d = self.document
         searches = d.geosearches
+        cached = sum(g.cached_at is not None for g in searches)
         return (
             f"Prefetched {d.made} references for {candidates} candidates in {d.elapsed_s:.1f} s, "
             f"{d.failed} failed"
@@ -69,7 +71,8 @@ class WrittenPrefetch:
             + (f", {d.refused} refused by a server" if d.refused else "")
             + (
                 f"; {len(searches)} geosearched, "
-                f"{sum(g.outcome == 'accepted' for g in searches)} found an article."
+                f"{sum(g.outcome == 'accepted' for g in searches)} found an article"
+                + (f", {cached} answered from the cache." if cached else ".")
                 if searches
                 else "."
             )
@@ -133,7 +136,7 @@ def write_prefetch(
     """
     earlier, held, sources_before = earlier_in_run(run)
     started = time.perf_counter()
-    done = _fetch(places, lang, geosearch, earlier, store_homepage(local_facts_of(run)))
+    done = _fetch(run, places, lang, geosearch, earlier, store_homepage(local_facts_of(run)))
     elapsed = round(time.perf_counter() - started, 3)
     number = run.next_number(PREFETCH, directory="workers")
     names = {p.ref: p.name for p in places}
@@ -183,13 +186,17 @@ def write_prefetch(
 
 
 def _fetch(
+    run: Run,
     places: list[RankedPlace],
     lang: str,
     geosearch: set[str],
     earlier: Earlier,
     homepage: Callable[[RankedPlace, str], str | None],
 ) -> Prefetched:
-    """The places' references fetched; a replay answers in place of the HTTP call (D-100)."""
+    """The places' references fetched, a geosearch from the cache beside the runs where it holds it.
+
+    A replay answers in place of the HTTP call, the cache off (D-100).
+    """
     replay = from_environment()
     if replay is not None:
         return prefetch_all(
@@ -202,7 +209,14 @@ def _fetch(
             earlier=earlier,
             homepage=homepage,
         )
-    return prefetch_all(places, lang=lang, geosearch=geosearch, earlier=earlier, homepage=homepage)
+    return prefetch_all(
+        places,
+        lang=lang,
+        geosearch=geosearch,
+        earlier=earlier,
+        homepage=homepage,
+        cache=FileCache(run.path.parent / ".cache" / "wikipedia", ttl=TTL_GEOSEARCH),
+    )
 
 
 def _store_geosearches(run: Run, done: Prefetched, number: int, held: dict) -> list[Geosearch]:

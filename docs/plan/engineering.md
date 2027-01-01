@@ -149,7 +149,8 @@ Overpass a 429 retried once.
 
 **Built since** (2026-12-31 and 2027-01-01; docs/plan/slice-17.md § *Tasks*, 1): a service's wait holds
 every request to it, a missing contact is warned of, and scripts ask through one module that stops
-at the second refusal. No cap, by the owner's decision. The list below is as it was before.
+at the second refusal. No cap, by the owner's decision. Proposal 2, one budget a machine, is designed
+in that slice's task 9 (2027-01-01), for the package's commands. The list below is as it was before.
 
 **What it lacked**, as read in the code:
 

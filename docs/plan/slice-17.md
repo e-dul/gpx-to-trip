@@ -8,7 +8,8 @@
 (§ *The query benchmark*, *The second day*). Tasks 1, 2 and 3 are built, and of task 8 both query
 forms, the two groups and the planner's steps (its *Built*). Task 12, the cluster's definition,
 task 5, its places shown, task 4, a place looked up by name, task 6, the places inside a stop, and
-task 7, time in a dense area, are built too; the core is 1.10.2, the web UI 0.1.11. Left: 9 to 11. Read § *Settled by the owner* first. Each
+task 7, time in a dense area, are built too; the core is 1.10.2, the web UI 0.1.11. Left: 9 to 11; of task 9 the
+cache is built. Read § *Settled by the owner* first. Each
 item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
@@ -53,7 +54,7 @@ known fault; S, rarely, or a small gain.
 |---|---|---|---|---|---|
 | 8 | The query's structure benchmarked, then the kinds the first proposal needs asked first and the rest in the background; the search started before the request is saved | L | the wait for the first proposal on a new track; unproven until the benchmark runs | the pass marks are not changed after a run | § *The query benchmark*; § *Settled by the owner*, 8 to 10; *Discovery: one query for several categories* |
 | 9 | A shorter timeout for the prefetch's websites than for Wikipedia | S | up to about 5 s less on a prefetch that meets a slow website | | *A shorter timeout for the prefetch's websites* |
-| 10 | The review of the prefetch's geosearch | S | sights without an article link get the right page, with fewer refused requests | reads recorded runs, sends nothing; a change it recommends is built here only if small | *Review the prefetch's geosearch* |
+| 10 | The review of the prefetch's geosearch | M | a shorter wait for the sights' suggestions; sights without an article link keep the page they get today | designed 2027-01-01, task 9 | *Review the prefetch's geosearch* |
 | 14 | Our requests to the open services are limited by the package itself, scripts included | M | no access cut off by a service; nothing a rider sees | § *Settled by the owner*, 14 and 18 | docs/plan/engineering.md § *Requests throttled to respect the open services* |
 
 **E. Evidence, and what a developer can see**
@@ -86,7 +87,7 @@ Proposed with this draft, for the items that had no outcome:
   the visit's 1.5 to 2 hours and the paid tower, and no longer says nothing was found (6)
 - A dense old town on the route is offered as time in the area, with how many places it
   holds and over what stretch (5)
-- The geosearch review ends in a decision: kept, changed or dropped (10)
+- The planner waits for the geosearch of the top 12 alone, and an answer is kept for 7 days (10)
 - A service's "wait" holds every request to it, and no script of ours opens a connection of its
   own (14)
 - The expected failure of 17 passes, its marker removed
@@ -279,8 +280,7 @@ and artworks.
 - *What confirms a place.* An article that OpenStreetMap links for the place settles that it exists
   (`identity`), by code. One the geosearch found settles nothing: OpenStreetMap does not
   link it, so the worker still has to confirm the place.
-- *To decide before the task is built* (owner, 2026-12-31): the geosearch out of every prefetch
-  and kept on demand, as the owner leans, or dropped. Proposed and not agreed: summaries and
+- *Decided 2027-01-01:* the geosearch is kept, earlier and cached (task 9). Proposed and not agreed: summaries and
   websites kept; whether an article's whole introduction says more than its summary, compared
   on ten known sights, 10 requests to Wikipedia.
 - *The websites are the most used.* 110 fetched of 135 tried, a median of 0.4 s; workers
@@ -1002,21 +1002,104 @@ Wikipedia before the map. The rule and its reasons are D-123.
   form. `--network recorded --recorded-delays` is the other measure: each map answer held back for
   as long as the server took, so two versions meet the same server.
 
-**9. The geosearch** (10; S)
+**9. The geosearch: earlier, in the background, and cached** (10; M)
 
-- *First* the owner's decision, on § *What the prefetch is worth*: out of every prefetch and kept on
-  demand, or dropped.
-- *Done when.* The decision is in D-80c, and a prefetch without it takes a few seconds on a recorded
-  run's places, where it took about 20.
-- *Also here* (owner, 2027-01-01, from task 5's review): the prefetch fetches only what the rider is
-  shown of a cluster. It takes the first place and the next ten with an article. Were a cluster shown as
-  its first ten places, as § *Settled by the owner*, 20 has it, 21 of the 185 pages fetched for 41
-  researched clusters (December's runs) would not be shown. Where only places with an article are
-  listed, the two are the same and nothing is left to do: read task 5's outcome first.
-  *Done when* a unit test shows no page fetched for a cluster's place that the answer leaves out.
-  **Built with task 5**, the unit test with it: only the places shown are fetched, one without an
-  article not at all.
-- *Differences:* no searched articles in the prefetch records, and no page of a cluster's place not shown. *Instructions:* the on-demand use, if kept.
+Designed with the owner on 2027-01-01. The top 12 and the choice of alternatives stay as they are; what
+changes is when a sight without a link is searched for, and that an answer is kept.
+
+- *Core.*
+  1. **The cache.** Wikipedia's raw answer to a geosearch, with the time it was fetched, in the local cache
+     beside the map server's (`response_cache.py`, whose rules it takes), for 7 days. A failure is never
+     stored. The name rule judges the answer afresh at each reading, so a better rule mends an old match.
+     A run copies each answer it uses, with the time it was first fetched.
+  2. **The early search, in the background.** The top 12 without a link first, then their alternatives: of
+     the whole route on a single day, once the map search is complete; of day 1 of the leading outline on a
+     longer trip, once the outline is saved. It writes to the cache and never to the run. Later days need
+     none: they are prefetched while day 1 is discussed.
+  3. **The prefetch, once a variant is selected.** It reads the cache, searches for the top 12 still missing,
+     a refused one again, and ends with them. The alternatives still missing go on in the background, and
+     the planner goes on meanwhile.
+  4. **Before the sights are suggested**, the planner reads the ranking again. Where that day's batch is
+     still running it waits for the batch to end: each search ends in an answer or a failure, so the wait
+     does too. An alternative then reads as found, no article, or failed, and a failed one is never said to
+     have no article. An article found adds a description; it moves no rank (D-80c).
+  5. **The research plan**, when saved, searches for a chosen place still missing, as today.
+  6. **One pace for every command** (§ *The shared pace*, below).
+- *The shared pace* (owner, 2027-01-01: shared files now, a process with a queue in V3, v3.md § *One process for
+  the requests to open services*). D-80b's figures do not change; they hold across the commands of every
+  run in the folder, where each command keeps its own today. This is engineering.md's «One budget a machine».
+  - *Where.* Small files beside the runs, next to the map server's cache. No process is started.
+  - *What is shared.* One geosearch at a time, 1 s apart: a lock held while one is sent, and when the last one
+    ended. Three requests in flight: three locks, one taken by each request. 200 a minute: the recent
+    starts. A refusal's wait: until when every command waits.
+  - *Who goes first.* A search the planner waits for: the top 12, a place chosen for research,
+    `look-up-place`. While a command has one to make, the early search and the alternatives send none. One
+    already sent is not interrupted, so the planner's waits at most its timeout, 10 s.
+  - *No place searched twice.* A command reads the cache again once it has its turn, before it sends.
+  - *When it fails.* A command that dies releases its locks. Files that cannot be read or written, or a system
+    without these locks (Windows), leave each command its own pace as today, with a warning; no
+    planning step fails for it. A wait longer than the service asked for, as after a clock change, is dropped.
+  - *One seam.* `prefetch.pace` stays the only thing asked for a turn, and a request gains one property,
+    whether the planner waits for it. What decides the order behind it can then be replaced.
+  - *Not in it.* The map server and the websites, recorded answers (a replay keeps its order), and the
+    development scripts, which keep the pace of `asking`.
+  - *Seen in the runs.* Commands overlap already: 8 of 48 calls with searches, in three runs of several days.
+    Refused while overlapping 17 of 54 attempts, alone 95 of 260, so this is for Wikimedia's guidance and
+    promises no fewer refusals.
+- *Done when.*
+  - Unit tests: a cached answer is used within 7 days and not after; a failure is not stored; the name rule is
+    applied to a cached answer; the run's copy keeps the first fetch's time.
+  - Two real processes against a server of the test's own: the spacing, three in flight, the shared wait, the
+    planner's search first, a place both want sent once, and one process killed while the other goes on.
+  - A dry run where an early search is refused: the prefetch searches again and the plan is made.
+  - A replay with the cache empty gives the same articles as today, in a fixed order.
+  - In the closing run: how long the prefetch waits (about 30 s today; the aim is under 10); how many
+    alternatives have an answer when the planner first reads them; how many early searches no day used.
+- *Differences:* when a search is made, and `cached_at` on one the cache answered. No rank, no article
+  and no source: an article's summary is fetched in each run. *Instructions:* starting the early search, and reading the ranking again before the sights are
+  suggested. *Decisions:* D-80 and D-80a to D-80c, and the rule against a cache across runs (D-06d).
+- *Evidence*, from December's runs, nothing sent but the five requests named last.
+  - *What is searched for.* 234 searches in 13 runs, 18 a run: 14 for alternatives, 2 for the top 12, 2 for
+    places already chosen. With pauses and retries each takes about 5 s, a median of 72 s a run.
+  - *Alternatives are seldom used, and an article helps.* Of 229 in nine runs, 20 were researched and 13
+    became stops. Five of the seven places with an article found early and then researched were
+    suggested after it was found (Pałac Pieszyce in four runs, Skały Grodzieckie); the rider had named the
+    other two. So they are searched for still, and nobody waits at first.
+  - *When.* The prefetch starts about 8 s after the selection, so starting there gains nothing. It starts
+    about 4 minutes after the first map search ends, and the suggestions come about a minute after it ends.
+  - *What to search for early*, ranked again by today's code over nine runs, sights without a link only:
+
+    | Searched early | Searches | Needed later | Of all needed |
+    |---|---|---|---|
+    | a single day, the whole route (2 runs) | 18 | 18 | 18 of 18 |
+    | several days, the whole route's top 12 (7 runs) | 12 | 10 | 10 of 119 |
+    | several days, each day of the outline | 126 | 102 | 102 of 119 |
+    | several days, day 1 of the outline | 49 | 40 | 40 of 48, day 1's |
+
+  - *The cache.* Kept 7 days it would have cut the 234 searches to 179, kept 30 days to 126. These runs repeat
+    a few tracks: a new track gains nothing on its first run but the early search's answers.
+- *Rejected.* Dropping the geosearch, or making it only for places chosen for research: an article is part of
+  why a place is suggested. The whole route's top 12 on a longer trip, and every day of the outline: the table.
+  Keeping the match in place of the answer: a wrong one would stay.
+- *Put off until the closing run is read: a search by area.* One request lists up to 500 articles within
+  10 km, so four cover a track of 65 km. Of five sent on 2027-01-01 two answered, in 1.5 and 2.1 s, and three were
+  refused as busy. The two gave what the searches by place had given for all nine places in reach, and
+  matched 19 of 147 sights without a link, most of them hills and at least one wrongly. Open: how often
+  it is refused, and whether a city holds more than 500.
+- *Seen, not built:* the rider's stops take their ranks before the spread, so 68 of 250 stretches that hold
+  sights had none among the top 12. No task has it.
+- **Built so far: the cache** (point 1; 2027-01-01; no version yet, one for the whole task). Left, in order: the
+  shared pace, the prefetch split into the top 12 and the alternatives, the early search.
+  - *How.* `response_cache.FileCache` with one age for every entry, in `.cache/wikipedia/` beside the runs. A
+    geosearch's record gains `cached_at`, left out where no cache answered. Off in a replay (D-100).
+  - *Decided while building.* An article's summary is still fetched in each run: it is the source the report
+    cites, and takes 0.25 s. `look-up-place`'s own search near a point is not kept: its area is another.
+  - *Readers of a search with no attempts:* `run_stats` counted it as made, and `extract_scenario` left it out of
+    a recording, so its replay would have asked for an answer not there. Both changed. The dev page, the
+    record's totals and the recorder are sound as they are.
+  - *Not seen:* a live answer taken from the cache. The closing run.
+- *Built with task 5:* only the places of a cluster the rider is shown are fetched, one without an article not
+  at all, with its unit test.
 
 **10. The quoted line** (11; S)
 
@@ -1041,8 +1124,7 @@ If the owner wants something released sooner, 1 to 7 stand without it.
 
 ## Open, for the owner
 
-1. The geosearch (task 9), before that task.
-2. The quoted-line pilot's trials, last (task 10).
+1. The quoted-line pilot's trials, last (task 10).
 
 ## What needs the owner's go
 

@@ -31,6 +31,7 @@ __all__ = [
     "Transport",
     "geosearch_reach",
     "geosearch_url",
+    "hits_in",
     "linkless",
     "name_match",
     "search",
@@ -136,6 +137,14 @@ def search(
             break
         pace.backoff(url, wait, geosearch=True)
     return attempts, None, body
+
+
+def hits_in(body: str) -> list[dict] | None:
+    """The articles of an answer kept earlier, or None where it cannot be read."""
+    try:
+        return list(json.loads(body)["query"]["geosearch"])
+    except (ValueError, KeyError, TypeError):
+        return None
 
 
 def verdicts(

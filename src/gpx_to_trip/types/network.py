@@ -2,9 +2,10 @@
 
 For OpenStreetMap: ``Chunk`` and ``GroupQuery`` are what one request asks,
 ``FetchResult`` and ``CachedResponse`` the answer, each dated by when it was
-fetched (D-12). For the prefetch: ``Fetched`` and ``Carried`` are a page
-fetched now or served from an earlier call, ``Refused`` one refused request,
-``Earlier`` what the run already holds, ``Prefetched`` what one call did.
+fetched (D-12); ``ResponseCache`` is what either module needs of a cache. For
+the prefetch: ``Fetched`` and ``Carried`` are a page fetched now or served from
+an earlier call, ``Refused`` one refused request, ``Earlier`` what the run
+already holds, ``Prefetched`` what one call did.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import Any, Protocol
 
 from gpx_to_trip.constants.places import TagGroup
 from gpx_to_trip.models.prefetch import Geosearch
@@ -36,6 +37,31 @@ class CachedResponse:
 
     body: str
     fetched_at: datetime
+
+
+class ResponseCache(Protocol):
+    """What a network module needs of a cache, and nothing more.
+
+    Declared here so the network modules stay free of the filesystem: the
+    implementation is ``response_cache``'s. A cache applies its own expiry, so
+    ``get`` returning an entry means that entry is usable and no caller weighs
+    its age.
+    """
+
+    def get(
+        self, endpoint: str, query: str, now: datetime | None = None
+    ) -> CachedResponse | None: ...
+
+    def put(
+        self,
+        endpoint: str,
+        query: str,
+        body: str,
+        *,
+        empty: bool,
+        meta: Mapping[str, Any] | None = None,
+        now: datetime | None = None,
+    ) -> str: ...
 
 
 @dataclass(frozen=True)

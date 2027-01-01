@@ -67,9 +67,9 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.overpass import status_url
-from gpx_to_trip.overpass_cache import cache_key
 from gpx_to_trip.prefetch.pace import wikimedia
 from gpx_to_trip.recorded import recording, recording_name
+from gpx_to_trip.response_cache import cache_key
 from gpx_to_trip.runs import open_run
 from gpx_to_trip_tools import probes
 from gpx_to_trip_tools.asking import Asker, Stopped, Unanswered, contact_note

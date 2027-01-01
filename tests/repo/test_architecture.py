@@ -196,7 +196,7 @@ def test_only_overpass_and_prefetch_touch_the_network():
     # connection (D-100): ``urllib.error`` is the one network name it imports.
     assert _network_imports(PATHS["recorded"]) == {"urllib.error"}
     importers = {module for module, deps in GRAPH.items() if "overpass" in deps}
-    assert importers <= {"cli.look_up", "cli.places", "overpass_cache"}
+    assert importers <= {"cli.look_up", "cli.places", "response_cache"}
     importers = {module for module, deps in GRAPH.items() if "prefetch.fetch" in deps}
     assert importers <= {"cli.look_up", "cli.prefetch", "cli.prefetching", "prefetch.records"}
     importers = {module for module, deps in GRAPH.items() if "prefetch.geosearch" in deps}
@@ -280,7 +280,7 @@ FILE_IO = {
     "copytree",
     "move",
 }
-FILE_MODULES = {"runs", "gpx_io", "overpass_cache", "recorded", "local_facts_store"}
+FILE_MODULES = {"runs", "gpx_io", "response_cache", "recorded", "local_facts_store"}
 
 
 def _file_calls(path: Path) -> set[str]:
@@ -299,7 +299,7 @@ def test_only_runs_gpx_io_and_the_cache_read_or_write_files():
     """The core computes on what it is handed; a step or the command line reads the documents.
 
     ``runs`` names, writes and records a run's documents, ``gpx_io`` reads and
-    writes a track, ``overpass_cache`` keeps the cache, ``recorded`` reads a
+    writes a track, ``response_cache`` keeps the cache, ``recorded`` reads a
     test's recordings (D-100), and ``local_facts_store`` reads the package's store of
     local facts (D-101). A core module that
     opened a document itself would also decide which one it reads, which is the

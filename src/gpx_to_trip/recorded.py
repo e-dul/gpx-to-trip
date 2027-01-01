@@ -30,7 +30,7 @@ on purpose: each of those becomes a retry, a failed category or a failed fetch
 where it is caught, and a hole in the fixture is none of them. The command
 line turns it into ``recording_missing``.
 
-The one module beside ``runs``, ``gpx_io`` and ``overpass_cache`` that reads
+The one module beside ``runs``, ``gpx_io`` and ``response_cache`` that reads
 files, and the one beside the two network modules importing ``urllib``: only
 ``urllib.error``, for the errors a server's answer raises.
 """

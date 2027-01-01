@@ -32,6 +32,7 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 from collections.abc import Callable, Collection, Sequence
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
@@ -49,6 +50,7 @@ from gpx_to_trip.prefetch.geosearch import (
     Transport,
     geosearch_reach,
     geosearch_url,
+    hits_in,
     linkless,
     search,
     verdicts,
@@ -57,7 +59,14 @@ from gpx_to_trip.prefetch.pace import Held, Pace, asked_wait, lane, retry_wait, 
 from gpx_to_trip.prefetch.page import homepage, page_text, read_response
 from gpx_to_trip.ranking.order import cluster_places
 from gpx_to_trip.types.local_facts import LocalFacts
-from gpx_to_trip.types.network import Carried, Earlier, Fetched, Prefetched, Refused
+from gpx_to_trip.types.network import (
+    Carried,
+    Earlier,
+    Fetched,
+    Prefetched,
+    Refused,
+    ResponseCache,
+)
 from gpx_to_trip.utils.network import user_agent
 
 __all__ = [
@@ -292,12 +301,18 @@ class _Job:
     result: Fetched | None = None
 
 
+# What a geosearch's answer is kept under in the cache, beside its URL (D-80c).
+_GEOSEARCH_CACHE = "wikipedia-geosearch"
+
+
 @dataclass
 class _Search:
     """A geosearch at its place in the planned order: to send, or carried from the run."""
 
     url: str
     carried: Geosearch | None = None
+    # When the cache's answer was fetched, where it gave it.
+    cached_at: datetime | None = None
     result: tuple[list[GeosearchAttempt], list[dict] | None, str | None] | None = None
 
 
@@ -327,6 +342,7 @@ def _run(
     timeout_s: float,
     clock: Callable[[], datetime],
     origin: float,
+    cache: ResponseCache | None = None,
 ) -> None:
     """Send the searches and fetch the pages: in order, or each lane in its own threads.
 
@@ -336,7 +352,17 @@ def _run(
     """
 
     def one_search(found: _Search) -> None:
+        kept = cache.get(_GEOSEARCH_CACHE, found.url, clock()) if cache is not None else None
+        hits = hits_in(kept.body) if kept is not None else None
+        if kept is not None and hits is not None:
+            found.cached_at, found.result = kept.fetched_at, ([], hits, kept.body)
+            return
         found.result = search(found.url, get, pace, timeout_s, clock)
+        _, hits, body = found.result
+        if cache is not None and hits is not None and body is not None:
+            # An answer, never a failure; a cache that cannot be written fails nothing.
+            with suppress(OSError):
+                cache.put(_GEOSEARCH_CACHE, found.url, body, empty=not hits, now=clock())
 
     def one_job(job: _Job) -> None:
         fetched = _one(job.refs[0], job.kind, job.url, get, timeout_s, clock, pace, origin)
@@ -389,6 +415,7 @@ def prefetch_all(
     concurrent: bool | None = None,
     monotonic: Callable[[], float] = time.monotonic,
     pace: Pace | None = None,
+    cache: ResponseCache | None = None,
 ) -> Prefetched:
     """Fetch every reference of ``places`` not already in the run, paced (D-80).
 
@@ -405,7 +432,9 @@ def prefetch_all(
     ``concurrent`` says otherwise; ``monotonic`` is the pace's clock. A caller
     making several calls gives them one ``pace`` in place of those, so they
     share its budget. ``clock`` says when an answer arrived, now by default; a
-    replayed one takes its recording's fetch time (D-100).
+    replayed one takes its recording's fetch time (D-100). ``cache`` holds
+    geosearches' raw answers across runs: one it gives is judged by the name
+    rule as a fresh one is, and sends nothing (D-80c).
     """
     get = transport or http_get
     now = clock or _now
@@ -442,8 +471,9 @@ def prefetch_all(
             _plan(jobs, before, (position, 0), kind, url, "tag", place.ref)
 
     sent = [found for found in searches.values() if found.carried is None]
-    _run(sent, [j for j in jobs.values() if not j.carried], get, pace, timeout_s, now, origin)
-    done.searches_made = len(sent)
+    pages = [j for j in jobs.values() if not j.carried]
+    _run(sent, pages, get, pace, timeout_s, now, origin, cache)
+    done.searches_made = sum(1 for found in sent if found.cached_at is None)
 
     # The geosearches judged in the order planned; an accepted article's
     # summary is a page of its own, at the search's place in the order.
@@ -458,6 +488,8 @@ def prefetch_all(
         else:
             attempts, hits, body = found.result or ([], None, None)
         record = verdicts(place, found.url, lang, attempts, hits)
+        if found.cached_at is not None:
+            record = record.model_copy(update={"cached_at": found.cached_at})
         done.geosearches.append(record)
         if body is not None:
             done.bodies[place.ref] = body

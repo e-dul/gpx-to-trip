@@ -30,10 +30,10 @@ from gpx_to_trip.lookup import (
     with_nearby_names,
 )
 from gpx_to_trip.overpass import Hold, OverpassError, fetch_cached
-from gpx_to_trip.overpass_cache import FileCache
 from gpx_to_trip.prefetch.fetch import FetchRefused, http_get, paced_get
 from gpx_to_trip.prefetch.pace import Held, Pace
 from gpx_to_trip.recorded import from_environment
+from gpx_to_trip.response_cache import FileCache
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.steps.places import NewestPass, add_looked_up, newest_pass
 from gpx_to_trip.survey import kind_tags

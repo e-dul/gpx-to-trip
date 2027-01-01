@@ -503,12 +503,13 @@ class Extraction:
                 # A record of D-80's planned order: its own entries name every
                 # request, a carried page none.
                 for record in document.get("geosearches", []):
-                    if record.get("attempts") and not record.get("carried_from"):
+                    stand_in = _geosearch_stand_in(record)
+                    if stand_in and not record.get("carried_from"):
                         made[record["url"]] = recording(
                             "prefetch",
                             record["url"],
-                            _geosearch_stand_in(record),
-                            recorded_at=record["attempts"][-1]["at"],
+                            stand_in,
+                            recorded_at=stand_in[-1]["fetched_at"],
                             note=f"An authored stand-in for {self.run.path.name} {row['path']}.",
                         )
                 for entry in document["fetched"]:
@@ -654,9 +655,13 @@ def _chosen_by_limit(ranking: CandidateRanking, lang: str, limit: int) -> tuple[
 
 
 def _geosearch_stand_in(record: dict) -> list[dict]:
-    """A geosearch's attempts as the search service answered them, from its record."""
+    """A geosearch's attempts as the search service answered them, from its record.
+
+    One the local cache answered made none: its answer stands in as one.
+    """
     attempts = []
-    for attempt in record["attempts"]:
+    cached = [{"at": record["cached_at"]}] if record.get("cached_at") else []
+    for attempt in record.get("attempts") or cached:
         if attempt.get("error_code"):
             # The record holds the error as the search raised it; the service's
             # own info is what follows the exception's name.

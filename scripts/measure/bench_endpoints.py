@@ -17,7 +17,7 @@ What it measures, and why each figure is here:
   question, however fast either is.
 - **Parity**, as the set of ``(osm_type, osm_id)`` each instance returns for
   one identical query. This is the figure the rotation decision rests on:
-  ``overpass_cache.cache_key`` hashes the endpoint, so making responses
+  ``response_cache.cache_key`` hashes the endpoint, so making responses
   interchangeable means taking the endpoint out of the key, and that is sound
   only where the sets agree.
 - **Latency**, per query, over ``--repeats`` attempts, reported as the median
@@ -701,7 +701,7 @@ def report(statuses: list[Status], attempts: list[Attempt], queries: list[BenchQ
         "endpoint's answer to the same query, and the digest is a hash of that set: "
         "equal counts with different digests is not parity. Both zero is parity for "
         "that query; anything else is a difference to record before the endpoint "
-        "leaves `overpass_cache.cache_key`. *Data until* is the instance's own "
+        "leaves `response_cache.cache_key`. *Data until* is the instance's own "
         "`timestamp_osm_base`, and a difference there explains a difference above."
     )
     coverage = coverage_table(attempts, queries)

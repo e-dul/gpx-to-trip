@@ -121,6 +121,8 @@ def test_the_prefetchs_geosearches_are_counted_by_outcome_and_retry(tmp_path):
         {"outcome": "accepted", "attempts": [ok]},
         {"outcome": "no_match", "attempts": [busy, ok]},
         {"outcome": "failed", "attempts": [busy, {**ok, "status": 429, "error": "HTTP 429"}]},
+        # Another run's answer, from the local cache: no request.
+        {"outcome": "accepted", "attempts": [], "cached_at": "2026-12-03T10:00:00Z"},
     ]
     (run / "workers" / "prefetch-001.json").write_text(json.dumps({"geosearches": searches}))
     manifest = json.loads((run / "manifest.json").read_text())
@@ -136,9 +138,11 @@ def test_the_prefetchs_geosearches_are_counted_by_outcome_and_retry(tmp_path):
         "failed": 1,
         "retries": 2,
         "refused": 3,
+        "cached": 1,
     }
-    assert "Geosearches (D-80): 3 made; 1 accepted, 1 no match, 0 empty, 1 failed; " in (
-        stats_module.render_markdown([stats])
+    assert (
+        "Geosearches (D-80): 3 made; 1 accepted, 1 no match, 0 empty, 1 failed; 3 attempts "
+        "refused, 2 retries; 1 more from the cache." in stats_module.render_markdown([stats])
     )
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 from helpers.cli_helpers import (
@@ -56,6 +57,34 @@ def test_prefetch_saves_each_response_and_a_source_and_reports_its_cost(
     assert len(offline_fetch) == 2
     assert "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek" in offline_fetch
     assert any("list=geosearch" in url for url in offline_fetch)
+
+
+def test_another_run_beside_it_takes_a_geosearchs_answer_from_the_cache(
+    capsys, tmp_path, offline_fetch
+):
+    """D-80c: the answer is kept beside the runs; each run holds a copy and when it was given."""
+    first = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", first)
+    second = f"{first}-beside"
+    shutil.copytree(first, second)
+    _, sent = _run(capsys, "prefetch-references", "--run", first)
+    offline_fetch.clear()
+
+    code, envelope = _run(capsys, "prefetch-references", "--run", second)
+
+    assert code == EXIT_OK
+    # The summary alone: a page is fetched in every run.
+    assert offline_fetch == [SUMMARY_URL]
+    assert (envelope["data"]["made"], envelope["data"]["failed"]) == (1, 0)
+    assert "2 answered from the cache" in envelope["message"]
+    before, after = (
+        json.loads(Path(e["data"]["path"]).read_text("utf-8")) for e in (sent, envelope)
+    )
+    assert "cached_at" not in before["geosearches"][0]
+    search = after["geosearches"][0]
+    assert search["cached_at"] and search["attempts"] == []
+    assert search["articles"] == before["geosearches"][0]["articles"]
+    assert (Path(second) / search["raw"]).read_text("utf-8") == GEOSEARCH
 
 
 # --- D-100: the prefetch answered from recordings -----------------------------------

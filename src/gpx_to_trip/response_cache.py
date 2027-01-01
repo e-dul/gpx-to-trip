@@ -1,4 +1,8 @@
-"""A local cache for Overpass responses.
+"""A local cache for the open services' responses: Overpass's, and Wikipedia's geosearches (D-80c).
+
+An entry ages by what it holds: an Overpass answer thirty days, seven where it
+is empty (``ttl_for``); a geosearch's seven days whatever it found, the one age
+its caller gives (``FileCache``'s ``ttl``).
 
 Why this exists, measured rather than supposed: one category over a 65 km route
 takes about 54 seconds, reproduced across two runs, and a planning run queries
@@ -23,8 +27,8 @@ entry is simply a miss. The caller never compares a timestamp against a policy,
 and the policy lives in one place.
 
 ``FileCache`` and ``MemoryCache`` implement the ``ResponseCache`` seam
-``overpass`` declares, which is how the network module stays free of the
-filesystem (D-20). What matters when editing either module: the cache is
+``types.network`` declares, which is how the network module stays free of the
+filesystem (D-20). What matters when editing it or ``overpass``: that cache is
 consulted *outside* ``fetch``, never inside it or around its transport, because
 ``fetch`` re-asks an empty answer with the byte-identical query before
 believing it (D-20), and a cache any closer in would answer that confirmation
@@ -126,8 +130,10 @@ class FileCache:
     or expiring it never makes a closed run unreadable.
     """
 
-    def __init__(self, root: str | Path) -> None:
+    def __init__(self, root: str | Path, ttl: timedelta | None = None) -> None:
+        """``ttl`` is one age for every entry; None ages an entry by ``ttl_for``."""
         self.root = Path(root)
+        self.ttl = ttl
 
     def path_for(self, key: str) -> Path:
         return self.root / key[:_FANOUT] / f"{key}.json"
@@ -143,7 +149,7 @@ class FileCache:
             # An unreadable, truncated or foreign entry is a miss, never an
             # error: a damaged cache must not be able to fail a planning run.
             return None
-        if _expired(fetched_at, empty, now):
+        if _expired(fetched_at, empty, now, self.ttl):
             return None
         return CachedResponse(body=body, fetched_at=fetched_at)
 
@@ -192,8 +198,10 @@ def _meta(
     }
 
 
-def _expired(fetched_at: datetime, empty: bool, now: datetime | None) -> bool:
-    return (now or datetime.now(UTC)) - fetched_at >= ttl_for(bool(empty))
+def _expired(
+    fetched_at: datetime, empty: bool, now: datetime | None, ttl: timedelta | None = None
+) -> bool:
+    return (now or datetime.now(UTC)) - fetched_at >= (ttl or ttl_for(bool(empty)))
 
 
 def _write_atomically(path: Path, text: str) -> None:

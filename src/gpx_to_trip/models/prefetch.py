@@ -196,6 +196,14 @@ class Geosearch(StrictModel):
             "with no request; null for a search sent in this call."
         ),
     )
+    cached_at: dt.datetime | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "When Wikipedia gave the answer, where the local cache held it and no request was "
+            "sent (D-80c); ``attempts`` is then empty."
+        ),
+    )
 
 
 class Prefetch(StrictModel):

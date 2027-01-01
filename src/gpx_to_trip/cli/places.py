@@ -58,9 +58,9 @@ from gpx_to_trip.overpass import (
     filter_count,
     group_queries,
 )
-from gpx_to_trip.overpass_cache import FileCache, cache_key
 from gpx_to_trip.place_rules import searched_categories, set_aside_counts
 from gpx_to_trip.recorded import from_environment
+from gpx_to_trip.response_cache import FileCache, cache_key
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.steps.places import looked_up_places, write_pass, write_route_bins
 from gpx_to_trip.steps.reading import discovery_register, newest_request, read_discovered

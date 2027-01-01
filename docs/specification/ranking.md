@@ -219,7 +219,7 @@ coordinate: no word of the rider's (D-19).
 
 **Rejected.** A limit of 20 ranked places across both topics (the shops'
 websites filled 13–14 of 20 fetches; a figure nothing measured); a limit per
-topic (the same); a cache across runs (D-06d); the 20 kept and a top-up beside
+topic (the same); a cache of pages across runs (D-06d); the 20 kept and a top-up beside
 them (a second path); a failed fetch carried for the run (one bad moment loses
 the page for the run); a re-order from a page's words (a judgement in code,
 D-11); an MCP server (the run sees no call, no response and no source until a
@@ -298,7 +298,8 @@ another store's worker as a wrong mapping.
   length. Nothing is extracted or judged: what the page says stays the
   worker's to read and settle (D-11). The brief names the file, and reading it
   is no retrieval.
-- A cache across runs is V2 (D-06d).
+- A cache of pages across runs is V2 (D-06d); a geosearch's answer has one
+  (D-80c).
 
 ### D-80b — The prefetch's pace
 
@@ -344,7 +345,8 @@ parish's or a settlement's article is never taken. The summary is recorded as
 any Wikipedia summary, `crowd_sourced`, its source saying OpenStreetMap names
 no article for the place. It answers no claim and does not move the place's
 rank. The reach is the sights' picks, and a plan's linkless sight at the
-top-up; never a service.
+top-up; never a service. An answer is kept seven days for every run beside
+it, as Wikipedia gave it, and the name rule judges it at each reading.
 
 **Why.** A linkless candidate reached the worker with no page, and its name
 search returned a village, the town and a railway line on Polish inflection. A
@@ -360,9 +362,11 @@ reads.
 as the place's own); one to three nearby articles as leads (past 50 m they
 were villages and parishes); geosearch reaching as far as the limit's last
 pick (on a route with few tagged places, shops' websites pushed it to rank 38
-and 40 geosearches a call); every linkless sight (about 200 calls a run).
+and 40 geosearches a call); every linkless sight (about 200 calls a run);
+the match kept in place of the answer (a better name rule would mend no match
+already kept).
 
-**Rests on.** D-19, D-80, D-80b.
+**Rests on.** D-19, D-20, D-80, D-80b.
 
 **Detail.**
 
@@ -379,3 +383,10 @@ and 40 geosearches a call); every linkless sight (about 200 calls a run).
 - *Every geosearch is recorded whole*: each attempt, each article returned
   with the rule's verdict on it, and the outcome, so the service's stability
   and the rule's accuracy are read afterwards with no new call.
+- *The kept answer* (owner, 2027-01-01) is in `.cache/wikipedia/` beside the run
+  directories, by D-20's rules but for the age: seven days whatever it found.
+  A failure is never kept, a damaged entry is a miss, and a cache that cannot
+  be written fails no search. The run holds its own copy and when Wikipedia
+  gave it (`cached_at`), so nothing in the run rests on another (D-06d). In
+  December's runs 234 searches would have been 179. A summary is fetched in
+  each run, and is its source's date.

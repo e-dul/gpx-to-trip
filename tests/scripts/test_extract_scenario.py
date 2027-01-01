@@ -255,6 +255,20 @@ def test_a_busy_search_stands_in_with_the_services_own_message():
     assert json.loads(attempt["body"])["error"]["info"] == busy
 
 
+def test_a_geosearch_the_cache_answered_stands_in_as_one_answer():
+    """A replay runs with the cache off (D-100), so it asks what the run did not."""
+    record = {
+        "attempts": [],
+        "cached_at": "2026-12-23T09:00:00Z",
+        "articles": [{"title": "Zamek", "dist_m": 2.0}],
+    }
+
+    (answer,) = extract._geosearch_stand_in(record)
+
+    assert (answer["status"], answer["fetched_at"]) == (200, "2026-12-23T09:00:00Z")
+    assert json.loads(answer["body"])["query"]["geosearch"] == [{"title": "Zamek", "dist": 2.0}]
+
+
 def test_a_url_two_calls_asked_serves_each_call_its_own_answers(tmp_path):
     """Run 20261223T082700Z-multi-day-alt: one geosearch refused twice as busy in prefetch
     12, refused then answered in prefetch 13. One recording serves its attempts afresh to

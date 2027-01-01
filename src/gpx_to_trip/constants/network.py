@@ -71,6 +71,11 @@ CACHE_FORMAT_VERSION = 1
 TTL_WITH_ELEMENTS = timedelta(days=30)
 TTL_EMPTY = timedelta(days=7)
 
+# How long a Wikipedia geosearch's answer stays usable, whatever it found
+# (D-80c): an article is written or moved seldom, and a place searched for
+# again within the week is the replanned trip.
+TTL_GEOSEARCH = timedelta(days=7)
+
 
 # Wikimedia's budget, one over all its hosts: requests in flight and a minute
 # (D-80).

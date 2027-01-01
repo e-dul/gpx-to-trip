@@ -14,12 +14,12 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from gpx_to_trip import overpass_cache
+from gpx_to_trip import response_cache
 from gpx_to_trip.constants.network import CACHE_FORMAT_VERSION, TTL_EMPTY, TTL_WITH_ELEMENTS
 from gpx_to_trip.constants.places import CATEGORIES, TagGroup
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import OverpassBusy, OverpassError, fetch_cached, group_queries
-from gpx_to_trip.overpass_cache import FileCache, MemoryCache, cache_key
+from gpx_to_trip.response_cache import FileCache, MemoryCache, cache_key
 from gpx_to_trip.utils.geo import cumulative_distances_m, track_segments
 
 ENDPOINT = "https://example.invalid/api"
@@ -74,7 +74,7 @@ def test_the_format_version_is_part_of_the_key(monkeypatch):
     from and therefore miss on their own.
     """
     before = cache_key(ENDPOINT, QUERY)
-    monkeypatch.setattr(overpass_cache, "CACHE_FORMAT_VERSION", CACHE_FORMAT_VERSION + 1)
+    monkeypatch.setattr(response_cache, "CACHE_FORMAT_VERSION", CACHE_FORMAT_VERSION + 1)
 
     assert cache_key(ENDPOINT, QUERY) != before
 

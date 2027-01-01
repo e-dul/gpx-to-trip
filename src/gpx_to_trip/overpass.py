@@ -51,7 +51,7 @@ import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
-from typing import Any, Protocol
+from typing import Any
 
 from gpx_to_trip.constants.network import (
     BODY_HEAD_CHARS,
@@ -63,7 +63,7 @@ from gpx_to_trip.constants.network import (
     STATUS_TIMEOUT_S,
 )
 from gpx_to_trip.constants.places import BROAD_KEYS, Category, TagGroup
-from gpx_to_trip.types.network import CachedResponse, Chunk, FetchResult, GroupQuery
+from gpx_to_trip.types.network import Chunk, FetchResult, GroupQuery, ResponseCache
 from gpx_to_trip.utils.geo import BoundingBox, Segment
 from gpx_to_trip.utils.network import user_agent
 
@@ -158,31 +158,6 @@ class OverpassIncomplete(OverpassError):
         else:
             message = f"Overpass did not finish the query: {remark}"
         super().__init__(message)
-
-
-class ResponseCache(Protocol):
-    """What ``fetch_cached`` needs of a cache, and nothing more.
-
-    Declared here, beside ``Transport``, so this module stays free of the
-    filesystem: the seam is network code's, the implementation is
-    ``overpass_cache``'s. A cache applies its own expiry, so ``get`` returning
-    an entry means that entry is usable and this module never weighs its age.
-    """
-
-    def get(
-        self, endpoint: str, query: str, now: datetime | None = None
-    ) -> CachedResponse | None: ...
-
-    def put(
-        self,
-        endpoint: str,
-        query: str,
-        body: str,
-        *,
-        empty: bool,
-        meta: Mapping[str, Any] | None = None,
-        now: datetime | None = None,
-    ) -> str: ...
 
 
 def max_boxes_for(category: Category | TagGroup, query_budget: int = DEFAULT_QUERY_BUDGET) -> int:

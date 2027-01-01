@@ -14,8 +14,8 @@ import pytest
 from helpers.paths import REPO_ROOT
 
 from gpx_to_trip import overpass
-from gpx_to_trip.overpass_cache import cache_key
 from gpx_to_trip.recorded import Replay, recording_name
+from gpx_to_trip.response_cache import cache_key
 from gpx_to_trip_tools import record_responses as record
 from gpx_to_trip_tools.asking import Asker
 
