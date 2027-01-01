@@ -55,6 +55,7 @@ from gpx_to_trip.prefetch.geosearch import (
 )
 from gpx_to_trip.prefetch.pace import Held, Pace, asked_wait, lane, retry_wait, wikimedia
 from gpx_to_trip.prefetch.page import homepage, page_text, read_response
+from gpx_to_trip.ranking.order import cluster_places
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.network import Carried, Earlier, Fetched, Prefetched, Refused
 from gpx_to_trip.utils.network import user_agent
@@ -507,17 +508,20 @@ def picks(topic: TopicRanking) -> list[RankedPlace]:
 
 
 def beside(topic: TopicRanking) -> list[RankedPlace]:
-    """What §4.1 shows beside the sights' picks (D-78): each one's alternative, then tier 2.
+    """What §4.1 shows beside the sights' picks (D-78): each one's alternative, then the clusters' places.
 
-    Each pick's alternative in the picks' order, then each picked cluster's
-    tier 2 (a cluster whose representative is a pick). None for the services.
+    Each pick's alternative in the picks' order, then what the rider is shown
+    of each picked cluster (``cluster_places``), one whose representative is a
+    pick. None for the services.
     """
     if topic.funnel != "places_to_see":
         return []
     chosen_picks = picks(topic)
     refs = [p.alternative for p in chosen_picks if p.alternative]
     picked = {p.ref for p in chosen_picks}
-    refs += [r for c in topic.clusters if c.representative in picked for r in c.summary_tier]
+    for cluster in topic.clusters:
+        if cluster.representative in picked:
+            refs += [p.ref for p in cluster_places(cluster, topic)[0] if p.ref not in picked]
     held = (topic.place(ref) for ref in dict.fromkeys(refs))
     return [p for p in held if p is not None]
 
@@ -528,12 +532,12 @@ def chosen(ranking: CandidateRanking, lang: str) -> tuple[list[RankedPlace], set
     Per topic, what is read (``picks``): no limit and no merged order, so a
     services spread no worker researches fills no fetch (D-80). Then, after
     every topic's picks so the picks' ids hold, what §4.1 shows beside the
-    sights' picks (``beside``): the alternatives and the picked clusters' tier
-    2. A place with no reference to fetch is not a place fetched for, unless
+    sights' picks (``beside``): the alternatives and the picked clusters'
+    places. A place with no reference to fetch is not a place fetched for, unless
     it is a named sight pick or alternative with no article tag, which is
     geosearched; never a service: for a shop or a tap the articles near it are
-    villages and parishes. Tier 2 holds tagged members only, and its website
-    is not fetched.
+    villages and parishes. A cluster's place is fetched for its summary alone,
+    where it is tagged: no geosearch, and not its website.
     """
     seen: set[str] = set()
     picked: list[RankedPlace] = []
@@ -543,12 +547,13 @@ def chosen(ranking: CandidateRanking, lang: str) -> tuple[list[RankedPlace], set
         if place.ref in seen:
             return
         seen.add(place.ref)
-        if place.cluster is not None and place.rank is None:
-            # Tier 2: its summary and first line, not its website (D-78).
+        absorbed = place.cluster is not None and place.rank is None
+        if absorbed:
+            # Its summary and first line, not its website (D-78a).
             place = place.model_copy(
                 update={"tags": {k: v for k, v in place.tags.items() if k != "website"}}
             )
-        if sights and place.name and linkless(place):
+        if sights and not absorbed and place.name and linkless(place):
             geosearch.add(place.ref)
         if references(place, lang) or place.ref in geosearch:
             picked.append(place)

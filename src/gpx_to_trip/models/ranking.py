@@ -99,15 +99,6 @@ class RankedCluster(StrictModel):
             "being what the centre offers. Null where the cut kept no member."
         ),
     )
-    summary_tier: list[str] = Field(
-        default_factory=list,
-        description=(
-            "Tier 2, by ref: the next members after the representative carrying a "
-            "wikipedia or wikidata tag, up to SUMMARY_TIER_SIZE -- given the prefetched "
-            "summary and first line, no research (D-78). A member the rider named is its "
-            "own entry and not here. The rest of the members are tier 3, the name alone."
-        ),
-    )
 
 
 class TopicRanking(StrictModel):
@@ -144,14 +135,19 @@ class TopicRanking(StrictModel):
         return next((p for p in self.places if p.ref == ref), None)
 
 
-def _topic_without_counts(topic: Any) -> Any:
+# What a cluster held before 1.9.0: the counts it was read from, and the members
+# given a summary, which are now read from its members' order.
+_RETIRED_OF_A_CLUSTER = ("count", "bins", "threshold", "summary_tier")
+
+
+def _topic_of_this_shape(topic: Any) -> Any:
     if not isinstance(topic, dict):
         return topic
     topic = {k: v for k, v in topic.items() if k not in ("cluster_threshold", "cluster_bins")}
     clusters = topic.get("clusters")
     if isinstance(clusters, list):
         topic["clusters"] = [
-            {k: v for k, v in c.items() if k not in ("count", "bins", "threshold")}
+            {k: v for k, v in c.items() if k not in _RETIRED_OF_A_CLUSTER}
             if isinstance(c, dict)
             else c
             for c in clusters
@@ -200,17 +196,18 @@ class CandidateRanking(StrictModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _without_kilometre_counts(cls, data: Any) -> Any:
-        """Read a ranking from before 1.8.0, whose clusters were runs of dense kilometres.
+    def _without_retired_fields(cls, data: Any) -> Any:
+        """Read a ranking from before 1.9.0, whose clusters held more than their members.
 
-        It carries the counts they were read from, which no reader takes: dropped (D-48).
+        The counts of the dense kilometres they were once read from, and the members
+        given a summary: no reader takes either, so both are dropped (D-48).
         """
         if not isinstance(data, dict):
             return data
         data = {key: value for key, value in data.items() if key != "cluster_factor"}
         topics = data.get("topics")
         if isinstance(topics, list):
-            data["topics"] = [_topic_without_counts(topic) for topic in topics]
+            data["topics"] = [_topic_of_this_shape(topic) for topic in topics]
         return data
 
     def topic(self, worker: str) -> TopicRanking | None:

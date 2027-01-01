@@ -351,7 +351,8 @@ depends on them).
 - **No free line**: the planner's `note` stays in the plan; a stop's arrival is
   code's (D-39) and whether a visit fits its minutes the coordinator's (D-60).
 - **No members**: the worker answers what a centre offers from the
-  representative's page; tier 2 is the rider's at §4.1 (D-78). On route 1 the
+  representative's page, and the rider picks among the members at §4.1 (D-78a);
+  a member the rider picked is asked about itself, with no cluster. On route 1 the
   members were 20% of the sights brief and 2 of 7 trial results named one.
 - The brief also carries the ride date, never a passing time, the quota, floor
   and cap, the contract, the output path, and whether the prefetch was used. It

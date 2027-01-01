@@ -1,14 +1,14 @@
 {
  "format": 1,
  "service": "prefetch",
- "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Muzeum_Witra%C5%BCu_w_Krakowie",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.8121378%7C19.1294536&gsradius=300&gslimit=5&format=json",
  "recorded_at": "2026-12-23T08:59:22.860136Z",
  "note": "An authored stand-in for a page no recorded run fetched.",
  "attempts": [
   {
    "status": 200,
    "content_type": "application/json",
-   "body": "{\"title\": \"Muzeum Witrażu w Krakowie\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": []}}",
    "fetched_at": "2026-12-23T08:59:22.860136Z"
   }
  ]

@@ -112,9 +112,10 @@ FUNNELS: dict[str, Funnel] = {
 # A cluster is a dense core of the sights the cut kept, measured on the ground:
 # a sight with at least this many of them, itself included, within the reach is
 # core (D-78a). Six sights fill an hour (D-27). The reach is a starting figure:
-# over 17 recorded days, 400 to 700 m with 5 to 8 sights kept the same centres.
+# over 17 recorded days, 400 to 700 m with 5 to 8 sights kept the same centres,
+# and less than 700 m split Częstochowa (owner, 2027-01-01).
 CLUSTER_CORE_SIGHTS = 6
-CLUSTER_REACH_M = 500.0
+CLUSTER_REACH_M = 700.0
 
 
 # The research budget: A-17's cap and the per-worker quotas that fit inside it.

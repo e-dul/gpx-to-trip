@@ -163,7 +163,7 @@ prepared while it runs.
 flowchart TB
   subgraph R["Rider"]
     R4[/"§4 ASK no variant meets the hard limits, the closest miss"/]
-    R41a[/"§4.1 first round: each day's stops, sights research's selection with first lines, a rider's stop's place or length, a rest stop told, the room priced, dusk told"/]
+    R41a[/"§4.1 first round: each day's stops, sights research's selection with first lines, a cluster's places to pick from, a rider's stop's place or length, a rest stop told, the room priced, dusk told"/]
     R41b[/"§4.1 second round: the meal, the services' selection, an only shop, what research does not decide"/]
   end
   subgraph P["Planner"]

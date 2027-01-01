@@ -286,8 +286,8 @@ SHAPES: dict[str, Shape] = {
                 "alternative",
                 "cluster",
                 "first_line",
-                "summary_tier",
-                "name_only",
+                "cluster_places",
+                "cluster_more",
             )
         },
     ),
@@ -302,8 +302,8 @@ SHAPES: dict[str, Shape] = {
                 "first_line",
                 "trigger",
                 "alternative",
-                "summary_tier",
-                "name_only",
+                "cluster_places",
+                "cluster_more",
                 "standing",
                 "represented_by",
             )

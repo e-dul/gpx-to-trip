@@ -132,7 +132,8 @@ def _candidate(
     ranked = inputs.ranking.topic(topic.worker) if inputs.ranking else None
     if candidate.cluster and ranked is not None:
         entry = next((c for c in ranked.clusters if c.id == candidate.cluster), None)
-        if entry is not None:
+        # Only the one that stands for it: a place the rider picked in a cluster is asked about itself.
+        if entry is not None and entry.representative == ref:
             cluster = BriefCluster(id=entry.id, from_km=entry.from_km, to_km=entry.to_km)
 
     prefetched = []

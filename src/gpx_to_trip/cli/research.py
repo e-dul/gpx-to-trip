@@ -220,8 +220,8 @@ def _with_first_lines(lines: dict[str, str], found: dict[str, Any]) -> None:
     for topic in found.get("topics", []):
         for entry in topic.get("places", []):
             entry["first_line"] = lines.get(entry["ref"])
-            # Beside a pick, its alternative and its cluster's tier 2 (D-78).
-            for nested in [entry.get("alternative"), *(entry.get("summary_tier") or ())]:
+            # Beside a pick, its alternative and its cluster's places (D-78).
+            for nested in [entry.get("alternative"), *(entry.get("cluster_places") or ())]:
                 if nested:
                     nested["first_line"] = lines.get(nested["ref"])
 

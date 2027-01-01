@@ -1,14 +1,14 @@
 {
  "format": 1,
  "service": "prefetch",
- "key": "http://kopalnia.muzeumczestochowa.pl",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Bartlowa_G%C3%B3ra",
  "recorded_at": "2026-12-23T08:59:22.860136Z",
  "note": "An authored stand-in for a page no recorded run fetched.",
  "attempts": [
   {
    "status": 200,
-   "content_type": "text/html",
-   "body": "<html><head><title>kopalnia.muzeumczestochowa.pl</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "content_type": "application/json",
+   "body": "{\"title\": \"Bartlowa Góra\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
    "fetched_at": "2026-12-23T08:59:22.860136Z"
   }
  ]

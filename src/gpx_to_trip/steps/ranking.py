@@ -12,7 +12,7 @@ from gpx_to_trip.day.stops import day_areas
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
 from gpx_to_trip.ranking.cut import rank_candidates
-from gpx_to_trip.ranking.order import name_only
+from gpx_to_trip.ranking.order import cluster_places
 from gpx_to_trip.ranking.selection import ranked_day, ranking_issues
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run
@@ -257,21 +257,20 @@ def pass_by(ranking: CandidateRanking) -> dict[str, Any]:
 
 
 def _beside(topic: TopicRanking, place: RankedPlace) -> dict[str, Any]:
-    """What §4.1 shows beside a sight pick (D-78): its alternative, and its cluster's tiers.
+    """What §4.1 shows beside a sight pick (D-78): its alternative, or the places of its cluster.
 
-    ``summary_tier`` is tier 2, the members given a summary; ``name_only`` the
-    count of tier 3, the rest. Null where the entry has none: a rider's stop
-    has no alternative, and only a cluster's representative has tiers.
+    Null where the entry has none: a rider's stop has no alternative, and only
+    the place that stands for a cluster has ``cluster_places`` and
+    ``cluster_more``, the count past them (D-78a).
     """
     cluster = next((c for c in topic.clusters if c.representative == place.ref), None)
+    shown, more = cluster_places(cluster, topic) if cluster is not None else (None, None)
     return {
         "alternative": _named(topic.place(place.alternative)) or None
         if place.alternative
         else None,
-        "summary_tier": [_named(topic.place(r)) for r in cluster.summary_tier]
-        if cluster is not None
-        else None,
-        "name_only": name_only(cluster, topic) if cluster is not None else None,
+        "cluster_places": [_named(p) for p in shown] if shown is not None else None,
+        "cluster_more": more,
     }
 
 

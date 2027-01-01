@@ -55,7 +55,6 @@ from gpx_to_trip.ranking.order import (
     order_group,
     order_key,
     pass_by_list,
-    summary_tier,
 )
 from gpx_to_trip.types.places import Place
 
@@ -321,18 +320,13 @@ def _rank_topic(
         else e
         for e in entries
     ]
-    # The sights' funnel beyond research (D-78): each pick's alternative, and
-    # each cluster's tier 2.
+    # The sights' funnel beyond research (D-78): each pick's alternative.
     if funnel.clusters:
         ordered = sorted((e for e in entries if e.rank is not None), key=lambda e: e.rank or 0)
         swaps = alternatives(ordered, picks_reach(quota))
         entries = [
             e.model_copy(update={"alternative": swaps[e.ref]}) if e.ref in swaps else e
             for e in entries
-        ]
-        clusters = [
-            c.model_copy(update={"summary_tier": summary_tier(c, entries, rider_places)})
-            for c in clusters
         ]
     return TopicRanking(
         worker=worker,

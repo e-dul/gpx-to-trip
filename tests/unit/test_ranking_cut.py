@@ -231,8 +231,8 @@ def test_a_stop_at_a_position_in_reach_of_a_cluster_lifts_it_and_out_of_reach_li
         for i in range(6)
     ]
     inside = _day([_stop("Old town", 55.5, "position")])
-    # The track passes the cluster's last member 600 m before it.
-    outside = _day([_stop("A field", 56.2, "position")])
+    # The track passes the cluster's last member 900 m before it.
+    outside = _day([_stop("A field", 56.5, "position")])
 
     lifted = _sights(_rank([*sparse, *centre], selected=inside))
     assert lifted.ranked()[0].ref == lifted.clusters[0].representative

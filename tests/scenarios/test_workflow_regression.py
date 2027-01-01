@@ -23,7 +23,9 @@ from helpers.paths import FIXTURES
 from helpers.reported import BaselineDifference
 
 from gpx_to_trip import overpass
+from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.prefetch import fetch
+from gpx_to_trip.ranking.selection import query_ranking
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.steps.reading import (
     apply_adjustments,
@@ -107,6 +109,29 @@ def test_a_replay_on_a_later_day_reads_a_workers_dates_on_the_recordings(
     assert saves
     assert not [s["seq"] for s in saves if "worker_retrieved_at_outside_the_run" in s["codes"]]
     assert replay_scenario.recorded_start({"source": {}}) is None
+
+
+def test_zamek_ogrodzieniec_is_offered_beside_the_chapel_that_stands_for_its_cluster(
+    tmp_path, no_network
+):
+    """D-78a: the chapel is 107 m nearer the track, and the rider is shown both."""
+    first_ranking = 25
+    run = replay_scenario.replay(
+        FIXTURES / "scenarios" / "multi-day-alt", tmp_path, until=first_ranking
+    ).run
+    ranking = CandidateRanking.model_validate_json(
+        (Path(run) / "places" / "ranking-day-2-v1.json").read_text(encoding="utf-8")
+    )
+
+    (topic,) = query_ranking(ranking, topic="research-sights", limit=10).topics
+
+    (cluster,) = [
+        row
+        for row in topic["places"]
+        if any(p["name"] == "Zamek Ogrodzieniec" for p in row["cluster_places"] or [])
+    ]
+    assert cluster["name"] == "Kaplica pw. Najświętszej Maryi Panny Skałkowej"
+    assert cluster["name"] in [p["name"] for p in cluster["cluster_places"]]
 
 
 def _days_unlike_alone(run: Path) -> list[int]:

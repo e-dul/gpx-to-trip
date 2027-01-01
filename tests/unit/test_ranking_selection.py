@@ -78,6 +78,22 @@ def _clustered():
     return _rank([*sparse, *centre])
 
 
+def test_a_cluster_the_rider_picked_from_is_not_a_rank_the_plan_skipped():
+    ranking = _clustered()
+    ranked = _sights(ranking).ranked()
+    cluster = next(p for p in ranked if p.cluster)
+    member = next(p for p in _sights(ranking).places if p.cluster and p.ref != cluster.ref)
+    taken = [p for p in ranked if p is not cluster]
+
+    plan = _plan(
+        ResearchCandidate(osm_type="node", osm_id=member.osm_id, selected_by="rider"),
+        *(ResearchCandidate(osm_type="node", osm_id=p.osm_id) for p in taken),
+    )
+    _, issues = apply_ranking(plan, ranking, "r")
+
+    assert issues == []
+
+
 def test_a_ranking_page_lists_the_order_from_a_rank_and_names_the_next():
     ranking = _clustered()
     ranked = _sights(ranking).ranked()
@@ -157,7 +173,7 @@ def test_a_ranked_day_is_one_the_variant_has_and_a_query_names_a_topic_it_holds(
     assert rank.value.code == "from_rank_invalid"
 
 
-def test_a_ranking_row_carries_a_picks_alternative_and_its_clusters_tiers():
+def test_a_ranking_row_carries_a_picks_alternative_and_its_clusters_places():
     sparse = [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
     centre = [
         _place(55.1 + i * 0.1, "attraction", 100 + i, name=f"Old town {i}", offset_m=10.0 + i,
@@ -170,9 +186,9 @@ def test_a_ranking_row_carries_a_picks_alternative_and_its_clusters_tiers():
 
     (row,) = query_ranking(ranking, topic="research-sights", refs=[cluster.representative]).topics
     (entry,) = row["places"]
-    # Tier 2: the two other tagged members; tier 3: the five linkless (D-78).
-    assert [m["ref"] for m in entry["summary_tier"]] == ["node/101", "node/102"]
-    assert entry["name_only"] == 5
+    # All eight, the one that stands for it among them (D-78a).
+    assert [m["ref"] for m in entry["cluster_places"]] == [f"node/{100 + i}" for i in range(8)]
+    assert entry["cluster_more"] == 0
     first = topic.ranked()[0]
     (row,) = query_ranking(ranking, topic="research-sights", refs=[first.ref]).topics
     assert row["places"][0]["alternative"] == (

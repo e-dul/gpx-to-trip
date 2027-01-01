@@ -651,10 +651,12 @@ about these stops.
   then the names you would take from its top, each with its prefetched
   `first_line` (`query-ranking` carries it once the prefetch is done) labelled
   *Wikipedia*, the claims it would settle and each claim's lead or *no lead*.
-  Beside each sight its `alternative` with its first line; beside a cluster's
-  representative its `summary_tier` with first lines and the count of
-  `name_only`. Read the request's `preferences` first: they are easy to lose in
-  a long run. Then ask what to leave out and what to add.
+  Beside each sight its `alternative` with its first line. **An entry with
+  `cluster_places` stands for a group of sights**: offer the group as one, its
+  places listed in the order given, each with its first line where it has one,
+  then how many more there are (`cluster_more`); mark none as your pick, and ask
+  which interest them (D-78a). Read the request's `preferences` first: they
+  are easy to lose in a long run. Then ask what to leave out and what to add.
 - **As in step 4**: each `readings` entry with `rider_stop: true` and each stop
   of the day in `stop_without_minutes` asked, each `reading: rest_at_stop` told.
 - **Each day whose `spare_time_outcome` is `ask`** (D-68): it has at least one
@@ -733,6 +735,11 @@ Where the answers go, a round's all in one draft:
 - An added place: name it in the same new request version's
   `preferences.interests`, and carry it in the research plan as
   `selected_by: rider`.
+- A group's places (`cluster_places`): each one picked, a place past the list
+  too, is an added place, as above, and the group's first is researched only
+  where it is among them. "None of these" leaves the group out of the day's
+  research plan, with a note, and declines no place. No answer: its first is
+  researched.
 - Every answer, including "keep it as it is" and a reason the rider gave, is
   a note (`research`).
 - An answer that changes a stop line — a stop's place picked, a meal named, the
@@ -786,10 +793,10 @@ ranking and write the distribution (`research-plan`):
 uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
 ```
 
-- **Take the ranking's order.** A candidate out of order, cut, or inside a
-  cluster another candidate stands for is a departure: its `note` says why,
-  or the response warns (`research_departure_unexplained`). A plan with no
-  ranking in the run is refused.
+- **Take the ranking's order.** A candidate of yours out of order, cut, or
+  inside a cluster another candidate stands for is a departure: its `note`
+  says why, or the response warns (`research_departure_unexplained`). A plan
+  with no ranking in the run is refused.
 - **Past the response's top, ask the ranking**, never open it by script
   (D-94): `query-ranking --day <n> --topic <worker> --from-rank <n> --run <run>` for
   the next ranks, when a reply like "fewer ponds" frees slots;

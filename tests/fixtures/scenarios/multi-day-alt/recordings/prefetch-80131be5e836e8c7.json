@@ -1,14 +1,14 @@
 {
  "format": 1,
  "service": "prefetch",
- "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Dom_J%C3%B3zefa_Mehoffera_w_Krakowie",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.4208044%7C19.5736124&gsradius=300&gslimit=5&format=json",
  "recorded_at": "2026-12-23T08:59:22.860136Z",
  "note": "An authored stand-in for a page no recorded run fetched.",
  "attempts": [
   {
    "status": 200,
    "content_type": "application/json",
-   "body": "{\"title\": \"Dom Józefa Mehoffera w Krakowie\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": []}}",
    "fetched_at": "2026-12-23T08:59:22.860136Z"
   }
  ]

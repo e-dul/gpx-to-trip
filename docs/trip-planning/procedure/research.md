@@ -28,15 +28,16 @@ needs and the table of steps.
   below the effort floor, with the figures and assumptions behind it, and
   which of a day's stops count as its breaks (D-14), which places nothing.
 - **Agent owns:** proposing each round's selection from the ranking, said in
-  the rider's terms; telling what is at a rider's rest stop, and offering no
-  other place where something is; telling a day that ends after dusk as
-  D-75's hint, never a question; turning a meal length the rider gave with no
-  place into a meal line at the model's meal, at their minutes, so the plan
-  holds their figure rather than the model's share (D-90); the fill's places,
-  from the ranking; reading each answer into the request, and where it
-  changes a stop line, having §4 propose again and the choice recorded again
-  before the research it bears on. The rider narrows each round and adds to
-  it.
+  the rider's terms, a cluster as its places in their order with none marked as
+  the pick, and asking which interest the rider (D-78a); telling what is at a
+  rider's rest stop, and offering no other place where something is; telling a
+  day that ends after dusk as D-75's hint, never a question; turning a meal
+  length the rider gave with no place into a meal line at the model's meal, at
+  their minutes, so the plan holds their figure rather than the model's share
+  (D-90); the fill's places, from the ranking; reading each answer into the
+  request, and where it changes a stop line, having §4 propose again and the
+  choice recorded again before the research it bears on. The rider narrows each
+  round and adds to it.
 - **Not settled here:** no research is spent on a topic before its round is
   answered; no time is filled but the fill below — where agreed spare time
   goes is §5's proposal; a day below the effort floor is §5's, put after the

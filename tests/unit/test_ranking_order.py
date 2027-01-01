@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from helpers.place_helpers import _place
-from helpers.ranking_helpers import _rank, _sights
+from helpers.ranking_helpers import _day, _rank, _sights
 
 from gpx_to_trip.models.ranking import CandidateRanking
+from gpx_to_trip.models.stops import PlannedStop, StopPlacement
+from gpx_to_trip.ranking.order import cluster_places
 
 
 def test_the_riders_priority_orders_and_does_not_exclude():
@@ -77,27 +79,27 @@ def test_sights_passed_at_one_kilometre_on_either_side_of_the_track_are_no_clust
 
 
 def test_a_core_runs_on_past_the_reach_and_a_thin_tail_is_left_out():
-    # A core 1.9 km long, then a sight every 400 m: the first is its edge, the next nothing.
+    # A core 1.9 km long, then a sight every 600 m: the first is its edge, the next nothing.
     town = _row(100, 50.0, 20)
-    tail = _row(200, 52.3, 4, step_km=0.4)
+    tail = _row(200, 52.5, 4, step_km=0.6)
     topic = _sights(_rank([*town, *tail]))
 
     (cluster,) = topic.clusters
-    assert (cluster.from_km, cluster.to_km) == (50.0, 52.3)
+    assert (cluster.from_km, cluster.to_km) == (50.0, 52.5)
     assert "node/200" in cluster.members and "node/201" not in cluster.members
     # What the tail holds stays a place of its own.
     assert {"node/201", "node/202", "node/203"} <= {p.ref for p in topic.ranked()}
 
 
 def test_an_edge_two_cores_reach_is_the_nearer_ones_and_joins_neither_to_the_other():
-    # 480 m from the south's last, 460 m from the north's first, and no core of its own.
+    # 680 m from the south's last, 660 m from the north's first, and no core of its own.
     south = _row(100, 50.0, 6, step_km=0.02)
-    north = _row(200, 51.04, 6, step_km=0.02)
-    between = _place(50.58, "attraction", 300, name="Between")
+    north = _row(200, 51.44, 6, step_km=0.02)
+    between = _place(50.78, "attraction", 300, name="Between")
     topic = _sights(_rank([*south, *north, between]))
 
     holds = {c.from_km: "node/300" in c.members for c in topic.clusters}
-    assert holds == {50.0: False, 50.58: True}
+    assert holds == {50.0: False, 50.78: True}
     assert len({c.id for c in topic.clusters}) == 2
 
 
@@ -289,24 +291,42 @@ def test_an_alternative_is_never_the_pick_mapped_as_another_object():
     assert topic.ranked()[0].alternative == "node/3"
 
 
-def test_a_clusters_tier_two_is_its_next_tagged_members_up_to_ten():
-    sparse = [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
+def test_a_clusters_places_are_its_first_ten_in_ranked_order_and_the_count_of_the_rest():
+    """Linked or not, its first among them and marked as nothing (D-78a)."""
     tagged = [
         _place(55.1 + i * 0.05, "attraction", 100 + i, name=f"Church {i}", offset_m=10.0 + i,
                tags={"wikipedia": f"pl:Church {i}"})
-        for i in range(13)
+        for i in range(8)
     ]  # fmt: skip
-    bare = [_place(55.9, "attraction", 300, name="Shrine", offset_m=1.0)]
-    topic = _sights(_rank([*sparse, *tagged, *bare]))
+    bare = _row(300, 55.5, 5, step_km=0.05)
+    topic = _sights(_rank([*_sparse(), *tagged, *bare]))
 
-    cluster = topic.clusters[0]
-    assert cluster.representative == "node/100"
-    # Tier 2: the next ten carrying a reference, in the cluster's order; the
-    # rest and the linkless member are tier 3.
-    assert cluster.summary_tier == [f"node/{100 + i}" for i in range(1, 11)]
+    shown, more = cluster_places(topic.clusters[0], topic)
+    assert [p.ref for p in shown] == [
+        *(f"node/{100 + i}" for i in range(8)),
+        "node/300",
+        "node/301",
+    ]
+    assert more == 3
 
 
-def test_a_ranking_written_with_kilometre_counts_is_still_read():
+def test_a_clusters_places_leave_out_the_ones_the_rider_named():
+    places = _row(100, 55.1, 8)
+    named = PlannedStop(
+        name="Sight 103",
+        at_km=55.4,
+        candidate_id="c",
+        resolution="place",
+        placement=StopPlacement(placed_by="decision", place_ref="node/103"),
+    )
+    topic = _sights(_rank(places, selected=_day([named])))
+
+    shown, more = cluster_places(topic.clusters[0], topic)
+    assert [p.ref for p in shown] == [f"node/{n}" for n in (100, 101, 102, 104, 105, 106, 107)]
+    assert more == 0
+
+
+def test_a_ranking_written_before_a_cluster_held_only_its_members_is_still_read():
     """D-48: a run of this line carries fields its clusters no longer have."""
     ranking = _rank(_row(100, 55.1, 8))
     stored = ranking.model_dump(mode="json")
@@ -314,6 +334,6 @@ def test_a_ranking_written_with_kilometre_counts_is_still_read():
     for topic in stored["topics"]:
         topic.update(cluster_threshold=6.0, cluster_bins=[{"km": 55.0, "all": 8}])
         for cluster in topic["clusters"]:
-            cluster.update(count=8, bins=[8], threshold=6.0)
+            cluster.update(count=8, bins=[8], threshold=6.0, summary_tier=[])
 
     assert CandidateRanking.model_validate(stored) == ranking

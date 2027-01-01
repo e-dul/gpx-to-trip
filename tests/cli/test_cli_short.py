@@ -136,8 +136,8 @@ def test_a_ranking_says_where_a_place_stands_only_when_asked_for_it(filters, say
         "trigger": "spread",
         "first_line": "A castle.",
         "alternative": {"ref": "node/2", "name": "B", "at_km": 2.5, "first_line": None},
-        "summary_tier": [{"ref": "node/3", "name": "C", "at_km": 2.1, "first_line": "A gate."}],
-        "name_only": 2,
+        "cluster_places": [{"ref": "node/3", "name": "C", "at_km": 2.1, "first_line": "A gate."}],
+        "cluster_more": 2,
     }
     looked_up = {"standing": "ranked", "represented_by": None}
     cut = {"categories": ["attraction"], "cluster": "c1", "cut": None}

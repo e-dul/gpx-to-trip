@@ -671,7 +671,7 @@ def test_query_ranking_carries_each_places_prefetched_first_line(
 
 
 def test_query_ranking_carries_the_first_line_beside_a_pick(capsys, tmp_path, offline_fetch):
-    """D-78: an alternative and a cluster's tier 2 are shown with their pages' lines."""
+    """D-78: an alternative and a cluster's places are shown with their pages' lines."""
     run = _run_with_places(capsys, tmp_path)
     _, ranked = _run(capsys, "rank-candidates", "--run", run)
     _run(capsys, "prefetch-references", "--run", run)

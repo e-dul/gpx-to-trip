@@ -96,26 +96,28 @@ The funnel's five steps, by name:
 
 **Rule.** A cluster is a dense core of the sights the cut kept, on the ground.
 A sight is core when at least `CLUSTER_CORE_SIGHTS` (6) of them, itself
-included, are within `CLUSTER_REACH_M` (500 m) of it. Core sights within that
+included, are within `CLUSTER_REACH_M` (700 m) of it. Core sights within that
 reach of each other are one cluster, with no limit on its width; a sight within
 reach of a core one is its edge, which extends it no further. A cluster is one
-ranking entry, its members in the order's key, and a funnel of its own. Tier 1,
-the representative, carries its rank and is researched. Tier 2, the next
-`_SUMMARY_TIER_SIZE` (10, monitored) members with a `wikipedia` or `wikidata`
-tag, gets the prefetched summary and first line and no research. Tier 3, the
-rest, is the name alone, counted at §4.1 (`name_only`). A member the rider
-named is its own entry, in no tier.
+ranking entry, by its representative. The rider is shown its first
+`_CLUSTER_SHOWN` (10) places in ranked order and the count of the rest, none
+marked as a pick, and is asked which interest them: those are researched, the
+representative only where it is among them or the rider does not say. «None of
+these» leaves the cluster out of the day's research and declines no place. A
+place the rider named before is its own entry, neither shown nor counted.
 
 **Why.** A cluster is offered as one place to spend time in, so its sights are
 near each other and can be offered (owner, 2027-01-01). Runs of dense
 kilometres, the rule until 1.7.2, put places up to 8.9 km apart in one, distance
 to either side of the track not counting, and counted unnamed shrines that no
-one is offered. Six sights fill an hour (D-27). 500 m is a starting figure,
-unfitted: over 17 recorded days, 400 to 700 m with 5 to 8 sights cover 69 to 72
-of the riders' 91 sights, where the kilometres covered 71. A large historic
-centre is one cluster, Kraków's 4 km wide. Ten in tier 2, not five: five cut a
-town's tagged members after its fifth, a church sixth before the `heritage=1`
-key.
+one is offered. Six sights fill an hour (D-27). 700 m is a starting figure:
+over 17 recorded days, 400 to 700 m with 5 to 8 sights cover 69 to 72 of the
+riders' 91 sights, where the kilometres covered 71, and below 700 m Częstochowa
+splits and Jasna Góra leaves the picks in two runs of three (owner, 2027-01-01).
+A large historic centre is one cluster, Kraków's 4.7 km wide. The places are
+shown as equals because no order is objective where preferences decide: by the
+order, a chapel stood for Zamek Ogrodzieniec, 107 m nearer the track. Ten, not
+five: five cut a church sixth in its town.
 
 **Rejected.** A circle of 750 m or 1 km around the fullest place (it cuts a
 city into several clusters, of which the day's spread takes one, and covers
@@ -123,8 +125,8 @@ city into several clusters, of which the day's spread takes one, and covers
 places (fewer picks kept, and a small town's centre missed); clusters before
 single places, or by their number of links (fewer picks kept); two members
 researched by default (route 1's three clusters take three of the sights' 12
-slots); ordering tier 2 by sitelinks or page views (a call, and a notability
-measure: V2); geosearching linkless members.
+slots); ordering the places by sitelinks or page views (a call, and a notability
+measure: V2); geosearching linkless members; showing only the linked ones.
 
 **Rests on.** D-78.
 
@@ -143,8 +145,9 @@ measure: V2); geosearching linkless members.
   `CLUSTER_REACH_M` of it; of several, the one whose member is nearest to get
   to, along the track and then out to it. Two clusters can share their
   kilometres.
-- The rider may add a second member at §4.1, a request line taking a slot of
-  the quota.
+- **What is fetched for the places shown** is the summary of each one tagged
+  `wikipedia` or `wikidata`; nothing for a place past the ten. Each one the
+  rider picks takes a slot of the quota.
 
 ### D-78b — The sight picks carry an alternative, and the research plan reads the ranking
 
@@ -225,8 +228,8 @@ counting the prefetch against A-17 (the cap is the agents').
 
 - **What is fetched**: the sights' picks (its first ranks, as many as the
   quota) and the services' trigger entries (`rider`, `sole_backup`),
-  then each pick's alternative and each picked cluster's tier 2, its summary
-  only.
+  then each pick's alternative and the places each picked cluster is shown by
+  (D-78a), their summaries only.
 - **The record**: a `Source` per fetch (Wikipedia `crowd_sourced`, a website
   `unknown`), and what was fetched, each first line, what failed and the time.
   A first line is the summary's whole extract, or its first 300 characters

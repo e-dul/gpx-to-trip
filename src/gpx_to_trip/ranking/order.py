@@ -24,12 +24,11 @@ from gpx_to_trip.utils.geo import Point, haversine_m
 __all__ = [
     "alternatives",
     "cluster_at",
+    "cluster_places",
     "find_clusters",
-    "name_only",
     "order_group",
     "order_key",
     "pass_by_list",
-    "summary_tier",
 ]
 
 # The tags research can start from, and the prefetch can fetch: what puts a
@@ -41,11 +40,8 @@ _REFERENCE_TAGS = frozenset({"wikipedia", "wikidata"})
 # base: inside a stretch a shop ranks before a tap.
 _SHOP_CATEGORIES = frozenset({"food", "supplies"})
 
-# A cluster's tier 2: the members after the representative carrying a
-# reference, given their summary and no research (D-78). Ten, monitored: five
-# cut Świdnica's tagged members after its fifth, Kościół Pokoju sixth before
-# the heritage key, at +2 fetches on route 1 and none on route 2 for ten.
-_SUMMARY_TIER_SIZE = 10
+# How many of a cluster's places the rider is shown, in the ranked order (D-78a).
+_CLUSTER_SHOWN = 10
 
 # Within this a place the name rule matches to a pick is the pick mapped again,
 # not its alternative: one fort was three objects at one kilometre (D-78). The
@@ -217,38 +213,21 @@ def pass_by_list(topic: TopicRanking, from_km: float, to_km: float) -> tuple[lis
     return chosen, len(eligible) - len(chosen)
 
 
-def summary_tier(
-    cluster: RankedCluster, entries: Sequence[RankedPlace], own: Sequence[str] = ()
-) -> list[str]:
-    """A cluster's tier 2: the next members after its representative with a reference.
+def cluster_places(cluster: RankedCluster, topic: TopicRanking) -> tuple[list[RankedPlace], int]:
+    """What the rider is shown of a cluster, its first places in ranked order, and how many more.
 
-    In the cluster's own order, up to ``_SUMMARY_TIER_SIZE``. ``own`` are the
-    members the rider named, each its own entry and so no tier's (D-78).
+    The representative is one of them and marked as nothing: the rider picks
+    (D-78a). A member ranked on its own, a place the rider named, is theirs
+    already and neither shown nor counted.
     """
-    by_ref = {e.ref: e for e in entries}
-    tier = []
-    for ref in cluster.members:
-        entry = by_ref.get(ref)
-        if ref == cluster.representative or ref in own or entry is None:
-            continue
-        if _REFERENCE_TAGS & entry.tags.keys():
-            tier.append(ref)
-        if len(tier) == _SUMMARY_TIER_SIZE:
-            break
-    return tier
-
-
-def name_only(cluster: RankedCluster, topic: TopicRanking) -> int:
-    """How many members are tier 3, the name alone: not the representative, tier 2, or ranked."""
-    tier = set(cluster.summary_tier)
-    return sum(
-        1
+    by_ref = {p.ref: p for p in topic.places}
+    held = [
+        place
         for ref in cluster.members
-        if ref != cluster.representative
-        and ref not in tier
-        and (entry := topic.place(ref)) is not None
-        and entry.rank is None
-    )
+        if (place := by_ref.get(ref)) is not None
+        and (place.rank is None or ref == cluster.representative)
+    ]
+    return held[:_CLUSTER_SHOWN], max(0, len(held) - _CLUSTER_SHOWN)
 
 
 def _same_place(a: RankedPlace, b: RankedPlace) -> bool:
