@@ -79,13 +79,16 @@ def search(
     pace: Pace,
     timeout_s: float,
     clock: Callable[[], datetime],
+    kept: Callable[[], tuple[list[dict], str] | None] = lambda: None,
+    keep: Callable[[list[dict], str], None] = lambda hits, body: None,
 ) -> tuple[list[GeosearchAttempt], list[dict] | None, str | None]:
     """A geosearch request, retried once if refused: its attempts, hits and last body.
 
     The wait before the retry is the server's ``Retry-After`` up to the
     ceiling, five seconds without one (``prefetch.pace.retry_wait``); a server
     asking more is not tried again. The hits are None where no attempt was
-    answered.
+    answered. ``kept`` is asked once it is the search's turn and ``keep`` told
+    before the turn ends, so two commands that want one answer send one request.
     """
     attempts: list[GeosearchAttempt] = []
     body: str | None = None
@@ -99,6 +102,9 @@ def search(
         held = False
         try:
             with pace.request(url, geosearch=True):
+                found = kept()
+                if found is not None:
+                    return attempts, *found
                 try:
                     status, _, body = transport(url, timeout_s)
                     if status >= 400:
@@ -108,6 +114,7 @@ def search(
                         code = str(document["error"].get("code") or "error")
                         raise LookupError(str(document["error"].get("info") or code))
                     hits = list(document["query"]["geosearch"])
+                    keep(hits, body)
                 except urllib.error.HTTPError as exc:
                     status, error = exc.code, f"HTTPError: {exc}"
                     retry_after = exc.headers.get("Retry-After") if exc.headers else None

@@ -2,7 +2,8 @@
 
 A call's options as a document's row records them, the progress line of a slow
 call, the days a repeatable option names, the write two commands share of a
-worker's result, and the warning the commands that go online share. What a
+worker's result, and what the commands that go online share: the pace
+kept beside the runs and two warnings. What a
 command reads a run through is :mod:`gpx_to_trip.steps.reading`; the parser and
 the options every command shares are :mod:`gpx_to_trip.cli.parsing`. Separate
 from :mod:`gpx_to_trip.cli` so a command module can use them without importing
@@ -21,6 +22,7 @@ from gpx_to_trip.constants.research import WORKER_RESULT
 from gpx_to_trip.models.research import WorkerResult
 from gpx_to_trip.recorded import from_environment
 from gpx_to_trip.runs import Run
+from gpx_to_trip.shared_pace import SharedPace
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.runs import Document
 from gpx_to_trip.utils.network import contact
@@ -31,7 +33,9 @@ __all__ = [
     "asked_days",
     "call_parameters",
     "contact_issues",
+    "pace_issues",
     "progress",
+    "shared_pace_of",
     "worker_slug",
     "write_worker_result",
 ]
@@ -107,6 +111,30 @@ def contact_issues(run: Run, sent: bool) -> list[Issue]:
                 "may fail to fetch. Set it to an e-mail address or a URL before the next run."
             ),
             detail={"variable": CONTACT_ENVIRONMENT},
+        )
+    ]
+
+
+def shared_pace_of(run: Run) -> SharedPace:
+    """The pace every command of the runs beside ``run`` keeps together (D-80b)."""
+    return SharedPace(run.path.parent / ".cache" / "wikimedia")
+
+
+def pace_issues(run: Run, alone: str | None) -> list[Issue]:
+    """The warning that a command could not share its pace with the others, once a run (D-80b)."""
+    code = "pace_not_shared"
+    if alone is None or any(code in (event.get("issue_codes") or []) for event in run.events()):
+        return []
+    return [
+        Issue(
+            code=code,
+            severity="warning",
+            message=(
+                "This command kept its own pace towards Wikipedia, since it could not share one "
+                f"with other commands: {alone}. Nothing is missing; two commands at once may "
+                "ask faster than Wikimedia allows."
+            ),
+            detail={"reason": alone},
         )
     ]
 

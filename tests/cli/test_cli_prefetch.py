@@ -87,6 +87,26 @@ def test_another_run_beside_it_takes_a_geosearchs_answer_from_the_cache(
     assert (Path(second) / search["raw"]).read_text("utf-8") == GEOSEARCH
 
 
+def test_a_pace_that_cannot_be_shared_is_warned_of_once_and_fetches_all_the_same(
+    capsys, tmp_path, offline_fetch
+):
+    """D-80b: each command then keeps its own pace, and nothing is missing."""
+    run = _run_with_places(capsys, tmp_path)
+    cache = Path(run).parent / ".cache"
+    cache.mkdir(exist_ok=True)
+    (cache / "wikimedia").write_text("a file where the folder would be", encoding="utf-8")
+    _run(capsys, "rank-candidates", "--run", run)
+
+    code, first = _run(capsys, "prefetch-references", "--run", run)
+    assert (code, first["data"]["made"], first["data"]["failed"]) == (EXIT_OK, 2, 0)
+    assert "pace_not_shared" in _issue_codes(first)
+
+    (Path(first["data"]["path"])).unlink()
+    _, second = _run(capsys, "prefetch-references", "--run", run)
+    assert second["data"]["made"] > 0
+    assert "pace_not_shared" not in _issue_codes(second)
+
+
 # --- D-100: the prefetch answered from recordings -----------------------------------
 
 SUMMARY_URL = "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek"

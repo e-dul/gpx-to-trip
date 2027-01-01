@@ -181,6 +181,8 @@ class Prefetched:
     its candidate, for the run to save beside its record (D-80).
     ``searches_made`` counts the geosearch requests sent, a carried one none.
     ``homepages`` are the chain homepages left to the store, with why.
+    ``pace_alone`` is why the call could not share its pace with the other
+    commands (D-80b), None where it did or had none to share.
     """
 
     planned: list[Fetched | Carried] = field(default_factory=list)
@@ -188,6 +190,7 @@ class Prefetched:
     bodies: dict[str, str] = field(default_factory=dict)
     searches_made: int = 0
     homepages: list[tuple[str, str, str]] = field(default_factory=list)
+    pace_alone: str | None = None
 
     @property
     def fetched(self) -> list[Fetched]:

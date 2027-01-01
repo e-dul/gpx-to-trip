@@ -304,21 +304,28 @@ another store's worker as a wrong mapping.
 ### D-80b — The prefetch's pace
 
 **Rule.** Every request to a Wikipedia or to Wikidata draws on one budget
-(`prefetch.pace`), at most three in flight and 200 a minute. Summaries and
-Wikidata entities go without a fixed pause, geosearches one at a time 1 s
-apart. Every other server is asked one request at a time, 1 s apart, beside
-Wikimedia's. A refused Wikimedia request (a 429, a 503, the search service's
-busy error) waits the server's `Retry-After` up to 15 s and is tried once
-more; asking more, it is not retried and the fetch fails; with no header, 5 s
-(owner, 2026-12-05: "server asking for 10s is still ok, but 30 is not worth
-it"). The wait holds every request to Wikimedia. A website is never retried.
+(`prefetch.pace`), which every command beside the runs shares: at most three in
+flight and 200 a minute. Summaries and Wikidata entities go without a fixed
+pause, geosearches one at a time 1 s apart. Every other server is asked one
+request at a time, 1 s apart, beside Wikimedia's. A refused Wikimedia request
+(a 429, a 503, the search service's busy error) waits the server's
+`Retry-After` up to 15 s and is tried once more; asking more, it is not retried
+and the fetch fails; with no header, 5 s (owner, 2026-12-05: "server asking for
+10s is still ok, but 30 is not worth it"). The wait holds every request to
+Wikimedia. A website is never retried.
 
 **Why.** The figures are Wikimedia's guidance, *Wikimedia APIs/Rate limits*:
 its limits are per client across its sites, the three a best practice of
 unstated scope, read safely. Source ids follow the order the fetches were
 planned in, not the order they finish, so a replay numbers sources as the run
 did. Each fetch's times and refusals are recorded, so the pace is read from
-the run.
+the run. Commands overlap: in December's runs 8 of 48 calls with searches did.
+The sharing keeps to the guidance and promises no fewer refusals: 17 of 54
+attempts were refused beside another command's, 95 of 260 alone.
+
+**Rejected.** One process that sends every request from a queue: it would have
+to be started, watched and restarted for some 18 searches a run
+(docs/plan/future/v3.md § *One process for the requests to open services*).
 
 **Rests on.** D-80.
 
@@ -327,6 +334,14 @@ the run.
 - *The shared wait* (owner, 2026-12-31): a request that would be held more than
   15 s is not sent and its fetch fails, saying so. The search service's busy
   error, which is no refusal of the service, holds the searches alone.
+- *Among commands* (owner, 2027-01-01): the turns are locks and a small file in
+  `.cache/wikimedia/` beside the run directories (`shared_pace`). A search the
+  planner waits for goes before one in the background; one already sent is
+  not interrupted. A command looks in the cache again once it has its turn
+  (D-80c), so a place two commands want is sent once. A command that dies
+  releases its turn. Where the folder cannot be written, or the system has no
+  such locks (Windows), a command keeps its own pace and warns of it
+  (`pace_not_shared`), once a run. A replay shares none (D-100).
 - *Timeouts*: a website is given up on after 5 s, Wikimedia after 10.
 - *Development scripts* ask through the package's two network modules, at one
   such pace for the whole call, and end at the second refusal (a 429, a 5xx, a

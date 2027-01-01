@@ -16,6 +16,11 @@ and its fetch fails. A website is never retried. The wait a refusal asks for
 holds every request to Wikimedia, not the refused one alone: one that would
 wait past the ceiling is not sent and fails as ``Held``.
 
+Given ``shared``, a Wikimedia request takes its turn among every command beside
+the runs (``shared_pace``), a search the planner waits for before one in the
+background; where that cannot be used the command keeps its own pace, and
+``alone`` says why. Any other server's requests are always the command's own.
+
 Sequential where the caller passes the HTTP call (a test, a replay), so the
 requests are made in the order planned and a recording's fetch time is the
 request's own; concurrent, in threads, against the network.
@@ -29,10 +34,11 @@ import urllib.parse
 from collections import deque
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from typing import Protocol
 
 from gpx_to_trip.constants.network import RETRY_CEILING_S, WIKIMEDIA_IN_FLIGHT, WIKIMEDIA_PER_MINUTE
 
-__all__ = ["Held", "Pace", "asked_wait", "lane", "retry_wait", "wikimedia"]
+__all__ = ["Held", "Pace", "SharedTurns", "asked_wait", "lane", "retry_wait", "wikimedia"]
 
 # Wikimedia's own ask where a refusal carries no Retry-After.
 _RETRY_DEFAULT_S = 5.0
@@ -78,6 +84,22 @@ def retry_wait(retry_after: str | None) -> float | None:
     return None if seconds > RETRY_CEILING_S else seconds
 
 
+class SharedTurns(Protocol):
+    """Who decides a request's turn among several commands: ``shared_pace``'s files.
+
+    ``Pace`` is the one caller, so what decides can be replaced behind it. Each
+    call raises ``OSError`` where the commands cannot be reached together.
+    """
+
+    def take(
+        self, *, search: bool, planner_waits: bool, interval_s: float
+    ) -> Callable[[], None]: ...
+
+    def ahead(self) -> Callable[[], None]: ...
+
+    def hold(self, seconds: float, *, search: bool) -> None: ...
+
+
 class Pace:
     """When a request may start: the Wikimedia budget and each lane's spacing."""
 
@@ -88,11 +110,17 @@ class Pace:
         interval_s: float,
         concurrent: bool,
         monotonic: Callable[[], float] = time.monotonic,
+        shared: SharedTurns | None = None,
+        planner_waits: bool = True,
     ):
         self.sleep = sleep
         self.interval_s = interval_s
         self.concurrent = concurrent
         self._monotonic = monotonic
+        self._shared = shared
+        self._planner_waits = planner_waits
+        # Why the command keeps its own pace, where it was to share one.
+        self.alone: str | None = None
         self._lock = threading.Lock()
         self._in_flight = threading.BoundedSemaphore(WIKIMEDIA_IN_FLIGHT)
         self._starts: deque[float] = deque()
@@ -103,9 +131,31 @@ class Pace:
     def hold(self, url: str, seconds: float) -> None:
         """Hold every request to ``url``'s service for ``seconds``: Wikimedia's alone."""
         if wikimedia(url):
+            self._together(lambda shared: shared.hold(seconds, search=False))
             with self._lock:
                 until = self._monotonic() + seconds
                 self._held_until = max(until, self._held_until or until)
+
+    def _together[T](self, ask: Callable[[SharedTurns], T]) -> T | None:
+        """``ask`` the shared pace; None where there is none, or from its first failure on."""
+        shared = self._shared
+        if shared is None:
+            return None
+        try:
+            return ask(shared)
+        except OSError as exc:
+            self._shared, self.alone = None, str(exc) or type(exc).__name__
+            return None
+
+    @contextmanager
+    def ahead(self) -> Iterator[None]:
+        """Around the searches the planner waits for: none in the background goes between them."""
+        end = self._together(lambda shared: shared.ahead()) if self._planner_waits else None
+        try:
+            yield
+        finally:
+            if end is not None:
+                end()
 
     def _wait_held(self) -> None:
         """Wait out a hold, a later one set meanwhile included; ``Held`` past the ceiling."""
@@ -150,8 +200,11 @@ class Pace:
     def backoff(self, url: str, seconds: float, *, geosearch: bool = False) -> None:
         """Wait before a refused request's retry; the wait counts as the lane's interval.
 
-        A hold this wait covers ends with it.
+        A hold this wait covers ends with it. A search's holds every command's
+        searches, since the search service is busy for them all.
         """
+        if geosearch:
+            self._together(lambda shared: shared.hold(seconds, search=True))
         with self._lock:
             held = self._held_until
         covered = held is not None and held - self._monotonic() <= seconds
@@ -167,6 +220,23 @@ class Pace:
         """Hold a request's turn: its lane's spacing, and Wikimedia's budget where it counts."""
         name = lane(url, geosearch=geosearch)
         counted = wikimedia(url)
+        end = (
+            self._together(
+                lambda shared: shared.take(
+                    search=geosearch,
+                    planner_waits=self._planner_waits,
+                    interval_s=self.interval_s,
+                )
+            )
+            if counted
+            else None
+        )
+        if end is not None:
+            try:
+                yield
+            finally:
+                end()
+            return
         self._spaced(name)
         if counted:
             self._budgeted()

@@ -200,8 +200,8 @@ class Geosearch(StrictModel):
         default=None,
         exclude_if=lambda value: value is None,
         description=(
-            "When Wikipedia gave the answer, where the local cache held it and no request was "
-            "sent (D-80c); ``attempts`` is then empty."
+            "When Wikipedia gave the answer, where the local cache held it and no request "
+            "answered this call (D-80c); ``attempts`` has then only those refused before it."
         ),
     )
 

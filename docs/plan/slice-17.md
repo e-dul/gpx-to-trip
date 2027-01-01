@@ -9,7 +9,7 @@
 forms, the two groups and the planner's steps (its *Built*). Task 12, the cluster's definition,
 task 5, its places shown, task 4, a place looked up by name, task 6, the places inside a stop, and
 task 7, time in a dense area, are built too; the core is 1.10.2, the web UI 0.1.11. Left: 9 to 11; of task 9 the
-cache is built. Read § *Settled by the owner* first. Each
+cache and the shared pace are built. Read § *Settled by the owner* first. Each
 item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
@@ -1088,16 +1088,26 @@ changes is when a sight without a link is searched for, and that an answer is ke
   it is refused, and whether a city holds more than 500.
 - *Seen, not built:* the rider's stops take their ranks before the spread, so 68 of 250 stretches that hold
   sights had none among the top 12. No task has it.
-- **Built so far: the cache** (point 1; 2027-01-01; no version yet, one for the whole task). Left, in order: the
-  shared pace, the prefetch split into the top 12 and the alternatives, the early search.
-  - *How.* `response_cache.FileCache` with one age for every entry, in `.cache/wikipedia/` beside the runs. A
+- **Built so far: the cache and the shared pace** (points 1 and 6; 2027-01-01; no version yet, one for the whole
+  task). Left, in order: the prefetch split into the top 12 and the alternatives, the early search.
+  - *The cache.* `response_cache.FileCache` with one age for every entry, in `.cache/wikipedia/` beside the runs. A
     geosearch's record gains `cached_at`, left out where no cache answered. Off in a replay (D-100).
   - *Decided while building.* An article's summary is still fetched in each run: it is the source the report
     cites, and takes 0.25 s. `look-up-place`'s own search near a point is not kept: its area is another.
   - *Readers of a search with no attempts:* `run_stats` counted it as made, and `extract_scenario` left it out of
     a recording, so its replay would have asked for an answer not there. Both changed. The dev page, the
     record's totals and the recorder are sound as they are.
-  - *Not seen:* a live answer taken from the cache. The closing run.
+  - *The shared pace.* A new module, `shared_pace`, behind `prefetch.pace`; its files are in
+    `.cache/wikimedia/`. `prefetch-references`, `save-research-plan` and `look-up-place` use it, all as
+    commands the planner waits for: nothing asks in the background until the next part.
+  - *Shown by* real processes against a server of the test's own: one search at a time, the interval between
+    them, the planner's first, a place both want sent once, a killed command holding no other back. With the
+    priority taken out, and with the second look in the cache taken out, its test fails.
+  - *Decided while building.* Whether the planner waits is said once for a command, not for each request: a
+    command is one or the other. `look-up-place`'s search near a point now keeps the searches' interval, which
+    it did not. A search refused as busy holds every command's searches, as it held its own command's.
+    The warning is a new code, `pace_not_shared`.
+  - *Not seen:* a live answer taken from the cache, and two live commands at one pace. The closing run.
 - *Built with task 5:* only the places of a cluster the rider is shown are fetched, one without an article not
   at all, with its unit test.
 

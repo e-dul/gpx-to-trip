@@ -11,7 +11,7 @@ Each module depends only on those above it. Nothing imports `cli.app` but `cli`,
 which re-exports `main`. The rules the table follows — no cycle, the core never
 imports a step or the CLI, a step never the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch.fetch` open a connection
 (`recorded` imports `urllib.error` alone, D-100),
-only `runs`, `gpx_io`, `response_cache`, `recorded` and `local_facts_store` read or write files, `utils.geo` stands
+only `runs`, `gpx_io`, `response_cache`, `recorded`, `local_facts_store` and `shared_pace` read or write files, `utils.geo` stands
 alone, nothing calls a model, and this table lists every module below what it
 imports — are asserted by
 `tests/repo/test_architecture.py`. The same file asserts the layers below: every
@@ -126,7 +126,8 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-11, D-67, D-84) |
 | `lookup` | Looking up a place by name, apart from fetching: what counts as the whole name, the search URLs and map queries, an answer read into places, the map object that links an article, and a pass's categories with the places looked up (D-123) |
 | `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
-| `prefetch.pace` | When a prefetch request may start: one Wikimedia budget (three in flight, 200 a minute), a lane per other server a second apart, a refusal's `Retry-After` honoured up to 15 s and one retry (D-80) |
+| `prefetch.pace` | When a prefetch request may start: one Wikimedia budget (three in flight, 200 a minute), a lane per other server a second apart, a refusal's `Retry-After` honoured up to 15 s and one retry (D-80); `SharedTurns`, what it asks where several commands share the pace |
+| `shared_pace` | The Wikimedia pace the commands beside the runs keep together, by file locks and a small state file: one search at a time, three requests in flight, a refusal's wait for all, the search the planner waits for first (D-80b) |
 | `prefetch.geosearch` | The prefetch's geosearch for a linkless sight: the search URL and its retry, which article is the place's by the name rule (`name_rule`), how many of the sights' first ranks are searched (D-80) |
 | `prefetch.page` | What the prefetch reads of a response: a summary's extract, a page's title, description and readable text and links, whether a URL is a site's homepage (D-80) |
 | `prefetch.fetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references, paced, in the order planned, carrying what the run already holds and taking a geosearch's answer from the cache; the second network module (D-80); what each topic's research reads, which a call fetches |

@@ -657,11 +657,11 @@ def _chosen_by_limit(ranking: CandidateRanking, lang: str, limit: int) -> tuple[
 def _geosearch_stand_in(record: dict) -> list[dict]:
     """A geosearch's attempts as the search service answered them, from its record.
 
-    One the local cache answered made none: its answer stands in as one.
+    One the local cache answered has its answer stand in as the last.
     """
     attempts = []
     cached = [{"at": record["cached_at"]}] if record.get("cached_at") else []
-    for attempt in record.get("attempts") or cached:
+    for attempt in [*(record.get("attempts") or []), *cached]:
         if attempt.get("error_code"):
             # The record holds the error as the search raised it; the service's
             # own info is what follows the exception's name.

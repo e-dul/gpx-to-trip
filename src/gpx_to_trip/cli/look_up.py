@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_run_option
-from gpx_to_trip.cli.support import contact_issues, progress
+from gpx_to_trip.cli.support import contact_issues, pace_issues, progress, shared_pace_of
 from gpx_to_trip.constants.network import DEFAULT_ENDPOINT, FETCH_TIMEOUT_S, MIN_INTERVAL_S
 from gpx_to_trip.constants.places import DEFAULT_SEGMENT_KM, LOOKUP_REACH_M
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
@@ -60,6 +60,7 @@ class _Asking:
             sleep=self._replay.sleep if self._replay else time.sleep,
             interval_s=MIN_INTERVAL_S,
             concurrent=False,
+            shared=None if self._replay else shared_pace_of(run),
         )
         self._hold = Hold()
 
@@ -86,13 +87,20 @@ class _Asking:
         )
         self.evidence.append(kept.relative)
 
-    def articles(self, url: str, what: str) -> dict[str, Any] | None:
+    @property
+    def pace_alone(self) -> str | None:
+        """Why the searches could not share the other commands' pace, or None."""
+        return self._pace.alone
+
+    def articles(self, url: str, what: str, *, geosearch: bool = False) -> dict[str, Any] | None:
         """Wikipedia's answer to one search."""
         progress(f"Wikipedia: {what}")
         started = time.perf_counter()
         transport = self._replay.prefetch if self._replay else http_get
         try:
-            status, _, body = paced_get(url, transport, FETCH_TIMEOUT_S, self._pace, [])
+            status, _, body = paced_get(
+                url, transport, FETCH_TIMEOUT_S, self._pace, [], geosearch=geosearch
+            )
             if status >= 400:
                 raise LookupError(f"HTTP {status}")
             document = json.loads(body)
@@ -228,7 +236,9 @@ def _by_name(
             zip(index.distances_m, newest.points, strict=True),
             key=lambda entry: abs(entry[0] - at_km * 1000.0),
         )[1]
-        near = asking.articles(geosearch_url(lang, point), f"articles near km {at_km:g}")
+        near = asking.articles(
+            geosearch_url(lang, point), f"articles near km {at_km:g}", geosearch=True
+        )
         options = article_places(near, lang, index) if near else []
     return _Found(options=options)
 
@@ -342,7 +352,11 @@ def _answer(
         _COMMAND,
         _message(data, outcome),
         data,
-        [*_issues(data, asking), *contact_issues(run, sent=bool(asking.asked))],
+        [
+            *_issues(data, asking),
+            *contact_issues(run, sent=bool(asking.asked)),
+            *pace_issues(run, asking.pace_alone),
+        ],
     )
 
 

@@ -366,7 +366,7 @@ def run_stats(run_dir: Path) -> RunStats:
                 # Judged again from an earlier call's articles: no request.
                 geosearch["carried"] += 1
                 continue
-            if record.get("cached_at"):
+            if record.get("cached_at") and not attempts:
                 # Another run's answer, from the local cache: no request (D-80c).
                 geosearch["cached"] += 1
                 continue

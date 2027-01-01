@@ -280,7 +280,14 @@ FILE_IO = {
     "copytree",
     "move",
 }
-FILE_MODULES = {"runs", "gpx_io", "response_cache", "recorded", "local_facts_store"}
+FILE_MODULES = {
+    "runs",
+    "gpx_io",
+    "response_cache",
+    "recorded",
+    "local_facts_store",
+    "shared_pace",
+}
 
 
 def _file_calls(path: Path) -> set[str]:

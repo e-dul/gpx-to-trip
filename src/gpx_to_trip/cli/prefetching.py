@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.cli.support import contact_issues
+from gpx_to_trip.cli.support import contact_issues, pace_issues, shared_pace_of
 from gpx_to_trip.constants.network import PREFETCH_ENVIRONMENT, TTL_GEOSEARCH
 from gpx_to_trip.constants.research import PREFETCH
 from gpx_to_trip.models.prefetch import Geosearch, Prefetch, PrefetchedReference
@@ -181,6 +181,7 @@ def write_prefetch(
         [
             *prefetch_issues(document.made, document.failed, entries),
             *contact_issues(run, sent=document.made > 0),
+            *pace_issues(run, done.pace_alone),
         ],
     )
 
@@ -216,6 +217,7 @@ def _fetch(
         earlier=earlier,
         homepage=homepage,
         cache=FileCache(run.path.parent / ".cache" / "wikipedia", ttl=TTL_GEOSEARCH),
+        shared=shared_pace_of(run),
     )
 
 
