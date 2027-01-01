@@ -370,6 +370,19 @@ def worker_results(run: Run) -> list[WorkerResult]:
     return results
 
 
+def run_prefetches(run: Run) -> list[Prefetch]:
+    """The run's readable prefetches, the newest first."""
+    calls = []
+    for row in sorted(run.documents(PREFETCH), key=lambda row: -(row.get("number") or 0)):
+        try:
+            calls.append(
+                Prefetch.model_validate_json((run.path / str(row["path"])).read_text("utf-8"))
+            )
+        except (OSError, ValueError):
+            continue
+    return calls
+
+
 def run_source_records(run: Run) -> list[tuple[SourceOrigin, Source]]:
     """Every source record the run holds, each with where it was read, in reading order.
 

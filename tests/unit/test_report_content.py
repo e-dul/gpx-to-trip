@@ -11,9 +11,10 @@ from helpers.paths import FIXTURES
 from helpers.report_helpers import content, written_plan
 
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.models.plan import DayPlan, Plan
+from gpx_to_trip.models.plan import DayPlan, Plan, VerificationTask
+from gpx_to_trip.models.research import ClaimFinding, MergedCandidate, MergedCandidates
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.models.stops import PlannedStop
+from gpx_to_trip.models.stops import PlaceInside, PlannedStop
 from gpx_to_trip.report.content import day_contents, failed_searches, not_searched
 from gpx_to_trip.report.markdown import day_lines
 from gpx_to_trip.report.profile import profile_svg
@@ -223,3 +224,42 @@ def test_route_1s_track_with_no_height_from_km_20_to_40_is_named_and_drawn_dashe
     assert profile_svg(bare.maps[0], "Height of the trip") == ""
     assert "so the day has no height profile" in "\n".join(day_lines(bare))
     assert content(written_plan()).days[0].flat_km is None
+
+
+def test_a_position_with_places_is_told_by_its_places_and_their_sources_are_registered():
+    """D-83: the plan holds which places; the report reads what is known from the merge."""
+    plan = written_plan()
+    stop = plan.days[0].stops[2]
+    plan.days[0].stops[2] = stop.model_copy(
+        update={
+            "name": "Olkusz",
+            "kind": "attraction",
+            "resolution": "position",
+            "town": "Olkusz",
+            "derived": False,
+            "places": [PlaceInside(ref="way/1", called="Castle", name="Zamek")],
+        }
+    )
+    plan.verification_tasks = [VerificationTask(day=1, stop="Olkusz", text="Look.")]
+    access = ClaimFinding(status="lead", source_ids=["worker-1"], value="free")
+    merged = MergedCandidates(
+        candidates=[
+            MergedCandidate(
+                osm_type="way",
+                osm_id=1,
+                name="Zamek",
+                claims_on={plan.days[0].date: {"access": access}},
+            )
+        ]
+    )
+    source = Source(
+        id="worker-1", title="Castle page", url="https://example.org/z", tier="editorial"
+    )
+
+    built = content(plan, merged=merged, retrievals=[("research", source)])
+
+    told = next(s for s in built.researched if s.places)
+    assert (told.name, told.verdict, told.minutes) == ("Sightseeing in Olkusz", None, 20)
+    assert told.places[0].access == access
+    assert "Castle page" in {row.source.title for row in built.register.cited}
+    assert built.days[0].stops[2].inside_count == 1

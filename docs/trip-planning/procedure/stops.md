@@ -62,6 +62,15 @@ is re-planned (D-85); a snack stop is not the meal, and holds a break. A meal
 length the rider gives with no place stays in their words until §4.1 makes
 it a line (D-90).
 
+Where the rider's line, or what they agreed, names places to see during a stop,
+the reading lists them (D-83): each by its reference in the discovery pass, or by
+none where the map does not hold it, and by what the rider calls it, in the
+language they write in. A stop that is itself a place keeps the rider's word for
+it beside the map's name in the same way; a shop or a restaurant, whose name needs
+no translating, has the one name. The places share the stop's time: none has
+minutes of its own, and a visit research finds longer than the stop is said to the
+rider, never added.
+
 A named place the pass lacks is looked up before the rider is asked about it
 (D-123), once the whole pass is in: a search by kind misses a place of another
 kind or a little farther off. Only the place's name is sent, never the rider's

@@ -623,6 +623,64 @@
    ],
    "research": "day-loop",
    "observe": "two places no search by kind holds, one known by its article and one of a kind no category asks for: each is a stop, researched, and named in the report and its pages (D-123)."
+  },
+  {
+   "id": "places-inside-a-stop",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "mandatory_stops": [
+     "1 h around the rock at km 22: the rock, the market square",
+     "Sample Mast for 10 min"
+    ],
+    "day_terms": null
+   },
+   "look_up": [
+    {
+     "name": "Sample Rock",
+     "at_km": 22.0,
+     "article": 4242
+    },
+    {
+     "name": "Sample Mast",
+     "at_km": 95.0,
+     "tags": {
+      "man_made": "mast"
+     }
+    }
+   ],
+   "readings": [
+    {
+     "candidate_id": "stop-1-h-around-the-rock-at-k-7b52c9",
+     "at_km": 22.0,
+     "kind": "attraction",
+     "minutes": 60.0,
+     "places": [
+      {
+       "ref": "wikipedia/4242",
+       "called": "The rock"
+      },
+      {
+       "ref": null,
+       "called": "The market square"
+      }
+     ]
+    },
+    {
+     "candidate_id": "stop-sample-mast-for-10-min-14655d",
+     "name": "Sample Mast",
+     "called": "The radio mast",
+     "kind": "attraction",
+     "minutes": 10.0
+    }
+   ],
+   "research": "day-loop",
+   "checklist": "shown",
+   "observe": "a stop at a position with two places to see during it, one the pass holds and one the map lacks, and a place called by the rider's own word: both names and each place reach the report and the checklist (D-83)."
   }
  ]
 }

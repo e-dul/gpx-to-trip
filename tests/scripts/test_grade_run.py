@@ -803,3 +803,15 @@ def test_a_source_minutes_stop_citing_a_finding_passes(run):
     _edit(run, "plans/plan-v1.json", _source_minutes)
     _merged(run, ["research-1"], 20)
     assert _outcome(run, "source_minutes_cite_a_finding").outcome == "pass"
+
+
+def test_a_place_inside_a_stop_no_pass_holds_fails(run):
+    def inside(plan):
+        _stop(plan, "Zamek Grodno")["places"] = [{"ref": "way/999999999", "called": "Ruins"}]
+
+    _edit(run, _plan(run), inside)
+
+    outcome = _outcome(run, "ids_resolve")
+
+    assert outcome.outcome == "fail"
+    assert "'Zamek Grodno' lists way/999999999" in outcome.message

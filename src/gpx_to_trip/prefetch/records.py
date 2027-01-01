@@ -301,6 +301,16 @@ def prefetch_record(
     )
 
 
+def wikipedia_pages(calls: Iterable[Prefetch]) -> dict[str, PrefetchedReference]:
+    """Each place's fetched Wikipedia page that says what it is, by reference; ``calls`` newest first."""
+    pages: dict[str, PrefetchedReference] = {}
+    for call in calls:
+        for entry in call.fetched:
+            if entry.ok and entry.kind == "wikipedia" and entry.first_line:
+                pages.setdefault(entry.candidate_ref, entry)
+    return pages
+
+
 def first_lines(calls: Iterable[Prefetch]) -> dict[str, str]:
     """Each candidate's prefetched ``first_line``, by reference; ``calls`` newest first."""
     lines: dict[str, str] = {}

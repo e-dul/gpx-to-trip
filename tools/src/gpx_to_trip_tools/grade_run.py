@@ -403,7 +403,8 @@ def ids_resolve(run: Run, record: str) -> Outcome:
     Reads the plan (every ``source_ids`` / ``source_id`` against its
     ``sources[].id``, the run's ``places/sources-<NNN>.json`` and the
     ``osm-<type>-<id>`` of the places its passes hold; stops' and
-    ``unresolved_stops``' ``candidate_id`` against its stop candidates) and the
+    ``unresolved_stops``' ``candidate_id`` against its stop candidates; the
+    ``ref`` of each of a stop's ``places`` against the passes' places) and the
     run's document rows (each ``derived_from`` path a file in the run). Known bad: a
     stop citing a source the run does not hold.
     """
@@ -430,11 +431,24 @@ def ids_resolve(run: Run, record: str) -> Outcome:
         known = {source["id"] for source in plan.get("sources") or []}
         for row in run.of_kind("sources"):
             known |= {source["id"] for source in run.json(row["path"])}
+        in_a_pass: set[str] = set()
         for row in run.of_kind("places"):
+            found_places = run.json(row["path"])
             known |= {
                 f"osm-{place['osm_type']}-{place['osm_id']}"
-                for place in run.json(row["path"]).get("places") or []
+                for place in found_places.get("places") or []
             }
+            in_a_pass |= {
+                f"{place['osm_type']}/{place['osm_id']}"
+                for kept in ("places", "set_aside")
+                for place in found_places.get(kept) or []
+            }
+        broken += [
+            f"{stop['name']!r} lists {inside['ref']}, which no pass of the run holds"
+            for _, stop in _stops(plan)
+            for inside in stop.get("places") or []
+            if inside.get("ref") and inside["ref"] not in in_a_pass
+        ]
         cited = set(_cited({k: v for k, v in plan.items() if k != "sources"}))
         broken += [
             f"the plan cites {sid}, which the run does not hold" for sid in sorted(cited - known)

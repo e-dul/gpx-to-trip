@@ -35,7 +35,7 @@ from gpx_to_trip.models.base import (
     StrictModel,
 )
 from gpx_to_trip.models.stages import StageArea
-from gpx_to_trip.models.stops import candidate_id
+from gpx_to_trip.models.stops import PlacesInside, candidate_id
 
 StopLineField = Literal["mandatory_stops", "locked_decisions"]
 
@@ -133,6 +133,27 @@ class LineReadingParts(LinePlace):
             "we arrive in Olkusz' the day ending there). Required beside an off-ride "
             "day_part; never with any other, since a stop on the ride is the day whose "
             "riding passes its kilometre (D-107)."
+        ),
+    )
+    called: OneLine | None = Field(
+        default=None,
+        # Left out of a stored reading where there is none, as day is.
+        exclude_if=lambda value: value is None,
+        description=(
+            "What the rider's line calls the place, in the language they write in, where the "
+            "map's name differs: 'fort remains' beside name 'Relikty drewniano-ziemnego "
+            "za\u0142o\u017cenia obronnego'. Shown first, the map's name after it. A name that needs "
+            "no translation, a shop's or a restaurant's, takes none."
+        ),
+    )
+    places: PlacesInside = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+        description=(
+            "The places to see during the stop, in the order the rider agreed: those the line "
+            "names, or those agreed in the conversation ('1 h in the old town: castle ruins, "
+            "the tower'). Each is told at the stop with what research found; the minutes stay "
+            "the whole stop's (D-83). Never the stop's own place."
         ),
     )
     minutes_source_ids: list[str] = Field(

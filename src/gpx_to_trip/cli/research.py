@@ -15,9 +15,7 @@ from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_places_option, add_run_option
 from gpx_to_trip.cli.support import asked_days
-from gpx_to_trip.constants.research import PREFETCH
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
-from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.prefetch.records import first_lines
 from gpx_to_trip.ranking.selection import query_checks, query_ranking
@@ -26,6 +24,7 @@ from gpx_to_trip.steps.ranking import pass_by, rank_days
 from gpx_to_trip.steps.reading import (
     day_ranking,
     read_model,
+    run_prefetches,
 )
 from gpx_to_trip.types.result import Result
 from gpx_to_trip.utils.text import join_numbers
@@ -201,18 +200,8 @@ def _prefetched_lines(run: Run) -> dict[str, str] | None:
     title, crowd_sourced or unknown, never an answer (D-29). None where the
     run holds no prefetch.
     """
-    rows = sorted(run.documents(PREFETCH), key=lambda row: -(row.get("number") or 0))
-    calls = []
-    for row in rows:
-        try:
-            calls.append(
-                Prefetch.model_validate_json((run.path / str(row["path"])).read_text("utf-8"))
-            )
-        except (OSError, ValueError):
-            continue
-    if not calls:
-        return None
-    return first_lines(calls)
+    calls = run_prefetches(run)
+    return first_lines(calls) if calls else None
 
 
 def _with_first_lines(lines: dict[str, str], found: dict[str, Any]) -> None:

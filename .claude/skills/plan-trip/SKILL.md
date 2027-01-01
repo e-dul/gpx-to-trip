@@ -452,6 +452,17 @@ in Millbrook"* is `settlement: "Millbrook"` with `category: "food"` and no name,
 which resolves to Millbrook itself, its food places listed for the choice
 (D-83).
 
+**Sights the rider wants during one stop** are its `places`, in their order:
+*"1 h in Millbrook: the castle, Smiths' Tower"* is the town's reading with
+`places: [{"ref": "way/12", "called": "Castle"}, {"ref": null, "called":
+"Smiths' Tower"}]`. `ref` is the id discovery or the ranking gave, `null` where
+the pass holds none, and never one guessed (`stop_place_not_in_pass`); `called`
+is the rider's word, or the map's name translated into their language. Sights
+agreed later in the conversation are the same line's reading sent again. They
+take no minutes and no lines of their own. On a stop that is itself a place,
+`called` on the reading is the rider's word where the map's name is in another
+language; leave it out for a shop or a restaurant.
+
 After a correction write only the lines that changed: an unchanged line keeps
 its reading, and a replaced line's is dropped (D-96). The first readings are a
 draft with nothing else, which also proposes the stages (step 4); with no line
@@ -1079,7 +1090,8 @@ uv run gpx-to-trip save-plan <draft.json> \
   report orders them and writes the stop's arrival beside each, so an item's
   `text` names no time or distance the schedule holds, nor does an open question
   or an uncertainty: name the stop or the limit («before your finish limit», not
-  the latest end time). A day's assumption goes in its day's judgement, never in
+  the latest end time). Each item is something to do: no item only lists a sight,
+  which is one of its stop's `places` (step 3.1). A day's assumption goes in its day's judgement, never in
   the plan's own as well. A revised plan's draft is written again whole, not
   appended to.
 - **The overnight is an area**, never a property, a price or a booking.
@@ -1164,7 +1176,8 @@ experimental-use notice; per day §7's figures, its terms (start, limits,
 finish, buffer), the longest stretch with no shop and with no food, and its
 timeline (whose stop each is, arrivals buffer-free, the day's end once, sun
 times, the provenance legend); each researched stop's verdict, hours, access
-and what its research was done for (D-109); the checklist from
+and what its research was done for (D-109), with what was found on each of its
+`places`; the checklist from
 `verification_tasks`; the assumptions, open questions and uncertainties; the
 backups; what was not searched; the source register; the metadata (the plan
 version, a revision's changed days); and a map and height profile of the trip

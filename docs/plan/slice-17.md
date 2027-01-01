@@ -7,8 +7,8 @@
 **To pick up.** Both tests with the map server were sent on 2027-01-01 and all answered
 (§ *The query benchmark*, *The second day*). Tasks 1, 2 and 3 are built, and of task 8 both query
 forms, the two groups and the planner's steps (its *Built*). Task 12, the cluster's definition,
-task 5, its places shown, and task 4, a place looked up by name, are built too; the core is 1.10.0.
-Left: 6 and 7, in that order, then 9 to 11. Read § *Settled by the owner* first. Each
+task 5, its places shown, task 4, a place looked up by name, and task 6, the places inside a stop, are
+built too; the core is 1.10.1, the web UI 0.1.11. Left: 7, then 9 to 11. Read § *Settled by the owner* first. Each
 item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
@@ -828,6 +828,38 @@ Wikipedia before the map. The rule and its reasons are D-123.
 - *Differences:* none in the scenarios as recorded; those two only where readings carry `places`.
   *Instructions:* fill `places` and `called` from the rider's line; no checklist item that only lists a sight.
   *Decisions:* D-83, D-16.
+- **Built** (2027-01-01, core 1.10.1, web UI 0.1.11). A patch though a reading, a candidate and a planned
+  stop gain optional fields and `stop_place_not_in_pass` a case: a document without them is unchanged.
+  - *Seen.* On copies of the two runs, their readings given `places` and `called`: Stary Sącz lists four places
+    and Nowy Sącz five, each with its finding or that there is none; «Fort remains (Relikty …)» is in the
+    table, the research and the checklist, and Biedronka has one name. Żmigród's park tells the paid tower
+    and no longer says nothing was found. The rider pages at 375 px were read by eye: nothing past the edge.
+    The 16 scenarios against 72585621: no document or response differs. A dry-run case takes two places, one
+    the map lacks, and a rider's word from the readings to the report, its page and the checklist.
+  - *Missed: Żmigród's 1.5 to 2 hours.* The report says «a visit takes 90 min». `visit_minutes` holds one
+    number, and the worker put the range, «90 is the lower bound», in its notes, which stay out of the
+    report. Saying «or more» for every figure would be untrue where a source gave a plain one. It needs a
+    visit's upper figure, or «at least», in the claim and in the worker's instructions: no task has it.
+  - *Decided while building.* The table marks a stop «*(5 places)*» after its name, in italics as «*(after the
+    ride)*» is: as «: 5 places» it read as part of the name, and a checklist item copying it was refused. A
+    place searched for in vain says «researched, nothing found», apart from «not researched». A Wikipedia line
+    is used only where research gives no hours, access or identity, and is marked; it is in the article's
+    language. A place the request declines is refused inside a stop too. An unnamed map place takes the
+    rider's word as its name. Another place added to a line keeps the decision made for that line.
+  - *Decision entries* (`decision_counts.py`): D-83 83 lines to 100, D-16 75 to 82, both over the budget of
+    75. D-83's rule is restated in its twelve lines, with one new paragraph under *Detail*.
+  - *Readers' grep:* `\.alternatives\b|stop\.name\b|row\.name\b|planned_stop_name|shown_name` over `src/ tools/src
+    scripts/ web/server/src tests/helpers`. Changed: the day view, the report's content and Markdown, the web
+    map, the dev page, and the grader, which now checks each place's `ref`. Sound as they are: the joins on a
+    stop's name in `assemble`, the checks, `variants`, `stops.fit` and `stops.backups`, since `name` stays the
+    map's. The maps and height profiles number the stops and name none.
+  - *Seen, not built:* `_rider_stops` (`ranking/cut.py`) does not lift a stop's places as the rider's own
+    picks, so a sight listed in a block is researched only where it is picked otherwise. To be settled with
+    task 7, which gives such stops their places.
+  - *Not seen:* a planner filling `places` and `called`, and leaving sights out of the checklist. The closing run.
+  - *Tool candidates*, for slice 18: a recorded run's last steps replayed on a copy with changed readings (a
+    scratch script, several times), the same as task 4's trial on a copy; `replay_versions.py --jobs`, by hand again;
+    several parts of a page's screenshots side by side in one picture (`pages.py`; twice).
 
 **7. Time in a dense area** (5; M)
 

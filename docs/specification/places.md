@@ -383,33 +383,41 @@ pass is the duplication a view exists to remove.
 ### D-83 — A settlement is a category that labels the route, not a service
 
 **Rule.** Discovery queries `place=city|town|village|hamlet` as the category
-`settlement`, at 1.5 km (the `supplies` radius, a starting figure), with
-`place` kept as a tag so the rank is read from the place. It is the one
-category that is not a service, which keeps it out of every reading a service
-feeds: it has no gap of its own, covers no other category's gap, gets no
-density window, and is no stop line's match. It labels the route: a D-27
-window or an area break is called by every named `place` node whose kilometre
-falls inside its span, by rank (city, town, village, hamlet) and then route
-order; a point stop by the nearest node within the settlement radius. Where
-there is no node, by the town that most addresses there give, two at least and
-no tie. Neither, no label: an empty label is a kilometre range, never a town,
-and a pass that did not search settlements leaves it unknown.
+`settlement`, at 1.5 km, `place` kept as a tag so the rank is read from it. It
+is the one category that is not a service: no gap of its own, no cover for
+another's, no density window, no stop line's match. It labels the route: a D-27
+window or an area break by every named node inside its span, by rank (city,
+town, village, hamlet) then route order; a point stop by the nearest node within
+1.5 km; with no node, by the town most addresses there give, two at least and no
+tie; else by nothing, unknown where settlements were not searched. A stop may
+list the places to see during it, each by its reference in the pass, none where
+the map lacks it, and by the rider's word for it: they share the stop's minutes
+and add no detour, and what research found on them is read when the report is
+written, never stored at the stop.
 
 **Why.** Three mapped restaurants in a town are still three mapped restaurants
 (D-11, D-29, L-08); the town's name adds no promise, and a count sharpens only
 as far as the mapped hours go: *two of three mapped as open at 12:40, one
-unmapped*, never further.
+unmapped*, never further. On the multi-day track nine sights agreed for two town
+blocks stood only in the request's lines and a copied checklist, so neither
+stop's row told what research had found; on a shorter one a park's row said
+nothing was found while the merge held the visit and the price of the ruin in it.
 
 **Rejected.** An administrative boundary or `addr:city` as membership, a name apart
 (docs/plan/future/v3.md, the section on a settlement). A radius per `place`
 rank in place of 1.5 km from a town's node, the alternative kept in
-docs/plan/future/v3.md.
+docs/plan/future/v3.md. For the places to see during a stop: each a stop of no
+minutes, nine rows for two blocks and a detour counted for each; all within a
+radius, which at 300 m missed two of the five agreed and took in memorials
+nobody asked for; the findings stored at the stop, wrong after the next research;
+a text in its note, which no page can lay out and no check can read.
 
 **Rests on.** D-27.
 
-**Detail.** Cost at D-24's budget: one request on each single-day route — 176
-statements over 64.7 km, 284 over 96.2 km — and two over the 180.9 km
-multi-day track (420 + 80), about a tenth of each pass's statements.
+**Detail.** The 1.5 km is the `supplies` radius, a starting figure. Cost at
+D-24's budget: one request on each single-day route — 176 statements over
+64.7 km, 284 over 96.2 km — and two over the 180.9 km multi-day track (420 + 80),
+about a tenth of each pass's statements.
 
 **The label is span membership.** Beside the label, each searched service
 category gives a count and up to three names — inside the span, or within the
@@ -421,7 +429,8 @@ radius. A day's windows carrying one label are grouped under one name, listed
 only where one of its windows is a service's or an attraction's; a group of
 `natural` windows alone — ponds around a village — is left out of the day's
 list, and its windows, stops and area breaks keep the label. A label is one
-name, or several in that order, as in *Name, Name*. On route 1 that
+name, or several in that order, as in *Name, Name*; none is a kilometre range,
+never a town. On route 1 that
 leaves out five such groups and keeps six, a town's four categories read once.
 
 **The empty settlement is a result**: a labelled stop whose every searched
@@ -458,6 +467,14 @@ given where they surround it, and cites those places' sources. It is a name
 only: a town with a node takes no window its node lies outside of, and an
 overnight area is never named by addresses, since a pin takes the first area
 of its name (D-103). Of 34 stops with no label in 13 recorded runs, 19 gain one.
+
+**The places to see during a stop** are the agent's reading of the rider's line,
+or what the rider agreed in the conversation, in the order agreed. The map's name
+is written from the pass beside the rider's word. A reference the pass does not
+hold is refused, and so is a place the request declines. A stop that is itself a
+place carries the rider's word the same way, its own name staying the map's, or
+the rider's word where the map has none. Research prices a visit to one place;
+the stop's minutes stay the rider's for the whole, the two shown side by side.
 
 **A window's time comes from the rider only**: a stop line (*an hour in a
 town*) or a spare-time answer (D-68). A-16's sixty minutes stay a density

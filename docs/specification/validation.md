@@ -52,7 +52,10 @@ nearly all quoted opening hours, and missed a stale one matching another day.
 
 **Detail.** The audit pass is V3's (docs/plan/future/v3.md § *The audit
 agent*). The provenance classes are a legend plus exceptions (owner,
-2026-11-22): a value is marked only where its class varies, a stop's minutes.
+2026-11-22): a value is marked only where its class varies, a stop's minutes. A place the rider named in
+their words is shown by both names, theirs first, the map's in brackets, once
+where they are the same (owner, 2026-12-31): in the day's table, the research and
+the checklist. The table says how many places a stop holds and no more.
 The sections, in the rider's order: the intro and a partial result's gap, the
 notice, the trip with its judgement, each day, the decisions, the checklist,
 the assumptions, what was left out, the backups, the register, last *About
@@ -62,9 +65,13 @@ area-level plan says at the top it is a proposition to refine, and writes each a
 options, the choice put. The prose loses its markup, never a word, paragraph,
 line break or list, before the caps are checked, and is escaped as any quote. The figures: each day's
 distance, ascent, times, limits, sun times and `boundary_reason`; the stops
-with research verdicts and source tiers; the assumptions, open questions,
+with research verdicts and source tiers, and under a stop each place to see
+during it (D-83): its hours, else its access, then the length of a visit, else
+what it is, by research or by its Wikipedia line marked so, else that it was
+researched in vain or not researched; the assumptions, open questions,
 uncertainties, and verification tasks, each by its day and stop with the
-arrival beside it, the stop as the plan or the day view names it; the
+arrival beside it, the stop as the plan or the day view names it, and each
+something to do: whether an item only lists a sight is the agent's judgement; the
 register, OpenStreetMap and Wikipedia attributed (owner, 2026-11-28), a row
 per source a shown place rests on with each read, every other record counted
 by where it was read and by tier. The maps: the trip's, and one per day on

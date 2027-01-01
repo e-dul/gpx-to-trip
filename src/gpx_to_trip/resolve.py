@@ -246,6 +246,7 @@ def check_candidates(
     where the choice the rule refuses to make is recorded.
     """
     issues = _line_issues([c.reading for c in candidates], request)
+    issues += _inside_not_in_pass(candidates, places)
     in_pass = {place.key for place in places}
     on_place: dict[tuple[str, int], list[str]] = {}
     for candidate in candidates:
@@ -300,6 +301,43 @@ def check_candidates(
     return issues
 
 
+def _inside_not_in_pass(
+    candidates: Sequence[StopCandidate], places: Sequence[Place]
+) -> list[Issue]:
+    """Each place listed inside a stop by a reference the pass does not hold (D-83)."""
+    held = {place.place_ref for place in places}
+    return [
+        Issue(
+            "stop_place_not_in_pass",
+            "error",
+            f"{candidate.candidate_id} lists {inside.called!r} as {inside.ref}, which the "
+            "discovery pass does not hold. Take the reference from the pass, or give none for "
+            "a place the map lacks.",
+            {"candidate_id": candidate.candidate_id, "ref": inside.ref},
+        )
+        for candidate in candidates
+        if isinstance(candidate.reading, StopReading)
+        for inside in candidate.reading.places
+        if inside.ref is not None and inside.ref not in held
+    ]
+
+
+def _inside_named(
+    reading: StopReading | DayEndReading, names: Mapping[str, str | None]
+) -> StopReading | DayEndReading:
+    """``reading`` with each place inside the stop named as the pass names it (D-83)."""
+    if not isinstance(reading, StopReading) or not reading.places:
+        return reading
+    return reading.model_copy(
+        update={
+            "places": [
+                inside.model_copy(update={"name": names.get(inside.ref or "")})
+                for inside in reading.places
+            ]
+        }
+    )
+
+
 # --- the two entry points -----------------------------------------------------
 
 
@@ -341,6 +379,8 @@ def resolve_stops(
     refused = [i for i in _line_issues(readings, request) if i.severity == "error"]
     if refused:
         return Resolution([], refused)
+    names = {place.place_ref: place.name for place in (*places, *aside)}
+    readings = [_inside_named(reading, names) for reading in readings]
     order = {name: index for index, name in enumerate(STOP_LINE_FIELDS)}
     ordered = sorted(
         readings,
@@ -375,7 +415,7 @@ def resolve_stops(
 
 
 def _declined_lines(candidates: Sequence[StopCandidate], request: TripRequest) -> list[Issue]:
-    """Refuse a stop line that resolves to a place the same request declines.
+    """Refuse a stop line that resolves to, or lists inside it, a place the same request declines.
 
     The request says both that the rider wants the stop and that they do not
     want the place, and only the rider can say which holds: a new request
@@ -392,6 +432,17 @@ def _declined_lines(candidates: Sequence[StopCandidate], request: TripRequest) -
         }
         for candidate in candidates
         if isinstance(candidate.outcome, PlaceResolution) and candidate.outcome.osm_key in declined
+    ] + [
+        {
+            "line": candidate.reading.line,
+            "candidate_id": candidate.candidate_id,
+            "place_ref": inside.ref,
+            "name": inside.called,
+        }
+        for candidate in candidates
+        if isinstance(candidate.reading, StopReading)
+        for inside in candidate.reading.places
+        if inside.ref in request.preferences.declined_places
     ]
     if not clashes:
         return []

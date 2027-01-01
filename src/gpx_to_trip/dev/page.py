@@ -40,6 +40,7 @@ from gpx_to_trip.dev.svg import corridor_svg
 from gpx_to_trip.report.map import thinned, track_profile
 from gpx_to_trip.report.profile import profile_svg
 from gpx_to_trip.runs import Run
+from gpx_to_trip.stops.names import both_names
 from gpx_to_trip.survey import stretch_gaps
 from gpx_to_trip.types.report import MapStop
 from gpx_to_trip.types.route import Climb
@@ -337,12 +338,32 @@ def _named(run: Run) -> str:
                 reading.get("field") or "—",
                 resolution or "—",
                 resolved,
+                _inside(reading),
                 candidate.get("candidate_id") or "—",
             ]
         )
     return f"<p>From {code(row['path'])}.</p>\n" + table(
-        ["The rider's line", "Field", "Resolution", "Resolved to, or why not", "Candidate"],
+        [
+            "The rider's line",
+            "Field",
+            "Resolution",
+            "Resolved to, or why not",
+            "Places inside",
+            "Candidate",
+        ],
         rows,
+    )
+
+
+def _inside(held: Mapping[str, Any]) -> str:
+    """The places to see during a stop, each as both its names and its reference (D-83)."""
+    return (
+        "; ".join(
+            f"{both_names(place.get('name') or '', place.get('called'))} "
+            f"({place.get('ref') or 'not in the pass'})"
+            for place in held.get("places") or []
+        )
+        or "—"
     )
 
 
@@ -656,16 +677,26 @@ def _schedule(run: Run) -> str:
             )
             out.append(
                 table(
-                    ["Arrive", "km", "Stop", "Kind", "Minutes", "Candidate", "Place"],
+                    [
+                        "Arrive",
+                        "km",
+                        "Stop",
+                        "Kind",
+                        "Minutes",
+                        "Candidate",
+                        "Place",
+                        "Places inside",
+                    ],
                     [
                         [
                             str(stop.get("arrival") or "—"),
                             value_text(stop.get("at_km")),
-                            str(stop.get("name")),
+                            both_names(str(stop.get("name")), stop.get("called")),
                             str(stop.get("kind")),
                             value_text(stop.get("minutes")),
                             str(stop.get("candidate_id") or "—"),
                             str((stop.get("placement") or {}).get("place_ref") or "—"),
+                            _inside(stop),
                         ]
                         for stop in day.get("stops") or []
                     ],

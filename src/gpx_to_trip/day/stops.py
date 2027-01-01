@@ -107,11 +107,15 @@ def _stop_name(candidate: StopCandidate, places: Places | None = None) -> str:
     as every other stop calls it, by what its tags say it is and its OSM
     reference (``survey.place_label``), never by the line, whose text holds the
     minutes and the rider's notes (D-83). Its category and kilometre only where
-    the pass's places are not at hand. A position in a town is called by the
+    the pass's places are not at hand. Where the reading holds the rider's own
+    word (``called``), the name is the map's, shown beside it; a place mapped
+    without one is named by the word. A position in a town is called by the
     town (D-83); any other position has no place, and the line is all there is
     to call it by.
     """
     reading, outcome = candidate.reading, candidate.outcome
+    if isinstance(outcome, PlaceResolution) and reading.called:
+        return outcome.name or reading.called
     if isinstance(outcome, PlaceResolution) and outcome.name:
         mapped = (places or {}).get(outcome.osm_key)
         if mapped is not None and mapped.name and outcome.name != mapped.name:
@@ -440,6 +444,10 @@ def _decided(
             "resolution": outcome.resolution,
             "purposes": purposes,
         }
+        if reading.places:
+            stop["places"] = [inside.model_dump(mode="json") for inside in reading.places]
+        if reading.called and (isinstance(outcome, PlaceResolution) or reading.name):
+            stop["called"] = reading.called
         # The sources a sourced figure was read from are the stop's (D-90).
         stop["source_ids"] = list(reading.minutes_source_ids)
         if isinstance(outcome, PlaceResolution):

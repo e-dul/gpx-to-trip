@@ -10,12 +10,15 @@ import hashlib
 from typing import Annotated, Literal
 
 from pydantic import (
+    AfterValidator,
     Field,
     NonNegativeFloat,
     NonNegativeInt,
 )
+from pydantic.json_schema import SkipJsonSchema
 
 from gpx_to_trip.models.base import (
+    MAX_LIST_ITEMS,
     PLACE_REF_PATTERN,
     DayPart,
     OneLine,
@@ -416,10 +419,72 @@ class StopAlternative(StrictModel):
     notes: str | None = None
 
 
+class PlaceInside(StrictModel):
+    """A place to see during a stop, as the rider's line calls it and as the map does (D-83).
+
+    The closest existing type is :class:`StopAlternative`, and it cannot hold
+    the invariant this exists for: **a place seen within the stop's own
+    minutes**, where an alternative replaces the stop and has minutes of its
+    own. It holds no finding: what research found is read from the run's
+    merged research by ``ref`` when the report is written, so it is never
+    older than the research (D-16).
+    """
+
+    ref: Annotated[str, Field(pattern=PLACE_REF_PATTERN)] | None = Field(
+        description=(
+            "The place in the discovery pass, as TYPE/ID: way/123. Null for one the map does "
+            "not hold; a reference the pass lacks is refused."
+        )
+    )
+    called: OneLine = Field(
+        description=(
+            "What the rider's line calls the place, in the language they write in; where they "
+            "gave no word of their own, the map's name translated."
+        )
+    )
+    # Written by resolve-stops, so it is left out of the schema the agent fills.
+    name: SkipJsonSchema[str | None] = Field(
+        default=None,
+        description="The map's own name, the one on the signs; null where it holds none.",
+    )
+
+
+def one_place_once(places: list[PlaceInside]) -> list[PlaceInside]:
+    """A place to see during a stop is listed once, by its reference."""
+    refs = [place.ref for place in places if place.ref is not None]
+    twice = sorted({ref for ref in refs if refs.count(ref) > 1})
+    if twice:
+        raise ValueError(f"{', '.join(twice)} listed more than once among the stop's places")
+    return places
+
+
+PlacesInside = Annotated[
+    list[PlaceInside], Field(max_length=MAX_LIST_ITEMS), AfterValidator(one_place_once)
+]
+
+
 class PlannedStop(StrictModel):
     """A stop placed in the schedule, with the time it is expected to consume."""
 
     name: str
+    called: OneLine | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "What the rider's line calls the stop's place, shown before its name, which is "
+            "the map's and the one every join reads (D-83). None where the line gave no word "
+            "of its own, and for a position with no name."
+        ),
+    )
+    places: PlacesInside = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+        description=(
+            "The places to see during the stop, in the order the rider agreed, copied from "
+            "its line's reading. They take no minutes and no detour of their own: the stop's "
+            "minutes are the whole block's (D-83)."
+        ),
+    )
     kind: StopKind = "other"
     minutes: NonNegativeFloat = 0.0
     at_km: NonNegativeFloat | None = None

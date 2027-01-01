@@ -19,12 +19,13 @@ from gpx_to_trip.models.research import ClaimFinding
 from gpx_to_trip.report.day_view import timeline_lines
 from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.report.map import profiled
-from gpx_to_trip.stops.names import place_kind
+from gpx_to_trip.stops.names import both_names, place_kind
 from gpx_to_trip.types.report import (
     Assumptions,
     ChecklistItem,
     CitedSource,
     DayContent,
+    InsideRow,
     Pace,
     Register,
     ReportContent,
@@ -134,33 +135,99 @@ def claim_lines(researched: Sequence[ResearchedStop]) -> list[str]:
 
     What the stop's research found for the ride date, beside the verdict on
     the sources that found it, and what the research was done for (D-109).
+    The places to see during a stop are a list under it (D-83).
     """
     lines = []
     for stop in researched:
         at = f" (km {stop.at_km:.1f})" if stop.at_km is not None else ""
+        if stop.places:
+            lines += _stop_with_places(stop, at)
+            continue
         lines.append(
-            f"- {inline(stop.name)}{at}: {_VERDICT_TEXT[stop.verdict]}"
-            + (
-                f"; cites {', '.join(SOURCE_TIER_TEXT[t] for t in stop.tiers)}"
-                if stop.tiers
-                else ""
-            )
-            + f". {_facts_text(stop)}"
+            f"- {inline(stop.name)}{at}: {_verdict_text(stop)}. {_facts_text(stop)}"
             + (f" {_done_for_text(stop.done_for, stop.date)}" if stop.done_for else "")
         )
     return lines
 
 
+def _verdict_text(stop: ResearchedStop) -> str:
+    cites = ", ".join(SOURCE_TIER_TEXT[t] for t in stop.tiers)
+    return _VERDICT_TEXT[stop.verdict or "unsourced"] + (f"; cites {cites}" if cites else "")
+
+
+def _stop_with_places(stop: ResearchedStop, at: str) -> list[str]:
+    """A stop with its time and minutes, then a line per place to see during it.
+
+    Of the stop's own place only what was found is said: what was not is no
+    news beside its places' findings, and read as if nothing were known there.
+    """
+    when = f"{stop.arrival} " if stop.arrival else ""
+    minutes = f", {stop.minutes:.0f} min" if stop.minutes is not None else ""
+    own = ""
+    if stop.verdict is not None:
+        found = _found_text(stop)
+        own = f" {_verdict_text(stop)}." + (f" {found}" if found else "")
+    return [
+        f"- {when}{inline(stop.name)}{at}{minutes}:{own}",
+        *(f"  - {_inside_text(place)}" for place in stop.places),
+    ]
+
+
+def _inside_text(place: InsideRow) -> str:
+    """One place: its hours, else its access, else what it is; then a visit's length."""
+    settled = place.hours or place.access
+    parts = []
+    if settled is not None:
+        label = "hours" if place.hours is not None else "access"
+        parts.append(
+            f"the sources disagree on its {label}"
+            if settled.status == "contradicted"
+            else inline(str(settled.value).rstrip("."))
+        )
+    else:
+        if place.identity is not None and place.identity.value is not None:
+            parts.append(inline(str(place.identity.value).rstrip(".")))
+        elif place.wikipedia_line:
+            parts.append(f"{inline(place.wikipedia_line.rstrip('.'))} (Wikipedia)")
+        parts.append(
+            {
+                "found": "no access or hours found",
+                "nothing_found": "researched, nothing found",
+                "none": "not researched",
+            }[place.research]
+        )
+    visit = place.visit_minutes
+    if visit is not None:
+        parts.append(
+            "the sources disagree on how long a visit takes"
+            if visit.status == "contradicted"
+            else f"a visit takes {float(visit.value):.0f} min"  # type: ignore[arg-type]
+        )
+    told = (settled or place.identity, visit)
+    lead = any(claim is not None and claim.status == "lead" for claim in told)
+    name = inline(both_names(place.name or "", place.called))
+    return f"{name}: " + "; ".join(parts) + (" *(not verified)*" if lead else "")
+
+
 def _facts_text(stop: ResearchedStop) -> str:
-    """The stop's hours and access for the day's date, as its research found them."""
-    on = f"on {date_text(stop.date)}" if stop.date is not None else "for an undated day"
+    """The stop's hours and access for the day's date, or that none were found."""
+    return _found_text(stop) or f"No hours or access found {_on_text(stop)}."
+
+
+def _on_text(stop: ResearchedStop) -> str:
+    return f"on {date_text(stop.date)}" if stop.date is not None else "for an undated day"
+
+
+def _found_text(stop: ResearchedStop) -> str | None:
+    """The stop's hours and access as its research found them; None where it found neither."""
     found = [
         text
         for label, claim in (("Hours", stop.hours), ("Access", stop.access))
         if (text := _claim_text(label, claim)) is not None
     ]
     if not found:
-        return f"No hours or access found {on}."
+        return None
+    on = _on_text(stop)
     return f"{on[0].upper()}{on[1:]}: " + "; ".join(found) + "."
 
 

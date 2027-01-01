@@ -34,7 +34,7 @@ from gpx_to_trip.models.stages import (
     StopFit,
 )
 from gpx_to_trip.models.stop_candidates import LineReading, StopReading, StopReadings
-from gpx_to_trip.models.stops import candidate_id
+from gpx_to_trip.models.stops import PlaceInside, candidate_id
 
 __all__ = [
     "example_asked_splits",
@@ -54,6 +54,8 @@ __all__ = [
 def example_stop_readings() -> dict[str, Any]:
     """One reading of each shape: a named place, a kilometre, a town with a kind of place.
 
+    The castle has the rider's word for it, and the last town two places to see.
+
     Each line is named by its id, as save-request's ``stop_lines`` lists it;
     :data:`EXAMPLE_STOP_LINES` are the lines the ids are made from.
     """
@@ -70,6 +72,7 @@ def example_stop_readings() -> dict[str, Any]:
                 category="attraction",
                 kind="meal",
                 minutes=60,
+                called="The castle",
             ),
             LineReading(candidate_id=line(break_), at_km=30, kind="rest", minutes=15),
             LineReading(
@@ -84,6 +87,10 @@ def example_stop_readings() -> dict[str, Any]:
                 at_km=64.7,
                 kind="attraction",
                 minutes=30,
+                places=[
+                    PlaceInside(ref="way/12", called="The old gate"),
+                    PlaceInside(ref=None, called="The market square"),
+                ],
             ),
         ]
     )

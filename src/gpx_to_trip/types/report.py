@@ -54,6 +54,32 @@ class AreaOffer:
 
 
 @dataclass(frozen=True)
+class InsideRow:
+    """A place to see during a stop, with what research found on it (D-83).
+
+    The closest existing type is :class:`ResearchedStop`, and it cannot hold
+    the invariant this exists for: **a place with no minutes, arrival or
+    verdict of its own**, seen within its stop's. ``hours``, ``access`` and
+    ``visit_minutes`` are the merged findings that say something for the
+    day's date; ``identity`` a worker's words on what the place is and
+    ``wikipedia_line`` its article's, each held only where nothing better
+    is. ``research`` tells one searched for in vain from one never
+    researched. ``source_ids`` are what the row's words rest on, which the
+    register cites.
+    """
+
+    name: str | None
+    called: str
+    research: Literal["found", "nothing_found", "none"]
+    hours: ClaimFinding | None
+    access: ClaimFinding | None
+    visit_minutes: ClaimFinding | None
+    identity: ClaimFinding | None
+    wikipedia_line: str | None
+    source_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class StopRow:
     """One stop of a day as the report lists it, every value read from the plan.
 
@@ -95,6 +121,10 @@ class StopRow:
     riding: Literal["before", "during", "after"]
     verdict: StopVerdict | None
     tiers: tuple[str, ...]
+    # The rider's word for the place, shown before its name, and how many
+    # places the stop holds to see (D-83).
+    called: str | None = None
+    inside_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -253,7 +283,7 @@ class StopCounts:
 
 @dataclass(frozen=True)
 class ResearchedStop:
-    """One researched stop: D-29's verdict on its sources and what its research was for.
+    """One stop research is told of: D-29's verdict on its sources and what its research was for.
 
     The closest existing type is ``Plan.researched_stops``' triple, and it
     cannot hold the invariant this exists for: **the verdict a check reads
@@ -262,18 +292,23 @@ class ResearchedStop:
     ``done_for`` is None where it was not worked out. ``hours`` and
     ``access`` are the merged research's findings for the day's date, the
     hours read from a schedule where no finding was for it
-    (``hours.claim_for``); None where nothing answered them.
+    (``hours.claim_for``); None where nothing answered them. ``places``
+    are those to see during the stop. A position with some is told too,
+    its ``verdict`` None: it makes no claim of its own (D-83).
     """
 
     day: int
     date: dt.date | None
     name: str
     at_km: float | None
-    verdict: StopVerdict
+    verdict: StopVerdict | None
     tiers: tuple[str, ...]
     done_for: DoneFor | None
     hours: ClaimFinding | None = None
     access: ClaimFinding | None = None
+    arrival: str | None = None
+    minutes: float | None = None
+    places: tuple[InsideRow, ...] = ()
 
 
 # Where the run read a source: discovery's map queries, the prefetch's pages

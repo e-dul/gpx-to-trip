@@ -552,7 +552,7 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
 
 
 _DAY_HEADING = re.compile(r"^\*\*Day (\d+)\*\*")
-_PART_MARK = re.compile(r"\s*\*\((?:before|after) the ride\)\*$")
+_PART_MARK = re.compile(r"(?:\s*\*\((?:(?:before|after) the ride|\d+ places?)\)\*)+$")
 
 
 def shown_stops(view: str) -> list[tuple[int, str]]:

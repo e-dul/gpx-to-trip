@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 
+import pytest
 from helpers.report_helpers import content, written_plan
 
 from gpx_to_trip.constants.stops import MANDATORY_STOPS
@@ -23,10 +24,12 @@ from gpx_to_trip.report.markdown import (
 from gpx_to_trip.types.report import (
     Assumptions,
     CitedSource,
+    InsideRow,
     ResearchedStop,
     ServiceGap,
     UncitedSources,
 )
+from gpx_to_trip.types.research import DoneFor
 
 _STRETCHES = [
     {
@@ -550,3 +553,69 @@ def test_the_days_distance_names_where_the_track_has_no_height():
     )
     assert distance(((0.0, 64.7),)).endswith("is counted flat, so the day has no height profile.")
     assert distance(()) == distance(None) == "- **Distance:** 64.7 km, 838 m of climbing."
+
+
+def _inside(**held) -> InsideRow:
+    row = {
+        "name": "Zamek",
+        "called": "Castle ruins",
+        "research": "found",
+        "hours": None,
+        "access": None,
+        "visit_minutes": None,
+        "identity": None,
+        "wikipedia_line": None,
+        "source_ids": (),
+    }
+    return InsideRow(**{**row, **held})
+
+
+def test_a_stops_places_are_a_list_under_it_and_its_own_silence_is_not_told():
+    """Run 20261230T112847Z: the park said «nothing found» over the ruins research had read."""
+    access = ClaimFinding(status="lead", source_ids=["s"], value="Ruins free; tower paid.")
+    visit = ClaimFinding(status="lead", source_ids=["s"], value=90.0)
+    park = ResearchedStop(
+        1,
+        written_plan().days[0].date,
+        "Park",
+        76.5,
+        "lead",
+        (),
+        DoneFor(nothing_found=True, on_the_date=True, plans=[1]),
+        arrival="14:42",
+        minutes=40.0,
+        places=(_inside(access=access, visit_minutes=visit),),
+    )
+
+    assert claim_lines([park]) == [
+        "- 14:42 Park (km 76.5), 40 min: a lead, not verified for the day.",
+        "  - Castle ruins (Zamek): Ruins free; tower paid; a visit takes 90 min *(not verified)*",
+    ]
+    town = dataclasses.replace(park, name="Sightseeing in Nowy Sącz", verdict=None, done_for=None)
+    assert claim_lines([town])[0] == "- 14:42 Sightseeing in Nowy Sącz (km 76.5), 40 min:"
+
+
+@pytest.mark.parametrize(
+    ("held", "text"),
+    [
+        ({"research": "none"}, "not researched"),
+        ({"research": "nothing_found"}, "researched, nothing found"),
+        ({"wikipedia_line": "A castle."}, "A castle (Wikipedia); no access or hours found"),
+        (
+            {"identity": ClaimFinding(status="lead", source_ids=["s"], value="A gate")},
+            "A gate; no access or hours found *(not verified)*",
+        ),
+        (
+            {"hours": ClaimFinding(status="contradicted", source_ids=["s"])},
+            "the sources disagree on its hours",
+        ),
+        (
+            {"hours": ClaimFinding(status="confirmed", source_ids=["s"], value="09:00-18:00")},
+            "09:00-18:00",
+        ),
+    ],
+)
+def test_a_place_inside_a_stop_says_what_is_known_and_what_is_not(held, text):
+    stop = ResearchedStop(1, None, "Town", None, None, (), None, places=(_inside(**held),))
+
+    assert claim_lines([stop]) == ["- Town:", f"  - Castle ruins (Zamek): {text}"]

@@ -15,6 +15,7 @@ from gpx_to_trip.models.stages import StageProposal
 from gpx_to_trip.report.content import stage_day_contents
 from gpx_to_trip.report.day_view import day_view
 from gpx_to_trip.steps.reading import current_variant, read_selected
+from gpx_to_trip.utils.geo import cumulative_distances_m
 from gpx_to_trip_web.library.recording import (
     SEARCH,
     Agent,
@@ -26,7 +27,7 @@ from gpx_to_trip_web.library.recording import (
     Recording,
 )
 from gpx_to_trip_web.view.conversation import chat, moments, running, workers
-from gpx_to_trip_web.view.route import MapView, map_view
+from gpx_to_trip_web.view.route import MapView, _stops, map_view
 from gpx_to_trip_web.view.search import search
 from gpx_to_trip_web.view.state import state_at, state_now
 
@@ -294,6 +295,20 @@ def test_before_a_choice_the_areas_offered_are_marked_and_none_is_the_night(repl
     assert [a.name for a in shown.offered] == [names[a] for a in (before, starting, asked)]
     assert shown.nights == shown.days == shown.stops == []
     assert [line.day for line in shown.lines] == [0]
+
+
+def test_a_stop_the_rider_named_in_their_words_has_both_names_on_the_map(replayed):
+    """D-16: the rider's word first, the map's name in brackets, as the day's table has it."""
+    selection = next(d for d in choices(replayed) if d.kind == "selection")
+    held, request = chosen_days(replayed, selection)
+    days = [DayPlan.model_validate(day) for day in held]
+    named = days[0].stops[0]
+    days[0].stops[0] = named.model_copy(update={"called": "The rider's word"})
+    contents = stage_day_contents(days, TripRequest.model_validate(request))
+    track = replayed.track
+
+    stops = _stops(contents, days, track, cumulative_distances_m(track), None)
+    assert f"The rider's word ({named.name})" in [stop.name for stop in stops]
 
 
 def test_a_day_is_a_draft_until_a_message_shows_it(replayed):

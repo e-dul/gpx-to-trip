@@ -113,7 +113,7 @@ flowchart TB
     A1a["carry a labelled assumption"]
     A2{"track usable, and the trip described?"}
     A3{"pass enough, or run again?"}
-    A31["read each named stop: place, position, kind, purpose"]
+    A31["read each named stop: place, position, kind, purpose, the places to see during it"]
     A31r{"matched, doubtful or none?"}
     A31u["record it unresolved, by name"]
   end

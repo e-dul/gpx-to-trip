@@ -150,6 +150,10 @@ wrong figure or a misread plan, and are why the template says what it says:
   the stop's arrival beside it (D-16). Written as text, a revised plan's
   checklist put each correction's tasks last and carried arrivals of an
   earlier version; a day's assumption likewise belongs to its day.
+- **A verification task is something to do**, never a place listed: the places to
+  see during a stop are held by the stop (§3.1), and the report tells under it
+  what research found on each. What the rider can still settle about one of them
+  — a visit to book, a door to ask at — is a task.
 - **A wish the plan holds only as an assumption is named as not served** in
   the decisions and trade-offs: a rider's short stop after each climb, read
   as the model's default rest, changed nothing, and the report said so only

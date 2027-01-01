@@ -17,6 +17,7 @@ from gpx_to_trip.report.day_view import day_view
 from gpx_to_trip.report.map import report_maps, track_profile
 from gpx_to_trip.report.profile import profile_svg
 from gpx_to_trip.steps.reading import current_variant, read_selected
+from gpx_to_trip.stops.names import both_names
 from gpx_to_trip.types.report import DayContent
 from gpx_to_trip.types.result import Refusal
 from gpx_to_trip.utils.geo import cumulative_distances_m, point_at_km
@@ -261,7 +262,7 @@ def _stops(contents, days, track, cumulative, discovery) -> list[Stop]:
                 Stop(
                     day=day.day,
                     number=number,
-                    name=row.name,
+                    name=both_names(row.name, row.called),
                     kind=str(row.kind),
                     at_km=row.at_km,
                     arrival=str(row.arrival) if row.arrival is not None else None,

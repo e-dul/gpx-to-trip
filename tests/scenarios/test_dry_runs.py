@@ -193,6 +193,22 @@ def test_places_looked_up_by_name_are_stops_briefed_and_named_in_the_report(mult
         assert (run / "report" / "report-v1.html").read_text(encoding="utf-8").count(name) >= 2
 
 
+def test_the_places_inside_a_stop_and_the_riders_word_reach_the_report(multi_day):
+    """D-83: from the readings through every command to the report, its page and the checklist."""
+    case = multi_day["cases"]["places-inside-a-stop"]
+    _reached_the_report(case)
+    report = Path(case["run"]) / "report"
+    text = (report / "report-v1.md").read_text(encoding="utf-8")
+    page = (report / "report-v1.html").read_text(encoding="utf-8")
+
+    assert "| Sightseeing at km 22.0 *(2 places)* | yours | 60 |" in text
+    assert "\n  - The rock (Sample Rock): " in text
+    assert "\n  - The market square: not researched\n" in text
+    # Both names in the day's table, the research and the checklist.
+    assert text.count("The radio mast (Sample Mast)") >= 3
+    assert "The rock (Sample Rock)" in page and "The radio mast (Sample Mast)" in page
+
+
 def test_a_day_planned_before_the_next_keeps_its_brief(multi_day):
     case = multi_day["cases"]["research-staged"]
     assert "worker_brief_mismatch" not in _codes(case, "save-worker-result")

@@ -702,3 +702,57 @@ def test_a_lock_on_a_stop_line_is_one_stop_read_once():
     )
     assert twice.refused and twice.candidates == []
     assert _codes(twice) == {"stop_lock_read_twice"}
+
+
+# --- the places inside a stop (D-83) ------------------------------------------
+
+
+def _with_places(*refs, **parts) -> StopReading:
+    return _reading(
+        "1 h in the town",
+        at_km=10.0,
+        places=[{"ref": ref, "called": f"Sight {i}"} for i, ref in enumerate(refs)],
+        **parts,
+    )
+
+
+def test_a_place_inside_a_stop_is_named_by_the_pass_one_set_aside_included():
+    castle, mural = _place("Zamek", 10.1, osm_id=1), _place("Mural", 10.2, osm_id=2)
+
+    resolution = _one([_with_places("node/1", "node/2", None)], [castle], aside=[mural])
+
+    (candidate,) = resolution.candidates
+    assert [p.name for p in candidate.reading.places] == ["Zamek", "Mural", None]
+
+
+def test_a_place_inside_a_stop_the_pass_lacks_is_refused():
+    reading = _with_places("node/1", "node/9")
+
+    resolution = resolve_stops(
+        [reading], _request(mandatory=[reading.line]), [_place("Zamek", 10.1, osm_id=1)]
+    )
+
+    assert resolution.refused
+    (issue,) = [i for i in resolution.issues if i.code == "stop_place_not_in_pass"]
+    assert issue.detail["ref"] == "node/9"
+
+
+def test_a_place_inside_a_stop_the_request_declines_is_refused():
+    reading = _with_places("node/1")
+    request = _request(mandatory=[reading.line])
+    request.preferences.declined_places = ["node/1"]
+
+    resolution = resolve_stops([reading], request, [_place("Zamek", 10.1, osm_id=1)])
+
+    assert [i.code for i in resolution.issues] == ["stop_line_names_declined_place"]
+
+
+def test_a_place_is_listed_once_inside_a_stop():
+    with pytest.raises(ValueError, match="node/1 listed more than once"):
+        _with_places("node/1", "node/1")
+
+
+def test_a_reading_with_no_places_is_stored_as_before():
+    stored = _reading("Zamek", name="Zamek").model_dump(mode="json")
+
+    assert "places" not in stored and "called" not in stored

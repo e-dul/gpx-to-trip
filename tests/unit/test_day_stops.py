@@ -22,7 +22,7 @@ from gpx_to_trip.models.stop_candidates import (
     StopReading,
     UnresolvedResolution,
 )
-from gpx_to_trip.models.stops import PlannedStop, StopSpan, candidate_id
+from gpx_to_trip.models.stops import PlaceInside, PlannedStop, StopSpan, candidate_id
 from gpx_to_trip.stage.proposal import DaySchedules, propose_variants
 from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 from gpx_to_trip.types.places import Discovered, Place
@@ -738,3 +738,34 @@ def test_a_days_areas_are_those_holding_its_ends():
     assert day_areas(areas, 0.0, 71.0, last=False) == (None, lgotka)
     assert day_areas(areas, 71.0, 124.0, last=False) == (lgotka, rabsztyn)
     assert day_areas(areas, 124.0, 189.5, last=True) == (rabsztyn, None)
+
+
+def test_the_places_inside_a_stop_and_the_riders_word_reach_the_planned_stop():
+    """D-83: copied from the reading; the stop's own name stays the map's."""
+    line = "Radio mast, km 42.2"
+    mast = StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", line),
+        reading=StopReading(
+            field="mandatory_stops",
+            line=line,
+            kind="attraction",
+            at_km=42.2,
+            minutes=5,
+            called="Radio mast",
+            places=[PlaceInside(ref=None, called="the gate")],
+        ),
+        outcome=PlaceResolution(
+            osm_type="node",
+            osm_id=7,
+            name="Maszt",
+            category="attraction",
+            at_km=42.21,
+            offset_m=80.0,
+        ),
+    )
+    context = StopContext(_discovered(_place(42.21, "attraction", 7)))
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, [mast], context), [1])
+
+    (stop,) = [s for s in named.days[0].stops if s.candidate_id == mast.candidate_id]
+    assert (stop.name, stop.called) == ("Maszt", "Radio mast")
+    assert [place.called for place in stop.places] == ["the gate"]

@@ -112,7 +112,7 @@ flowchart TB
     P3["§3 read both responses · what discovery left out, for the next message"]
     P3e{"§3 a category empty or failed?"}
     P3s["§3 read the server's status: busy makes it unknown"]
-    P31["§3.1 write the readings: name, settlement, km only where given, kind, minutes"]
+    P31["§3.1 write the readings: name, settlement, km only where given, kind, minutes, the rider's word, the places to see during it"]
     P31r{"§3.1 unresolved?"}
     P31c["§3.1 record the rider's choice"]
     P31p["§3.1 a preference: into the request's interests"]
