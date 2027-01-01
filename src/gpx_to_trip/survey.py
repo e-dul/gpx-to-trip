@@ -36,7 +36,7 @@ from gpx_to_trip.constants.places import (
 )
 from gpx_to_trip.place_rules import contact_tags, set_aside_counts
 from gpx_to_trip.types.places import CategoryResult, Gap, GapCoverage, Place, PlaceSurvey
-from gpx_to_trip.utils.geo import Point, TrackIndex
+from gpx_to_trip.utils.geo import Point, TrackIndex, haversine_m
 from gpx_to_trip.utils.text import holds_any
 
 # Where water is answered from, in the order a row names them: shops and food
@@ -312,6 +312,9 @@ def query_places(
     to_km: float | None = None,
     names: Sequence[str] = (),
     tags: Sequence[tuple[str, str | None]] = (),
+    refs: Sequence[str] = (),
+    near: Point | None = None,
+    near_m: float = 0.0,
 ) -> list[Place]:
     """The places of a pass matching every filter given, along the route.
 
@@ -322,11 +325,17 @@ def query_places(
     name occurring in it, which D-55 refuses for a match and a reader asking
     "which palaces are there" needs, and a place matches any of ``names``.
     A tag filter is ``(key, value)``, or ``(key, None)`` for any value.
+    ``refs`` are places by id, any of them; ``near`` keeps what lies within
+    ``near_m`` of a coordinate in a straight line.
     """
     named = holds_any(names)
     matched: list[Place] = []
     for place in places:
         if categories and place.category not in categories:
+            continue
+        if refs and place.place_ref not in refs:
+            continue
+        if near is not None and haversine_m(near, Point(place.lat, place.lon)) > near_m:
             continue
         if from_km is not None and place.at_km < from_km:
             continue

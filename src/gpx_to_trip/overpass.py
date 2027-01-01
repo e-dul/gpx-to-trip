@@ -45,6 +45,7 @@ import html
 import json
 import math
 import re
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
@@ -88,6 +89,27 @@ class OverpassError(RuntimeError):
     Raised rather than returned as an empty result, because "no places" and "no
     answer" must not be the same value anywhere in this codebase (D-04).
     """
+
+
+class Hold:
+    """The wait a server asked for, shared by every query of a pass (D-11).
+
+    A query whose retry was refused too fails alone, and the next one would be
+    sent at once: this keeps it back until the server's ``Retry-After`` is over.
+    """
+
+    def __init__(self, monotonic: Callable[[], float] = time.monotonic):
+        self._monotonic = monotonic
+        self._until: float | None = None
+
+    def ask(self, seconds: float) -> None:
+        self._until = self._monotonic() + seconds
+
+    def wait(self, sleep: Callable[[float], None]) -> None:
+        """Wait out what is left of it, once."""
+        until, self._until = self._until, None
+        if until is not None and (left := until - self._monotonic()) > 0:
+            sleep(left)
 
 
 class OverpassRateLimited(OverpassError):
@@ -340,6 +362,7 @@ def fetch(
     sleep: Callable[[float], None] | None = None,
     attempts: list[dict[str, str]] | None = None,
     status: StatusReader = http_status,
+    hold: Hold | None = None,
 ) -> tuple[dict[str, Any], str]:
     """Run ``query`` and return the parsed response and its raw body.
 
@@ -353,7 +376,8 @@ def fetch(
     its queue takes longer to clear than one short wait. A 429 is retried once,
     honouring ``Retry-After`` when the server supplies it; a second 429 ends
     the request, since waiting longer would make one polite tool hold a slot
-    the server is asking it to release.
+    the server is asking it to release. ``hold`` keeps the next query of the
+    same pass back for the wait that second 429 asked for.
 
     An empty answer is asked for a second time before it is believed. A server
     at capacity returns HTTP 200 with an empty element list and no remark,
@@ -388,11 +412,17 @@ def fetch(
     Retrying a request the server understood and declined only doubles the load.
     """
     log = [] if attempts is None else attempts
-    parsed, body = _request(endpoint, query, transport, sleep, log)
-    if parsed["elements"]:
-        return parsed, body
-
-    parsed, body = _confirm_empty(endpoint, query, transport, sleep, log)
+    if hold is not None:
+        hold.wait(sleep or _sleep)
+    try:
+        parsed, body = _request(endpoint, query, transport, sleep, log)
+        if parsed["elements"]:
+            return parsed, body
+        parsed, body = _confirm_empty(endpoint, query, transport, sleep, log)
+    except OverpassRateLimited as exc:
+        if hold is not None:
+            hold.ask(_retry_delay(exc.__cause__))
+        raise
     if not parsed["elements"]:
         _check_status(endpoint, status, log)
     return parsed, body
@@ -519,6 +549,7 @@ def fetch_cached(
     attempts: list[dict[str, str]] | None = None,
     clock: Callable[[], datetime] | None = None,
     status: StatusReader = http_status,
+    hold: Hold | None = None,
 ) -> FetchResult:
     """``fetch``, served from ``cache`` when it already holds this query.
 
@@ -534,7 +565,7 @@ def fetch_cached(
 
     ``refresh`` forces a miss and rewrites the entry. A failed query raises and
     nothing is written, so an outage never becomes a cached "nothing here".
-    ``attempts`` and ``status`` are ``fetch``'s; a hit sends nothing and adds none.
+    ``attempts``, ``status`` and ``hold`` are ``fetch``'s; a hit sends nothing and adds none.
     ``clock`` says when the answer arrived, now by default; a replayed answer
     takes its recording's fetch time (D-100).
     """
@@ -544,7 +575,13 @@ def fetch_cached(
             return hit
 
     parsed, body = fetch(
-        endpoint, query, transport=transport, sleep=sleep, attempts=attempts, status=status
+        endpoint,
+        query,
+        transport=transport,
+        sleep=sleep,
+        attempts=attempts,
+        status=status,
+        hold=hold,
     )
     retrieved_at = clock() if clock is not None else datetime.now(UTC)
     if cache is not None:
@@ -642,7 +679,7 @@ def _confirm_empty(
     return _request(endpoint, query, transport, sleep, attempts)
 
 
-def _retry_delay(error: Exception) -> float:
+def _retry_delay(error: BaseException | None) -> float:
     """How long to wait before the retry, from the server's own header."""
     header = getattr(error, "headers", None)
     value = header.get("Retry-After") if header is not None else None
@@ -653,6 +690,4 @@ def _retry_delay(error: Exception) -> float:
 
 
 def _sleep(seconds: float) -> None:
-    import time
-
     time.sleep(seconds)

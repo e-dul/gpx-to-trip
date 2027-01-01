@@ -289,7 +289,7 @@ Wikimedia's. A refused Wikimedia request (a 429, a 503, the search service's
 busy error) waits the server's `Retry-After` up to 15 s and is tried once
 more; asking more, it is not retried and the fetch fails; with no header, 5 s
 (owner, 2026-12-05: "server asking for 10s is still ok, but 30 is not worth
-it"). A website is never retried.
+it"). The wait holds every request to Wikimedia. A website is never retried.
 
 **Why.** The figures are Wikimedia's guidance, *Wikimedia APIs/Rate limits*:
 its limits are per client across its sites, the three a best practice of
@@ -299,6 +299,13 @@ did. Each fetch's times and refusals are recorded, so the pace is read from
 the run.
 
 **Rests on.** D-80.
+
+**Detail.**
+
+- *The shared wait* (owner, 2026-12-31): a request that would be held more than
+  15 s is not sent and its fetch fails, saying so. The search service's busy
+  error, which is no refusal of the service, holds the searches alone.
+- *Timeouts*: a website is given up on after 5 s, Wikimedia after 10.
 
 ### D-80c — A linkless sight is geosearched, and matched by a name rule
 

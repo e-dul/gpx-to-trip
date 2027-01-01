@@ -44,6 +44,7 @@ from gpx_to_trip.discovery import (
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.overpass import (
+    Hold,
     OverpassError,
     OverpassIncomplete,
     fetch_cached,
@@ -169,6 +170,14 @@ def _add_find_places(subparsers: Any) -> None:
         action="store_true",
         help="Ignore any cached answer and replace it with a fresh one.",
     )
+    parser.add_argument(
+        "--print-queries",
+        action="store_true",
+        help=(
+            "Return the queries this call would ask and stop: nothing is sent and nothing is "
+            "written. What the cache would answer is not checked."
+        ),
+    )
     # Required here, unlike the calculation tools: every query is a source
     # record the plan needs (R-05), and the run is where evidence is kept.
     add_run_option(parser, required=True)
@@ -194,6 +203,8 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         if name in MINOR_KIND_NAMES
     ]
     carried, carried_from = _carried(run, args, kept_kinds)
+    if args.print_queries:
+        return _unsent(args, track.points, categories, list(carried))
 
     evidence = _Evidence(
         [*([carried_from] if carried_from else []), *([request_path] if request_path else [])]
@@ -245,6 +256,38 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
     )
 
 
+def _unsent(
+    args: argparse.Namespace,
+    points: Sequence[Point],
+    categories: Mapping[str, Any],
+    carried: Sequence[str],
+) -> Result:
+    """The queries the call would ask, in order, with nothing sent or written."""
+    distances_m = TrackIndex(points).distances_m
+    queries = []
+    for name, category in categories.items():
+        if name in carried:
+            continue
+        segments = category_geometry(category, points, distances_m, segment_km=args.segment_km)
+        for request in group_queries(category, segments, query_budget=args.query_budget):
+            queries.append(
+                {
+                    "category": name,
+                    "group": request.group.name,
+                    "chunk": request.chunk.index,
+                    "from_km": round(request.chunk.from_km, 3),
+                    "to_km": round(request.chunk.to_km, 3),
+                    "query": request.query,
+                }
+            )
+    return Result.from_issues(
+        "find-places-along-route",
+        f"{len(queries)} queries, none sent and nothing written.",
+        {"endpoint": args.endpoint, "carried": list(carried), "queries": queries},
+        [],
+    )
+
+
 @dataclass
 class _Evidence:
     """What a call wrote and timed as it searched."""
@@ -287,6 +330,8 @@ def _search(
         progress(f"Overpass cache: {cache.root.resolve()}")
     else:
         progress(f"Overpass cache: off ({'a replay' if replay is not None else '--no-cache'})")
+    # One server answers every query of the pass, so its wait holds them all.
+    hold = Hold()
     # Built once: every place of every category is positioned against it.
     index = TrackIndex(track.points)
 
@@ -309,6 +354,7 @@ def _search(
                 cache,
                 replayed,
                 evidence,
+                hold,
             )
 
         return answer_category(
@@ -335,6 +381,7 @@ def _ask(
     cache: FileCache | None,
     replayed: dict[str, Any],
     evidence: _Evidence,
+    hold: Hold,
 ) -> FetchResult | str:
     """Send one request, keep its query and its answer in the run, and log it.
 
@@ -366,6 +413,7 @@ def _ask(
                 "gpx": args.gpx,
             },
             attempts=attempts,
+            hold=hold,
             **replayed,
         )
     except OverpassError as exc:

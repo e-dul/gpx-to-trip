@@ -38,7 +38,8 @@ def test_query_places_lists_a_stretch_without_the_pass_read_whole(capsys, tmp_pa
     assert (data["counts"]["matched"], data["counts"]["listed"]) == (2, 2)
     # Named by its ref, as the rankings name it, beside the pair it is stored by.
     assert [p["ref"] for p in data["places"]] == ["node/2", "node/1"]
-    assert "lat" not in data["places"][0]
+    # Where it is on the map, for a question the route kilometre does not answer.
+    assert (data["places"][0]["lat"], data["places"][0]["lon"]) == (0.0, 0.0)
     assert data["places_read"]["chosen"] == "newest"
     assert (data["breakdown"], data["breakdown_omitted"]) == ([], 0)
     assert "By tag" not in envelope["message"]
@@ -173,3 +174,92 @@ def test_query_places_refuses_a_category_that_does_not_exist(capsys, tmp_path, s
 
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"unknown_category"}
+
+
+def _three_around_a_castle(capsys, tmp_path, gpx) -> str:
+    """The castle, a chapel about 111 m north of it, and a rock about 1.1 km north."""
+    found = [
+        {**_found("Zamek", 70.2, category="attraction", osm_id=1), "lat": 50.0, "lon": 19.0},
+        {**_found("Kaplica", 70.0, category="attraction", osm_id=2), "lat": 50.001, "lon": 19.0},
+        {**_found("Okiennik", 69.0, category="attraction", osm_id=3), "lat": 50.01, "lon": 19.0},
+    ]
+    return _searched_run(capsys, tmp_path, gpx, found, {"attraction": 1500.0})
+
+
+def test_query_places_finds_places_by_id_and_names_an_id_the_pass_lacks(
+    capsys, tmp_path, single_day_gpx
+):
+    run = _three_around_a_castle(capsys, tmp_path, single_day_gpx)
+
+    code, envelope = _run(
+        capsys, "query-places", "--run", run, "--ref", "node/1", "--ref", "way/1", "--ref", "node/3"
+    )
+
+    assert code == EXIT_OK, envelope
+    data = envelope["data"]
+    assert [p["name"] for p in data["places"]] == ["Okiennik", "Zamek"]
+    # Same number, another type: not the same object.
+    assert data["refs_absent"] == ["way/1"]
+    assert "Not in this pass: way/1" in envelope["message"]
+
+
+def test_an_id_another_filter_leaves_out_is_not_called_absent(capsys, tmp_path, single_day_gpx):
+    run = _three_around_a_castle(capsys, tmp_path, single_day_gpx)
+
+    _, envelope = _run(
+        capsys, "query-places", "--run", run, "--ref", "node/1", "--category", "food"
+    )
+
+    assert envelope["data"]["places"] == []
+    assert envelope["data"]["refs_absent"] == []
+
+
+def test_query_places_around_a_coordinate_gives_each_places_distance_from_it(
+    capsys, tmp_path, single_day_gpx
+):
+    run = _three_around_a_castle(capsys, tmp_path, single_day_gpx)
+
+    _, envelope = _run(
+        capsys, "query-places", "--run", run, "--near", "50.0,19.0", "--within-km", "0.5"
+    )
+
+    places = envelope["data"]["places"]
+    assert [p["name"] for p in places] == ["Kaplica", "Zamek"]
+    assert places[1]["from_near_m"] == 0.0
+    assert 105 < places[0]["from_near_m"] < 117
+
+
+def test_a_cut_around_a_coordinate_keeps_the_nearest_to_it(capsys, tmp_path, single_day_gpx):
+    """The farthest from the coordinate is nearest the track, so the two orders differ."""
+    count = MAX_REPORTED_ITEMS + 1
+    found = [
+        {
+            **_found(f"P{i}", float(i), osm_id=i, offset_m=1000.0 - 10 * i),
+            "lat": 50.0 + i * 0.0001,
+            "lon": 19.0,
+        }
+        for i in range(1, count + 1)
+    ]
+    run = _searched_run(capsys, tmp_path, single_day_gpx, found, {"food": 1500.0})
+
+    _, envelope = _run(
+        capsys, "query-places", "--run", run, "--near", "50.0,19.0", "--within-km", "5"
+    )
+
+    names = {p["name"] for p in envelope["data"]["places"]}
+    assert len(names) == MAX_REPORTED_ITEMS
+    assert f"P{count}" not in names
+    assert "nearest listed" in envelope["message"]
+
+
+def test_query_places_refuses_a_coordinate_without_a_reach_or_with_a_stretch(
+    capsys, tmp_path, single_day_gpx
+):
+    run = _searched_run(capsys, tmp_path, single_day_gpx, [], {"supplies": 1500.0})
+    near = ("query-places", "--run", run, "--near", "50.0,19.0")
+
+    _, alone = _run(capsys, *near)
+    _, both = _run(capsys, *near, "--within-km", "1", "--from-km", "4")
+
+    assert _issue_codes(alone) == {"query_point_needs_reach"}
+    assert _issue_codes(both) == {"query_point_and_stretch"}

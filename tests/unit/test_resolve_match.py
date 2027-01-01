@@ -6,8 +6,6 @@ so each case reads as a rider's line and the pass it is matched against.
 
 from __future__ import annotations
 
-import pytest
-
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stop_candidates import (
     PlaceResolution,
@@ -426,10 +424,6 @@ def test_a_line_with_no_km_lists_fewer_and_counts_the_rest_by_stretch():
     assert "km 60-70: 20" in outcome.reason
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="run 20261231T123411Z: a long track's stretches pass the reason's 300 characters",
-)
 def test_a_reason_counting_a_long_tracks_stretches_stays_within_its_length():
     """A recorded run: «Jasna Góra» on 189 km, its whole draft refused as misshapen."""
     twins = [_place("Jasna Gora", 0.4 + n, osm_id=n) for n in (1, 2)]

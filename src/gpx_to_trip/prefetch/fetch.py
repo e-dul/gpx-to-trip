@@ -52,7 +52,7 @@ from gpx_to_trip.prefetch.geosearch import (
     search,
     verdicts,
 )
-from gpx_to_trip.prefetch.pace import Pace, lane, retry_wait, wikimedia
+from gpx_to_trip.prefetch.pace import Held, Pace, asked_wait, lane, retry_wait, wikimedia
 from gpx_to_trip.prefetch.page import homepage, page_text, read_response
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.network import Carried, Earlier, Fetched, Prefetched, Refused
@@ -72,8 +72,9 @@ __all__ = [
 ]
 
 # Per fetch. A summary answers in well under a second; a slow operator site is
-# given up on rather than waited for, and the failure is recorded.
+# given up on sooner, and the failure is recorded.
 _FETCH_TIMEOUT_S = 10.0
+_WEBSITE_TIMEOUT_S = 5.0
 
 
 def http_get(url: str, timeout_s: float = _FETCH_TIMEOUT_S) -> tuple[int, str, str]:
@@ -147,6 +148,8 @@ def _get(
     not retried. A website is never retried.
     """
     retried = wikimedia(url)
+    if not retried:
+        timeout_s = min(timeout_s, _WEBSITE_TIMEOUT_S)
     for attempt in range(2):
         retry_after: str | None = None
         with pace.request(url):
@@ -159,6 +162,7 @@ def _get(
                 retry_after = exc.headers.get("Retry-After") if exc.headers else None
         if status not in REFUSED_STATUSES or not retried:
             return status, content_type, body
+        pace.hold(url, asked_wait(retry_after))
         wait = None if attempt else retry_wait(retry_after)
         refusals.append(Refused(status, None, retry_after, wait, not attempt and wait is None))
         if wait is None:
@@ -198,7 +202,15 @@ def _one(
             raise LookupError(f"HTTP {status}")
         title, first, extract = read_response(kind, body)
         text = page_text(body, url) if kind == "website" else None
-    except (urllib.error.URLError, OSError, ValueError, LookupError, KeyError, _Refusal) as exc:
+    except (
+        urllib.error.URLError,
+        OSError,
+        ValueError,
+        LookupError,
+        KeyError,
+        _Refusal,
+        Held,
+    ) as exc:
         # A failure's time is the clock's too, so a replayed one is the recording's.
         retrieved = clock()
         ended = time.perf_counter()
@@ -212,7 +224,7 @@ def _one(
             None,
             None,
             None,
-            f"{type(exc).__name__}: {exc}" if not isinstance(exc, _Refusal) else str(exc),
+            f"{type(exc).__name__}: {exc}" if not isinstance(exc, _Refusal | Held) else str(exc),
             round(ended - started, 3),
             retrieved,
             requested=requested if requested != url else None,

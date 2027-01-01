@@ -90,6 +90,8 @@ reading of the server rests on these timings, no published source.
   queue on the public instance takes longer to clear than one short wait, and
   waiting costs far less than re-querying a category given up on. HTTP 429 is
   retried once, honouring `Retry-After`; a second 429 gives the category up.
+  The next category is then held for the wait that second 429 asked for (owner,
+  2026-12-31), not sent at once.
   A body that is not JSON is not retried, Overpass's error page included. Its
   attempt keeps the server's error text where the body is that page
   (`server_error`, and the error names it), else the body's first 200

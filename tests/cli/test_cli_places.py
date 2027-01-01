@@ -1581,3 +1581,26 @@ def test_a_minor_kind_is_set_aside_named_and_restored_without_a_query(
     assert envelope["data"]["categories"]["attraction"]["set_aside"] == {"wayside_cross": 1}
     row = open_run(run).latest_document("places")
     assert row["parameters"]["kept_kinds"] == "memorial"
+
+
+def test_print_queries_returns_what_would_be_asked_and_sends_and_writes_nothing(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    calls = _fake_overpass(monkeypatch)
+    run = _wanting(capsys, tmp_path, "water")
+    before = sorted(p for p in Path(run).rglob("*") if p.parent.name == "places")
+
+    code, envelope = _run(
+        capsys, "find-places-along-route", str(multi_day_gpx), "--run", run, "--print-queries"
+    )
+
+    assert code == EXIT_OK, envelope
+    assert calls == []
+    assert sorted(p for p in Path(run).rglob("*") if p.parent.name == "places") == before
+    printed = [entry["query"] for entry in envelope["data"]["queries"]]
+
+    # The same texts the call then asks, in the same order.
+    _run(capsys, "find-places-along-route", str(multi_day_gpx), "--run", run)
+    assert len(calls) == len(printed) > 0
+    asked = [p.read_text(encoding="utf-8") for p in Path(run).glob("places/query-*.overpassql")]
+    assert sorted(asked) == sorted(printed)

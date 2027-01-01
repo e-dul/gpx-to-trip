@@ -321,6 +321,7 @@ SHAPES: dict[str, Shape] = {
                 "at_km",
                 "offset_m",
                 "detour_min",
+                "from_near_m",
                 "opening_hours",
             )
         },

@@ -20,11 +20,12 @@ import urllib.parse
 from collections.abc import Callable
 from datetime import datetime
 
+from gpx_to_trip.constants.network import REFUSED_STATUSES
 from gpx_to_trip.constants.stops import DEFAULT_PICKS
 from gpx_to_trip.models.prefetch import Geosearch, GeosearchArticle, GeosearchAttempt
 from gpx_to_trip.models.ranking import RankedPlace
 from gpx_to_trip.name_rule import name_match, picks_reach
-from gpx_to_trip.prefetch.pace import Pace, retry_wait
+from gpx_to_trip.prefetch.pace import Held, Pace, asked_wait, retry_wait
 
 __all__ = [
     "Transport",
@@ -94,22 +95,29 @@ def search(
         error: str | None = None
         retry_after: str | None = None
         hits: list[dict] | None = None
-        with pace.request(url, geosearch=True):
-            try:
-                status, _, body = transport(url, timeout_s)
-                if status >= 400:
-                    raise LookupError(f"HTTP {status}")
-                document = json.loads(body)
-                if "error" in document:
-                    code = str(document["error"].get("code") or "error")
-                    raise LookupError(str(document["error"].get("info") or code))
-                hits = list(document["query"]["geosearch"])
-            except urllib.error.HTTPError as exc:
-                status, error = exc.code, f"HTTPError: {exc}"
-                retry_after = exc.headers.get("Retry-After") if exc.headers else None
-            except (urllib.error.URLError, OSError, ValueError, LookupError, KeyError) as exc:
-                error = f"{type(exc).__name__}: {exc}"
-        wait = None if hits is not None or attempt else retry_wait(retry_after)
+        held = False
+        try:
+            with pace.request(url, geosearch=True):
+                try:
+                    status, _, body = transport(url, timeout_s)
+                    if status >= 400:
+                        raise LookupError(f"HTTP {status}")
+                    document = json.loads(body)
+                    if "error" in document:
+                        code = str(document["error"].get("code") or "error")
+                        raise LookupError(str(document["error"].get("info") or code))
+                    hits = list(document["query"]["geosearch"])
+                except urllib.error.HTTPError as exc:
+                    status, error = exc.code, f"HTTPError: {exc}"
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                except (urllib.error.URLError, OSError, ValueError, LookupError, KeyError) as exc:
+                    error = f"{type(exc).__name__}: {exc}"
+        except Held as exc:
+            held, error = True, str(exc)
+        # The search service's own busy error holds the searches alone.
+        if status in REFUSED_STATUSES:
+            pace.hold(url, asked_wait(retry_after))
+        wait = None if hits is not None or attempt or held else retry_wait(retry_after)
         attempts.append(
             GeosearchAttempt(
                 at=clock(),
@@ -119,7 +127,7 @@ def search(
                 elapsed_s=round(time.perf_counter() - started, 3),
                 retry_after=retry_after,
                 waited_s=wait,
-                over_ceiling=hits is None and not attempt and wait is None,
+                over_ceiling=hits is None and not attempt and not held and wait is None,
             )
         )
         if hits is not None:

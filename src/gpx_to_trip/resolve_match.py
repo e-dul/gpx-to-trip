@@ -57,6 +57,9 @@ _MAX_ALTERNATIVES_WITHOUT_KM = 5
 # The width of a stretch the options left out are counted by.
 _LEFT_OUT_STRETCH_KM = 10.0
 
+# How many of those stretches a reason names, the fullest; the rest are totalled.
+_LEFT_OUT_NAMED = 3
+
 # A word shorter than this is a preposition or an initial, and sharing one is
 # not a partial match (*w*, *na*, *St*).
 _MIN_WORD_CHARS = 3
@@ -162,19 +165,27 @@ def _ordered(
 
 
 def _left_out(places: Sequence[Place]) -> str:
-    """The options past the cut, counted per stretch of the route."""
+    """The options past the cut, counted per stretch of the route.
+
+    The fullest stretches are named, in route order, and the rest totalled, so
+    the sentence does not grow with the track past a reason's length.
+    """
     if not places:
         return ""
     counts: dict[int, int] = {}
     for place in places:
         stretch = int(place.at_km // _LEFT_OUT_STRETCH_KM)
         counts[stretch] = counts.get(stretch, 0) + 1
+    fullest = sorted(counts, key=lambda index: (-counts[index], index))[:_LEFT_OUT_NAMED]
     width = _LEFT_OUT_STRETCH_KM
-    stretches = ", ".join(
-        f"km {index * width:g}-{(index + 1) * width:g}: {count}"
-        for index, count in sorted(counts.items())
-    )
-    return f" {len(places)} more are not listed, by stretch: {stretches}."
+    named = [
+        f"km {index * width:g}-{(index + 1) * width:g}: {counts[index]}"
+        for index in sorted(fullest)
+    ]
+    elsewhere = len(places) - sum(counts[index] for index in fullest)
+    if elsewhere:
+        named.append(f"elsewhere: {elsewhere}")
+    return f" {len(places)} more are not listed, by stretch: {', '.join(named)}."
 
 
 def stop_window_km(request: TripRequest) -> float:

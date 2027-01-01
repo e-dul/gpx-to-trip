@@ -389,7 +389,9 @@ from the local cache, its age in the source record and `cached` in
   or tag, never with a script over `places-<NNN>.json`: the shops near a
   kilometre (`--at-km 48 --within-km 2`, each with its `detour_min`, D-86),
   the candidates for a brief with their tags and source id. Several places
-  by name are one call: `--name` repeated, a place matching any.
+  by name are one call: `--name` repeated, a place matching any. One place by
+  its id is `--ref node/123`, and what lies around a coordinate
+  `--near LAT,LON --within-km 0.5`, each with its `from_near_m`.
 - **A category given up on after HTTP 502, 503 or 504 is a loaded server**:
   ask again later, never narrowed, with a lower budget, or dropped. One that
   still fails is `found: null`, and the day names it.

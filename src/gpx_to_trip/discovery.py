@@ -66,7 +66,14 @@ from gpx_to_trip.types.places import (
 )
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.types.route import DensityBin, StretchView
-from gpx_to_trip.utils.geo import BoundingBox, Point, Segment, TrackIndex, track_segments
+from gpx_to_trip.utils.geo import (
+    BoundingBox,
+    Point,
+    Segment,
+    TrackIndex,
+    haversine_m,
+    track_segments,
+)
 
 __all__ = [
     "answer_age_s",
@@ -467,8 +474,25 @@ def query_span(
     within_km: float | None,
     from_km: float | None,
     to_km: float | None,
+    near: Point | None = None,
 ) -> tuple[float | None, float | None]:
-    """The stretch a query asks about: a point and its reach, or a stretch as given."""
+    """The stretch a query asks about: a point and its reach, or a stretch as given.
+
+    A coordinate (``near``) has a reach too and bounds no stretch.
+    """
+    if near is not None:
+        if at_km is not None or from_km is not None or to_km is not None:
+            raise Refusal(
+                "query_point_and_stretch",
+                "--near asks about a coordinate, --at-km about a point on the route and "
+                "--from-km/--to-km about a stretch; give one.",
+            )
+        if within_km is None:
+            raise Refusal(
+                "query_point_needs_reach",
+                "--near and --within-km go together: the coordinate, and how far around it.",
+            )
+        return None, None
     point = at_km is not None
     if point and (from_km is not None or to_km is not None):
         raise Refusal(
@@ -496,6 +520,9 @@ def places_answer(
     at_km: float | None,
     speed_kmh: float | None,
     limit: int,
+    refs: Sequence[str] = (),
+    near: Point | None = None,
+    near_m: float = 0.0,
 ) -> PlacesAnswer:
     """The places that answer the filters, the ``limit`` quickest to reach listed.
 
@@ -503,13 +530,25 @@ def places_answer(
     then the nearest to the point -- not the first along the route, so a cut
     never drops one end of a stretch or one side of a point. The detour is
     timed at the rider's ``speed_kmh``, else the flat speed (D-86), which
-    ``speed_kmh`` reports.
+    ``speed_kmh`` reports. Around a coordinate (``near``) a cut keeps the
+    nearest to it.
     """
     speed = speed_kmh or DEFAULT_FLAT_SPEED_KMH
     matched = query_places(
-        places, categories=categories, from_km=from_km, to_km=to_km, names=names, tags=list(tags)
+        places,
+        categories=categories,
+        from_km=from_km,
+        to_km=to_km,
+        names=names,
+        tags=list(tags),
+        refs=refs,
+        near=near,
+        near_m=near_m,
     )
-    listed = cheapest_to_reach(matched, limit, at_km, speed)
+    kept = matched
+    if near is not None:
+        kept = sorted(matched, key=lambda p: haversine_m(near, Point(p.lat, p.lon)))[:limit]
+    listed = cheapest_to_reach(kept, limit, at_km, speed)
     breakdown = (
         tag_breakdown(matched, {key for c in CATEGORIES.values() for key, _ in c.tags})
         if len(listed) < len(matched)

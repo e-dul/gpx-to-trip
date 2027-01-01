@@ -23,6 +23,7 @@ from gpx_to_trip.constants.network import BODY_HEAD_CHARS, DEFAULT_RETRY_AFTER_S
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import (
+    Hold,
     OverpassBusy,
     OverpassError,
     OverpassIncomplete,
@@ -856,3 +857,29 @@ def test_query_text_is_stable_across_processes(single_day_gpx):
     }
 
     assert len(digests) == 1
+
+
+def test_a_second_429_holds_the_next_query_of_the_pass_for_the_servers_ask():
+    now = [0.0]
+    waited = []
+    left = [429, 429, "answer", "answer"]
+
+    def sleep(seconds: float) -> None:
+        waited.append(seconds)
+        now[0] += seconds
+
+    def transport(endpoint: str, query: str) -> str:
+        if left.pop(0) == 429:
+            raise _http_error(429, {"Retry-After": "7"})
+        return (FIXTURES / "water-1.json").read_text(encoding="utf-8")
+
+    hold = Hold(monotonic=lambda: now[0])
+    url = "https://example.invalid/api"
+    with pytest.raises(OverpassRateLimited):
+        fetch(url, "one", transport=transport, sleep=sleep, hold=hold)
+    assert waited == [7.0]
+
+    fetch(url, "two", transport=transport, sleep=sleep, hold=hold)
+    fetch(url, "three", transport=transport, sleep=sleep, hold=hold)
+    # Held once, and over for the query after it.
+    assert waited == [7.0, 7.0]
