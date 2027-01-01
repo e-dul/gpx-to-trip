@@ -42,7 +42,7 @@ from gpx_to_trip.constants.places import CARRY_PARAMETERS, CATEGORIES, DEFAULT_S
 from gpx_to_trip.models.request import RouteInterval
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.pacing import interval_km
-from gpx_to_trip.place_rules import set_aside
+from gpx_to_trip.place_rules import is_source_of, set_aside
 from gpx_to_trip.reach import cheapest_to_reach
 from gpx_to_trip.route_table import density_bins_from_rows, service_stretches
 from gpx_to_trip.survey import (
@@ -59,6 +59,7 @@ from gpx_to_trip.types.network import FetchResult, GroupQuery
 from gpx_to_trip.types.places import (
     CategoryAnswer,
     CategoryResult,
+    Discovered,
     Place,
     PlacesAnswer,
     PlaceSurvey,
@@ -90,6 +91,7 @@ __all__ = [
     "place_issues",
     "places_answer",
     "query_span",
+    "recorded_results",
     "search_categories",
     "select_categories",
     "stretch_view",
@@ -155,8 +157,29 @@ def carried_results(
             segment_km=entry.get("segment_km"),
             set_aside=dedupe(left),
         )
-        carried[name] = (result, [s for s in register if s.id.startswith(f"osm-{name}-")])
+        carried[name] = (result, [s for s in register if is_source_of(s.id, name)])
     return carried
+
+
+def recorded_results(document: Mapping[str, Any], held: Discovered) -> list[CategoryResult]:
+    """Every category as a stored pass recorded it, one that failed or was not searched included."""
+    entries = document.get("categories") or {}
+    found = []
+    for name in CATEGORIES:
+        entry = entries.get(name) or {"status": "not_searched"}
+        answered = entry["status"] == "ok"
+        found.append(
+            CategoryResult(
+                name=name,
+                radius_m=entry.get("radius_m") or CATEGORIES[name].radius_m,
+                places=[p for p in held.places if p.category == name] if answered else None,
+                error=entry.get("error"),
+                segment_km=entry.get("segment_km"),
+                searched=entry["status"] != "not_searched",
+                set_aside=[p for p in held.set_aside if p.category == name],
+            )
+        )
+    return found
 
 
 def category_result(

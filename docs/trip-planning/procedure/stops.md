@@ -16,7 +16,7 @@ needs and the table of steps.
   outcome: which candidates were considered, how far each was from the position
   implied, and why none was taken. A match either holds by the rule
   D-55 states or it does not; code never settles a doubtful
-  one.
+  one. Looking up a named place the pass lacks.
 - **Agent owns:** reading each constraint the rider stated into what it names —
   a place, a position along the route, a kind of place, and what the stop is
   for — with the rider's words kept beside the reading, and never a position
@@ -61,6 +61,14 @@ lengthens to be the meal is a meal line, so the meal stays there when the day
 is re-planned (D-85); a snack stop is not the meal, and holds a break. A meal
 length the rider gives with no place stays in their words until §4.1 makes
 it a line (D-90).
+
+A named place the pass lacks is looked up before the rider is asked about it
+(D-123), once the whole pass is in: a search by kind misses a place of another
+kind or a little farther off. Only the place's name is sent, never the rider's
+sentence, and never what is private: a home, a person, an address (D-19). One
+place of the whole name joins the run's places and is matched as any other;
+where several could be meant, the rider says which. One known only by an article
+is a place too, and research checks what the map calls it.
 
 A name nothing matches stays unresolved: ask the rider where it is, or carry it
 as an unresolved constraint and report it. Never estimate a position for a place

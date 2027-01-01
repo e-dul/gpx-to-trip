@@ -29,7 +29,9 @@ DayPart = Literal["before_ride", "ride", "after_ride"]
 # The parts off the bike, every part but the ride: no detour, no riding time,
 # a day of their own (D-39, D-107).
 OFF_RIDE_PARTS: frozenset[str] = frozenset(get_args(DayPart)) - {"ride"}
-OsmType = Literal["node", "way", "relation"]
+# The map's three, and ``wikipedia`` for a place the rider named that only an
+# article holds, its number the article's page id (D-123).
+OsmType = Literal["node", "way", "relation", "wikipedia"]
 ResearchDepth = Literal["deep", "shallow"]
 SourceStatus = Literal["used", "conflicting", "superseded", "inconclusive"]
 SourceTier = Literal["official", "crowd_sourced", "editorial", "derived", "unknown"]
@@ -203,8 +205,8 @@ OnDemandCategory = Literal[(*ON_DEMAND, *MINOR_KIND_NAMES)]  # type: ignore[vali
 # which puts a kind the request also keeps first.
 InterestName = Literal[(*CATEGORIES, *ATTRACTION_CLASSES, *MINOR_KIND_NAMES)]  # type: ignore[valid-type]
 
-# An OpenStreetMap object as a ranking and a research candidate name it.
-PLACE_REF_PATTERN = r"^(node|way|relation)/[1-9][0-9]*$"
+# A place as a ranking and a research candidate name it.
+PLACE_REF_PATTERN = rf"^({'|'.join(get_args(OsmType))})/[1-9][0-9]*$"
 
 
 def place_ref(osm_type: str, osm_id: int) -> str:
@@ -261,7 +263,10 @@ class PlaceRef(OsmReferenced, StrictModel):
     """
 
     osm_type: OsmType = Field(
-        description="The place's OpenStreetMap element type, with osm_id: the join to it."
+        description=(
+            "The place's OpenStreetMap element type, or wikipedia for a place only an article "
+            "holds, with osm_id: the join to it."
+        )
     )
     osm_id: int
 
@@ -269,6 +274,6 @@ class PlaceRef(OsmReferenced, StrictModel):
     def parse(cls, text: str) -> PlaceRef | None:
         """``node/123`` as a reference, or None where the text is not one."""
         osm_type, _, osm_id = text.partition("/")
-        if osm_type not in ("node", "way", "relation") or not osm_id.isdigit():
+        if osm_type not in get_args(OsmType) or not osm_id.isdigit():
             return None
         return cls(osm_type=osm_type, osm_id=int(osm_id))

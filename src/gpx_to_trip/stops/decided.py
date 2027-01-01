@@ -18,6 +18,7 @@ from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.hours import shut_issue
 from gpx_to_trip.legs import riding_h_at_km
 from gpx_to_trip.models.stops import StopPlacement, StopWeight
+from gpx_to_trip.place_rules import sources_of
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.stops.match import detour_issue
 from gpx_to_trip.types.local_facts import LocalFacts
@@ -133,7 +134,7 @@ def place_decided(
     stop["derived"] = False
     stop["detour_min"] = round(detour, 1)
     stop["source_ids"] = sorted(
-        {*(stop.get("source_ids") or []), *discovered.source_ids.get(place.category, [])}
+        {*(stop.get("source_ids") or []), *sources_of(place, discovered.source_ids)}
     )
     if legs:
         after_h = riding_h_at_km(place.at_km, legs, leg_times)

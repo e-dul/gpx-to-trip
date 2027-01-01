@@ -198,6 +198,8 @@ uv run python scripts/testing/dry_run.py tests/fixtures/dry-runs/<id>.json [--ca
   `fit-stops` per entry (a stop on
   `day` at its `start` or `end` kilometre or its `break`'s mark), neither
   stopping the case and a command that raises recorded as a `crash` step,
+  `look_up` for a `look-up-place` per entry over synthetic places (a `name` at
+  `at_km`, an `article`'s page id or a map object's `tags`, D-123),
   and `observe` saying what it looks for; then a test in
   `tests/scenarios/test_dry_runs.py` asserting the sound behaviour. A new route:
   a file whose discovery is first `--live --keep tests/fixtures/recordings/<route>`,

@@ -365,7 +365,8 @@ uv run gpx-to-trip find-places-along-route <track.gpx> --run <run>
 It sends the track's coordinates and a category's tags to a public Overpass
 server, and nothing the rider wrote (D-19); `prefetch-references` and
 `save-research-plan` (step 5a) are the others that use the network, fetching
-the candidates' own pages (D-80). The session's settings hold which hosts a
+the candidates' own pages (D-80), and `look-up-place` (step 3.1), which sends a
+place's name (D-123). The session's settings hold which hosts a
 command may reach, so pass no `allowed_domains` to Bash. A query already asked is served
 from the local cache, its age in the source record and `cached` in
 `events.jsonl`; `--refresh` is the deliberate re-ask.
@@ -460,9 +461,25 @@ to read it is `{}`.
   folded, settled by a kilometre where one was given. Anything else comes back
   `unresolved` with the candidates it considered. It never breaks a tie and
   never matches a substring. *Nothing to resolve* is a recorded answer.
+- **A named place the pass lacks is looked up**, once the second search is in
+  and before you ask the rider about it (D-123):
+
+  ```bash
+  uv run gpx-to-trip look-up-place --name "<the place's name>" --run <run>
+  ```
+
+  Send the name alone, as the country spells it: never the rider's sentence, a
+  home, a private address or a person. Add `--at-km` where the rider said where
+  it is. It can take a minute where Wikipedia has no article. Then, by
+  `outcome`: `added` or `held`, send the line's reading again in an
+  `apply-change` draft with the name as the place has it; `choose`, take one with
+  `--ref` where the rider's words make it clear, else offer them as options;
+  `not_found`, ask the rider where it is; `unknown`, a service did not answer, so
+  say so and try once more later. A `ref` of `wikipedia/<id>` is a place only an
+  article holds: plan and research it as any other.
 - **An unresolved line**: yours to settle where the request read against the
   route makes one candidate clearly the one meant; the rider's where several
-  stay plausible (offer them as options) or none matched (ask where it is)
+  stay plausible (offer them as options) or the lookup found none (ask where it is)
   (procedure §3.1, D-98). Either is a `settled` entry of the next draft. A
   position keeps the reading's `name`, and the plan calls the stop by it: read
   *"Window Rock at Millbrook"* as `name: "Window Rock", settlement: "Millbrook"`

@@ -1,14 +1,14 @@
 # Slice 17 — places and faster discovery
 
-**Status: designed, not yet built (2026-12-31).** The scope is the owner's of
+**Status: being built (2027-01-01).** The scope is the owner's of
 2026-12-30, moved here from docs/plan/future/v2.md § *The slices*, widened on
 2026-12-31 (§ *Settled by the owner*). Slice 16 closed on 2026-12-31.
 
 **To pick up.** Both tests with the map server were sent on 2027-01-01 and all answered
 (§ *The query benchmark*, *The second day*). Tasks 1, 2 and 3 are built, and of task 8 both query
-forms, the two groups and the planner's steps (its *Built*); the core is 1.9.0. Task 12, the
-cluster's definition, and task 5, its places shown, are built too. Left: 4, 6 and 7, in that order,
-then 9 to 11. Read § *Settled by the owner* first. Each
+forms, the two groups and the planner's steps (its *Built*). Task 12, the cluster's definition,
+task 5, its places shown, and task 4, a place looked up by name, are built too; the core is 1.10.0.
+Left: 6 and 7, in that order, then 9 to 11. Read § *Settled by the owner* first. Each
 item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
@@ -123,8 +123,9 @@ Checked on 2026-12-31 against the code (core 1.6.0) and the recorded runs.
 
 **The places.**
 
-- *Okiennik Wielki* is in neither `multi-day-alt` run's places; «Okiennik», another rock,
-  is. The settlements end at Rząska, a village; Kraków is only part of other places' names.
+- *Okiennik Wielki* is in no `multi-day-alt` run's places by name; «Okiennik», another rock,
+  is. A viewpoint without a name stands 21 m from it (`node/7058213261`), which the run of
+  2026-12-31 made its stop: unnamed, so never researched. The settlements end at Rząska, a village; Kraków is only part of other places' names.
 - *A second track ends in an unnamed city.* `single-day-alt` ends at 51.148, 17.086, about
   6 km from the centre of Wrocław; its last settlement in the pass is Ramiszów Osiedle
   Przylesie, 6 km before the end. That the point lies inside the city is read from the
@@ -306,8 +307,8 @@ until it is checked against the page's own text.
 5. **The name of a place the rider asks for may be sent** (1): to OpenStreetMap and Wikipedia
    services to find it, and to web search to research it. Only the name and the area near
    the route, never the rider's whole sentence, never a private address or a person's name.
-   Each lookup is recorded in the run. OpenStreetMap first, Wikipedia where it lacks the
-   place; two that fit are asked about; the name is escaped. D-19 and README's table of
+   Each lookup is recorded in the run. Wikipedia first, then OpenStreetMap (changed by the
+   owner on 2027-01-01, task 4); two that fit are asked about; the name is escaped. D-19 and README's table of
    what is shared change with the code. *Why:* a place's name is not critical to privacy,
    and README already says what is shared. *Rejected:* fetching every named sight near the
    route and matching here.
@@ -720,15 +721,37 @@ Designed and agreed by the owner on 2027-01-01.
 
 **4. A place the rider names** (1; L)
 
-- *Core.* A command looks a name up near the route: OpenStreetMap, then Wikipedia where it lacks
-  the place. One match becomes a place of the run with its distance from the track; two or more
-  are returned to be asked about; none says so. Name escaped, only the name and the route's
-  area sent, the lookup recorded in the run.
-- *Done when.* Unit tests on escaping, one, two and no matches. A replay with a recorded answer
-  makes Okiennik Wielki a stop of `multi-day-alt` that can be researched.
-- *Differences:* none, no scenario names such a place. *Instructions:* when to look a name up, and
-  asking between two. *Decisions:* D-19, D-78, README's table of what is shared.
-- *Needs:* one or two requests for the recorded answer. After 1.
+Designed with the owner on 2027-01-01, who approved a new version of the pass, a place by its
+article, geosearch where it helps, the check by coordinate, only the whole name as a match, and
+Wikipedia before the map. The rule and its reasons are D-123.
+
+- **Built** (2027-01-01, core 1.10.0: the command `look-up-place`, its documents and issue codes, and a
+  place reference that may be `wikipedia/<page id>`). The web UI is unchanged.
+  - *Seen.* On recorded answers, «Okiennik Wielki» on `multi-day-alt`: its line is unresolved, the
+    lookup adds the rock at km 76.2, 544 m off the track, and the same reading then matches it; it is a
+    stop of every variant, ranked first as the rider's, and briefed with «Okiennik Skarżycki» as a
+    lead. A dry run takes two made-up places, one known by its article and one a map object of no known
+    kind, on to the report and its pages. The 16 scenarios differ from 1.9.0 in one reworded sentence, the
+    `limitations` of a prefetched source.
+  - *Measured*, three live requests, none refused. Wikipedia by name 0.3 s; the map by name along
+    189 km, asked together with the area around the article, 34.5 s; that area alone 7.2 s, 20 objects.
+  - *Found while building.* Sources were attached by category, so every attraction would have cited each
+    lookup. A looked-up place now cites its own, and no other place cites it (`sources_of`).
+  - *Decided while building.* The lookup is refused while only the first group is in. A place looked up
+    is never set aside as a minor kind. `--ref` takes an option from what the earlier lookup kept.
+  - *Readers' grep:* `osm_type|OSM reference|OpenStreetMap|openstreetmap.org` over `src/ web/server/src
+    scripts/ .claude/skills/plan-trip`, and `osm_type|way/|osm-|source_ids` over `tools/ tests/helpers`.
+    Reworded: the merge's note on an identity the prefetch settled, the prefetch's source, three field
+    descriptions. Changed: the eight readers of a place's sources. Sound as they are: the joins by type
+    and id, the grader, and the recorder, which reads discovery's own queries and so leaves a lookup's
+    answers out of a recording.
+  - *Not seen:* the planner deciding to look a name up, asking between several, and a worker
+    researching a place by its article; the closing run shows them. Geosearch has met no live answer.
+  - *Tool candidates*, for slice 18: `look_up.py` by partial name, near a coordinate, and with the
+    seconds taken (2 scratch scripts); one reader over all recorded runs (4); trying changed code on a
+    copy of a run with the network off (3 trials); a kept live answer, a lookup's included, turned into a
+    recording (1); two passes of one run compared (1); `replay_versions.py` run over the scenarios in
+    parallel (twice by hand, 90 s).
 
 **12. A cluster is a dense core of named sights** (4, 5; M)
 
@@ -964,7 +987,7 @@ If the owner wants something released sooner, 1 to 7 stand without it.
 |---|---|
 | The query benchmark, live | the pilot, 26 Overpass requests, given; two full sessions of 44 timed and 43 small, given; two whole-route sittings of 11, sent, and the same two again on 2027-01-01, given |
 | The pilot's trials | about $1.10 (two worker cases, three trials each) |
-| A recorded answer for Okiennik Wielki | one or two requests |
+| A recorded answer for Okiennik Wielki | sent 2027-01-01, three requests, all recorded |
 | The closing run | a 3-day trip on `multi-day-alt`, discovery not from the cache, driven by the owner |
 
 ## Decisions it touches

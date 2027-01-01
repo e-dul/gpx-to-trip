@@ -33,6 +33,7 @@ from gpx_to_trip.constants.places import (
     SHELTER_TAGS,
     VISIT_TOURISM,
 )
+from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.types.places import CategoryResult, Discovered, Place
 
 
@@ -196,7 +197,8 @@ def discovered_places(
     A matched stop's ``source_ids`` name every source of its category rather
     than the one chunk the place came from: a place carries no chunk index, and
     naming the category's whole discovery pass is accurate where guessing a
-    chunk would not be.
+    chunk would not be. A place looked up by name has a source of its own,
+    held under its ref (``sources_of``).
 
     ``recorded`` is the register the same pass wrote, which the caller resolves
     because the run is what resolves a document's path (D-43); an empty one
@@ -218,11 +220,24 @@ def discovered_places(
     ids: dict[str, list[str]] = {}
     for source in recorded:
         identifier = source.get("id", "")
+        if identifier.startswith("lookup-"):
+            ids[place_ref(*identifier.rsplit("-", 2)[1:])] = [identifier]
+            continue
         for name in radius:
-            if identifier.startswith(f"osm-{name}-"):
+            if is_source_of(identifier, name):
                 ids.setdefault(name, []).append(identifier)
     aside = [Place.from_dict(entry) for entry in document.get("set_aside") or []]
     return Discovered(places=found, radius_m=radius, source_ids=ids, failed=failed, set_aside=aside)
+
+
+def sources_of(place: Place, source_ids: Mapping[str, Sequence[str]]) -> list[str]:
+    """What ``place`` rests on: its own lookup (D-123), else its category's searches."""
+    return list(source_ids.get(place.place_ref) or source_ids.get(place.category, ()))
+
+
+def is_source_of(identifier: str, category: str) -> bool:
+    """Whether a register's source is one of ``category``'s: a search's, or a lookup's (D-123)."""
+    return identifier.startswith((f"osm-{category}-", f"lookup-{category}-"))
 
 
 def set_aside_counts(result: CategoryResult) -> dict[str, int]:

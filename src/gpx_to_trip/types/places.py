@@ -87,6 +87,8 @@ class Place(OsmReferenced):
 class Discovered:
     """The places a run found, with the radius each category was searched at.
 
+    ``source_ids`` are each category's searches and, under its ref, the lookup
+    of a place looked up by name; ``place_rules.sources_of`` reads a place's.
     ``radius_m`` holds the categories the pass answered. ``failed`` names those
     whose query failed, which a reader says apart from not searched (D-84).
     ``set_aside`` holds the minor kinds the pass left out unless asked for: a

@@ -33,6 +33,7 @@ from gpx_to_trip.models.stops import (
     StopSearch,
     StopWeight,
 )
+from gpx_to_trip.place_rules import sources_of
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import CandidateWeight, Discovered, Place
@@ -217,7 +218,7 @@ def apply_match(
     stop["name"] = survey.place_label(place, CATEGORIES[place.category])
     stop["at_km"] = place.at_km
     stop["source_ids"] = sorted(
-        {*stop.get("source_ids", []), *discovered.source_ids.get(place.category, [])}
+        {*stop.get("source_ids", []), *sources_of(place, discovered.source_ids)}
     )
     stop.pop("search", None)
     # A stop that names no rule was placed by the effort model's marks.
@@ -238,7 +239,7 @@ def _beyond_option(stop: Mapping[str, Any], place: Place, discovered: Discovered
         kind=str(stop.get("kind", "other")),
         minutes=float(stop.get("minutes") or 0.0),
         at_km=round(place.at_km, 3),
-        source_ids=list(discovered.source_ids.get(place.category, [])),
+        source_ids=sources_of(place, discovered.source_ids),
     ).model_dump(mode="json", exclude_none=True)
 
 
@@ -273,7 +274,7 @@ def stop_search(match: StopMatch, discovered: Discovered) -> StopSearch:
                 detour_min=round(detour_min(place, match.speed_kmh), 1),
                 osm_type=place.osm_type,
                 osm_id=place.osm_id,
-                source_ids=list(discovered.source_ids.get(place.category, [])),
+                source_ids=sources_of(place, discovered.source_ids),
             )
             for place in match.nearest
         ],

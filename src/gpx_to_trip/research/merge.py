@@ -504,7 +504,10 @@ def _prefetch_finding(
         name_as_returned=label_for(found),
         source_ids=[answer.source_id],
         notes=(
-            "OpenStreetMap links this object to the article, and the article exists: the "
+            "The place is known by this article, which exists: a lookup by name and a fetch by "
+            "code, no reading of the page (D-80, D-123)."
+            if answer.osm_type == "wikipedia"
+            else "OpenStreetMap links this object to the article, and the article exists: the "
             "place's own tag and a fetch by code, no reading of the page (D-80)."
         ),
     )

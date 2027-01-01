@@ -9,14 +9,15 @@ What a test serves in place of HTTP (D-100): one file per request key, read by
 | `single-day-alt/` | The same over `example/single-day-alt.gpx` |
 | `multi-day/` | The same over `example/multi-day.gpx`, from a driven run on 0.63.5 (2026-12-15) |
 | `multi-day-short/` | The same over `example/multi-day-short.gpx`, from a smoke run on 0.67.2 (2026-12-17) |
-| `multi-day-alt/` | The same over `example/multi-day-alt.gpx`, from a driven run on 0.92.1 (2026-12-23); `tests/fixtures/probes/multi-day-alt.json` guards it |
+| `multi-day-alt/` | The same over `example/multi-day-alt.gpx`, from a driven run on 0.92.1 (2026-12-23); `tests/fixtures/probes/multi-day-alt.json` guards it. Also two answers of 2027-01-01 to a lookup of «Okiennik Wielki»: Wikipedia's search and the map around the article |
 
 Each answer is OpenStreetMap data, © OpenStreetMap contributors, under the
 Open Database License (https://www.openstreetmap.org/copyright); the body
 keeps Overpass's own attribution. Contact tags (email, phone, fax, mobile) are
 scrubbed, so a pass replayed here keeps fewer tags than the run it came from.
 No third party's page is kept here: a prefetch recording is an authored
-stand-in, written by the test that uses it.
+stand-in, written by the test that uses it. The one Wikipedia answer, of the
+lookup, holds titles, page ids, coordinates and Wikidata ids, no page's text.
 
 **The broad answers** of `single-day/` and `multi-day-short/`, which the default
 search asks for, are authored from the exact ones beside them, with nothing

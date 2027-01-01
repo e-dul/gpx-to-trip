@@ -170,6 +170,29 @@ def test_each_day_is_split_by_its_own_finish_window(multi_day):
     assert feasible["value"]["compliant_variants"] > 0
 
 
+def test_places_looked_up_by_name_are_stops_briefed_and_named_in_the_report(multi_day):
+    """D-123: one known by its article, one a map object of a kind no search asks for."""
+    case = multi_day["cases"]["places-looked-up"]
+    _reached_the_report(case)
+    run = Path(case["run"])
+    text = (run / "report" / "report-v1.md").read_text(encoding="utf-8")
+    briefed = {
+        candidate["name"]: candidate
+        for path in (run / "workers").glob("brief-*.json")
+        for candidate in json.loads(path.read_text(encoding="utf-8"))["candidates"]
+    }
+
+    for name, kind in (("Sample Rock", "wikipedia"), ("Sample Mast", "node")):
+        ref = briefed[name]["ref"]
+        assert ref.startswith(f"{kind}/")
+        # Each rests on its own lookup, and no other place does.
+        own = f"lookup-attraction-{ref.replace('/', '-')}"
+        assert briefed[name]["source_ids"] == [own]
+        assert [n for n, c in briefed.items() if own in c["source_ids"]] == [name]
+        assert f"| {name} | yours |" in text and f"{name}, looked up by name" in text
+        assert (run / "report" / "report-v1.html").read_text(encoding="utf-8").count(name) >= 2
+
+
 def test_a_day_planned_before_the_next_keeps_its_brief(multi_day):
     case = multi_day["cases"]["research-staged"]
     assert "worker_brief_mismatch" not in _codes(case, "save-worker-result")

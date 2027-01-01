@@ -23,8 +23,9 @@ no day arrives at. It is why procedure §3 runs before §4.
 **Rule.** `find-places-along-route` queries OpenStreetMap through a public
 Overpass endpoint. Presence in OpenStreetMap is never taken as verification
 that a place exists, is open, or is reachable; absence is a negative search
-result, never evidence that nothing is there. A report built on the data
-attributes OpenStreetMap contributors, the data being under the Open Database
+result, never evidence that nothing is there. One kind of place comes from
+elsewhere: one the rider named that only a Wikipedia article holds (D-123). A
+report built on the data attributes OpenStreetMap contributors, the data being under the Open Database
 License.
 
 **Why.** Authorised deliberately: it is the project's first external data
@@ -537,7 +538,8 @@ is missing, into a new pass: a category it answered (`ok`) with the same track,
 radius overrides, segment length, query budget and endpoint is carried with its
 source records; one that failed, was not searched or was searched otherwise is
 fetched. The row names `fetched` and `carried_from`, and the pass is derived
-from the carried pass and the request record. A refresh carries nothing. A
+from the carried pass and the request record. A refresh carries nothing but the
+places looked up by name (D-123). A
 category not searched reads as not searched, never as none found (D-04), with
 no figure in the pass or the route table; a category whose query failed stays
 failed, and whoever reads the pass reads it as unknown, as one not searched
@@ -723,3 +725,56 @@ write, workers reporting facts typed, a chain's hours derived from OSM
    2026-12-02). Or from a page the owner names. `save-local-facts` labels each
    fact new, held or a conflict and writes it for review; `merge-local-facts`
    adds the new, never a conflict. Nothing is fetched while a run plans.
+
+### D-123 — A place the rider names and the pass lacks is looked up, and becomes a place of the run
+
+**Rule.** `look-up-place` takes the name of a place the rider wants to visit
+and looks in four places, in this order, stopping at the first that settles it:
+the newest pass, Wikipedia, the map along the route, and, where the rider said
+where it is, the articles around that kilometre. Only a place carrying the
+**whole name** is taken, and only where it is the one; several, or a name in
+part, are listed for the rider or the planner to choose from, and `--ref` takes
+the one chosen. The place found is added to a new discovery pass (D-22), so it
+is matched, planned, ranked and researched as any other, and every later pass
+keeps it. Nothing found leaves the line a position, and says whether nothing
+was there or a service did not answer (D-04).
+
+**Why.** Discovery searches by kind and distance, so a must-see of another kind,
+or farther off, was missing: on `example/multi-day-alt.gpx` the rider's
+«Okiennik Wielki», 544 m from the track, is on the map under another name. As a
+bare position it could not be researched. Wikipedia first, because it answered
+by name in 0.3 s and the map in 34.5 s (2027-01-01): a name is a pattern to the
+map's server, which is slow (D-51). The whole name, because of 285 names riders
+gave in 34 runs 264 equal a name in the pass, and a rule accepting a name that
+holds all the words would have added the cave «Komin w Okienniku Wielkim» for
+the rock. Approved by the owner, 2027-01-01.
+
+**Rejected.** The nearest map object taken as the article's place: of 125
+linked places whose map name is not the article's title, the nearest named sight
+was the right one in 102, and 52 of 262 articles have a nameless sight within
+50 m. A place kept outside the pass (every reader of places would read two
+documents). Leaving a place only Wikipedia holds unresearched: the rider named
+it (owner, 2027-01-01).
+
+**Rests on.** D-04, D-11, D-19, D-22, D-55, D-84a.
+
+**Detail.**
+
+- **The whole name** is the same words in any order, case and accents aside, in
+  any of an object's name tags; an article's disambiguation in brackets is not
+  part of its title. A town is not a place to visit by its name: D-83 matches it.
+- **Near the route** is 5 km (`LOOKUP_REACH_M`), by the article's coordinate or
+  the map object's centre, a straight line.
+- **An article found** is first compared with the map: an object that links it,
+  in the pass or within 300 m (`LOOKUP_AROUND_M`), is the place. Otherwise the
+  article is, as `wikipedia/<page id>`, at its own coordinate, and the other
+  names the map has beside it go to the worker as a lead: the place may be one
+  of them, and the distance does not say which. The map asked about 300 m
+  answered in 7.2 s.
+- **Its category** is the first whose tags it has, `attraction` where it has
+  none. It is never set aside as a minor kind (D-84): the rider asked for it.
+- **Evidence**: each request is an event of the run, each answer is kept raw, the lookup is a document of the run,
+  and the place has a source of its own. It cites that one, not its category's
+  searches, and no other place cites it.
+- **A first group alone is not added to** (`lookup_while_searching`): the second
+  search is still out, and may hold the place.

@@ -40,7 +40,7 @@ flowchart TB
     K2["2 §2 · inspect-route"]
     K3a["3 §3 · find-places-along-route --first-group, in the background"]
     K3b["3 §3 · find-places-along-route again, in the background: natural, rest, extra kinds"]
-    K31["3.1 §3.1 · apply-change: the readings, a line settled; it proposes the stages"]
+    K31["3.1 §3.1 · apply-change: the readings, a line settled; it proposes the stages · look-up-place: a named place the pass lacks"]
     K4["4 §4 · apply-change: the pinned nights; then the selection and the days to rank"]
     K5a["5a §5 · prefetch-references, the first round prepared meanwhile"]
     K41a["4.1 §4.1 first round · fit-stops · apply-change: the answers, the day ranked again"]
@@ -125,6 +125,7 @@ flowchart TB
     K3b["§3 find-places-along-route, background: the rest, and what a version adds"]
     K31["§3.1 apply-change: the readings"]
     K31s["§3.1 apply-change: a line settled"]
+    K31l["§3.1 look-up-place: the name alone, once the second search is in"]
   end
 
   R0 --> P0 --> K0 --> P0s
@@ -144,7 +145,10 @@ flowchart TB
   K1 --> P31
   P31 --> K31 --> P31r
   P31r -->|"clearly one"| K31s
-  P31r -->|"several plausible, or none"| R3
+  P31r -->|"several plausible"| R3
+  P31r -->|"a named place, none matched"| K31l
+  K31l -->|"found: read again"| K31
+  K31l -->|"several, or none"| R3
   R3 -.-> P31c --> K31s
   P31r -->|"names no place"| P31p
   P31p -->|"a new request version, then read again"| K1

@@ -46,6 +46,7 @@ from gpx_to_trip.discovery import (
     water_source_names,
 )
 from gpx_to_trip.gpx_io import load_track
+from gpx_to_trip.lookup import with_looked_up
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.overpass import (
     Hold,
@@ -60,24 +61,22 @@ from gpx_to_trip.overpass import (
 from gpx_to_trip.overpass_cache import FileCache, cache_key
 from gpx_to_trip.place_rules import searched_categories, set_aside_counts
 from gpx_to_trip.recorded import from_environment
-from gpx_to_trip.route_table import route_bins
 from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.steps.places import looked_up_places, write_pass, write_route_bins
 from gpx_to_trip.steps.reading import discovery_register, newest_request, read_discovered
 from gpx_to_trip.survey import (
     category_summary,
-    detail_dict,
     survey_dict,
     water_summary,
 )
 from gpx_to_trip.types.network import Chunk, FetchResult, GroupQuery
-from gpx_to_trip.types.places import CategoryAnswer, CategoryResult, PlaceSurvey, Searched
+from gpx_to_trip.types.places import CategoryAnswer, CategoryResult, Place, PlaceSurvey, Searched
 from gpx_to_trip.types.result import Result
 from gpx_to_trip.types.runs import Document
 from gpx_to_trip.utils.geo import (
     DEFAULT_PROFILE_BIN_KM,
     Point,
     TrackIndex,
-    elevation_profile,
     path_length_m,
 )
 
@@ -238,8 +237,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         [*([carried_from] if carried_from else []), *([request_path] if request_path else [])]
     )
     found = _search(run, args, track, categories, carried, evidence, kept_kinds)
-    results = found.results
-    error = nothing_retrieved(results)
+    error = nothing_retrieved(found.results)
     if error is not None:
         return Result.input_error(
             "find-places-along-route",
@@ -249,6 +247,12 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
             detail={"endpoint": args.endpoint},
         )
 
+    # A place the rider named stays, whatever this search carried or asked again (D-123).
+    looked_up, their_sources = looked_up_places(run, TrackIndex(track.points))
+    found.results = results = with_looked_up(found.results, looked_up)
+    held = {source.id for source in found.sources}
+    found.sources.extend(source for source in their_sources if source.id not in held)
+
     survey = PlaceSurvey(
         length_km=path_length_m(track.points) / 1000.0,
         bin_km=args.bin_km,
@@ -257,7 +261,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         gap_warning_km=args.gap_warning_km,
     )
     places_doc, sources_doc = _write_pass(
-        run, args, survey, found, evidence.paths, carried_from, kept_kinds
+        run, args, survey, found, evidence.paths, carried_from, kept_kinds, looked_up
     )
     data = survey_dict(survey)
     data["detail"] = {
@@ -570,6 +574,7 @@ def _write_pass(
     evidence: Sequence[str],
     carried_from: str | None,
     kept_kinds: Sequence[str],
+    looked_up: Sequence[Place],
 ) -> tuple[Document, Document]:
     """Save the pass and the register of the sources it rests on."""
     searched = [result for result in found.results if result.searched]
@@ -590,21 +595,10 @@ def _write_pass(
         **({"first_group": True} if args.first_group else {}),
         # The minor kinds the request kept; every other was set aside (D-84).
         "kept_kinds": ",".join(kept_kinds),
+        # The places looked up by name, which the next pass keeps too (D-123).
+        **({"looked_up": ",".join(p.place_ref for p in looked_up)} if looked_up else {}),
     }
-    places_doc = run.write_document(
-        "places",
-        detail_dict(survey),
-        directory="places",
-        parameters=parameters,
-        derived_from=evidence,
-    )
-    sources_doc = run.write_document(
-        "sources",
-        [source.model_dump(mode="json") for source in found.sources],
-        directory="places",
-        derived_from=[places_doc.relative],
-    )
-    return places_doc, sources_doc
+    return write_pass(run, survey, found.sources, parameters, evidence)
 
 
 def _write_route_bins(
@@ -614,37 +608,13 @@ def _write_route_bins(
     results: Sequence[CategoryResult],
     places_doc: Document,
 ) -> dict[str, Any]:
-    """Write the joined per-bin table, and say where it went.
-
-    The terrain is recomputed here from the same track with the same function
-    the route step uses, rather than read out of ``route/profile-*.json`` or
-    joined into it. Reading it would make this step depend on an earlier one
-    having run; writing into it would be one step overwriting evidence it did
-    not produce, which is D-22 one step out. Recomputing costs a pass over the
-    points and cannot drift from the profile as long as the threshold matches,
-    which is why the threshold is recorded in the table.
-    """
-    profile = elevation_profile(
-        points, bin_km=args.route_bin_km, threshold_m=args.ascent_threshold_m
-    )
-    # No pacing: discovery runs beside §1, often before the request exists, so
-    # the trip's pace is applied where the request is known (D-23).
-    table = route_bins(
-        profile.bins,
+    """Write the joined per-bin table, and say where it went."""
+    bins_doc, table = write_route_bins(
+        run,
+        points,
         results,
-        bin_km=profile.bin_km,
-        length_km=profile.length_km,
-        ascent_threshold_m=profile.threshold_m,
-    )
-    # Numbered by call rather than keyed by the track: the track is one of the
-    # parameters in the row, and two passes over the same track differ by the
-    # figures beside it, not by its name (D-43).
-    bins_doc = run.write_document(
-        "route-bins",
-        table.to_dict(),
-        directory="places",
-        parameters=call_parameters(args, "gpx", "route_bin_km", "ascent_threshold_m"),
-        derived_from=[places_doc.relative],
+        places_doc,
+        call_parameters(args, "gpx", "route_bin_km", "ascent_threshold_m"),
     )
     return {
         "path": str(bins_doc.path),

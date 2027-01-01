@@ -263,6 +263,7 @@ may keep what it receives under its own terms.
 |---|---|---|
 | **An Overpass server** (OpenStreetMap data; by default `ovp.dresel.systems`, run by a third party) | coordinates of search areas that follow the whole route, its start and end included | place discovery (`find-places-along-route`) |
 | **Wikipedia and Wikidata** | which places are looked up; for a named sight with no link of its own, its coordinates | prefetch (`prefetch-references`, and `save-research-plan` for a place the rider added) |
+| **Wikipedia, then an Overpass server** | the name of a place you asked to visit that the search along the route did not find, and where needed the search areas along the route or the point where you said it is | a lookup by name (`look-up-place`) |
 | **The websites OpenStreetMap lists for places** | which of their pages is requested | prefetch, and the research workers |
 | **Web search, and the pages it finds** | searches about candidate places: names, towns, and what is checked, such as opening hours or a date | the research workers (`/plan-trip` only) |
 | **Anthropic**, through Claude Code | your messages and request, and the route and run data the agents open, which can include the GPX file itself | the whole `/plan-trip` session |
@@ -271,7 +272,10 @@ may keep what it receives under its own terms.
 - The package's own requests also carry the contact you set in
   `GPX_TO_TRIP_CONTACT`.
 - The research workers are instructed to search with the places'
-  OpenStreetMap names and tags, not your words. No code enforces this.
+  OpenStreetMap or Wikipedia names and tags, not your words. No code enforces
+  this.
+- The planner is instructed to look up only a place's name, never your sentence,
+  a private address or a person. No code enforces this either.
 - The other commands make no network requests.
 
 To share less, cut the start and end of a private track before planning with
@@ -284,7 +288,7 @@ The package queries these sources:
 - **OpenStreetMap**, through an [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) server (by default `ovp.dresel.systems`): the places along the route. [© OpenStreetMap contributors, Open Database License](https://www.openstreetmap.org/copyright); the reports and maps carry the attribution.
 - **Wikipedia page summaries**: what a place is. [Text under CC BY-SA 4.0](https://en.wikipedia.org/wiki/Wikipedia:Copyrights); the reports carry the attribution where a plan cites a summary.
 - **Wikidata entity data**: a place's identity and links. [CC0](https://www.wikidata.org/wiki/Wikidata:Licensing), no attribution required.
-- **Wikipedia geosearch**: the articles near a sight that has no Wikipedia or Wikidata link of its own. [Same terms as Wikipedia](https://en.wikipedia.org/wiki/Wikipedia:Copyrights).
+- **Wikipedia search and geosearch**: a place you named that OpenStreetMap's search by kind did not find, and the articles near a sight that has no Wikipedia or Wikidata link of its own. [Same terms as Wikipedia](https://en.wikipedia.org/wiki/Wikipedia:Copyrights).
 - **The websites OpenStreetMap lists for places**: the operator's own page, under its own terms.
 
 The package also ships local facts for Poland (`src/gpx_to_trip/data/local-facts/PL.json`): the Sunday trading ban and its exceptions from [zielonalinia.gov.pl](https://zielonalinia.gov.pl), and the shop chains' hours from [biedronka.pl](https://www.biedronka.pl) and [marketdino.pl](https://www.marketdino.pl). Each fact names its page and the date it was read; they are read from the file, never fetched during a run.

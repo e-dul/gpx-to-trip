@@ -27,6 +27,7 @@ from gpx_to_trip.constants.stops import (
     REST_AT_STOP_M,
 )
 from gpx_to_trip.models.stops import NearestCandidate, PlannedStop, StretchBackups
+from gpx_to_trip.place_rules import sources_of
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.result import Issue
@@ -90,7 +91,7 @@ def day_backups(
                         detour_min=round(detour_min(place, speed_kmh), 1),
                         osm_type=place.osm_type,
                         osm_id=place.osm_id,
-                        source_ids=list(discovered.source_ids.get(place.category, [])),
+                        source_ids=sources_of(place, discovered.source_ids),
                     )
                     for place in inside[:BACKUPS_PER_STRETCH]
                 ],

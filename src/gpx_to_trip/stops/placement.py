@@ -35,6 +35,7 @@ from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.stops import AREA_OPTIONS
 from gpx_to_trip.legs import km_at_riding_h, part_position, riding_h_at_km, window_km
 from gpx_to_trip.models.stops import StopAlternative, StopSpan
+from gpx_to_trip.place_rules import sources_of
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.stops.decided import decided_place, place_decided
 from gpx_to_trip.stops.match import (
@@ -625,7 +626,7 @@ def _area_stop(
                 kind=kind,
                 minutes=duration,
                 at_km=round(place.at_km, 3),
-                source_ids=list(discovered.source_ids.get(place.category, [])),
+                source_ids=sources_of(place, discovered.source_ids),
             ).model_dump(mode="json", exclude_none=True)
         )
 

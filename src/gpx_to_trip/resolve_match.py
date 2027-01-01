@@ -37,7 +37,7 @@ from gpx_to_trip.types.places import Place
 from gpx_to_trip.utils.geo import Point, haversine_m
 from gpx_to_trip.utils.text import fold
 
-__all__ = ["resolve_one", "stop_window_km"]
+__all__ = ["place_names", "resolve_one", "stop_window_km"]
 
 # The alternative-name tags a match is compared with, in the order they are
 # tried after discovery's own label. `survey._KEPT_TAGS` retains all three.
@@ -69,7 +69,7 @@ def _words(folded: str) -> set[str]:
     return {word for word in re.findall(r"[^\W_]+", folded) if len(word) >= _MIN_WORD_CHARS}
 
 
-def _names(place: Place) -> Iterable[tuple[NameTag, str]]:
+def place_names(place: Place) -> Iterable[tuple[NameTag, str]]:
     """Every name the place answers to, folded, with the tag it came from."""
     if place.name:
         yield "name", fold(place.name)
@@ -265,7 +265,7 @@ def _town(
     nodes = {
         _key(p): p
         for p in places
-        if p.category in LABEL_CATEGORIES and any(name == wanted for _, name in _names(p))
+        if p.category in LABEL_CATEGORIES and any(name == wanted for _, name in place_names(p))
     }
     if not nodes and (found := addressed_in(places, wanted)):
         name = majority_town(p.contact["addr:city"] for p in found) or wanted
@@ -390,7 +390,7 @@ def resolve_one(
     wanted = fold(reading.name)
     exact: dict[tuple[str, int], list[tuple[Place, NameTag]]] = {}
     for place in by_name:
-        tag = next((tag for tag, name in _names(place) if name == wanted), None)
+        tag = next((tag for tag, name in place_names(place) if name == wanted), None)
         if tag is not None:
             exact.setdefault(_key(place), []).append((place, tag))
 
@@ -456,7 +456,7 @@ def resolve_one(
     for place in by_name:
         if _key(place) in exact_keys:
             continue
-        if words and any(words & _words(name) for _, name in _names(place)):
+        if words and any(words & _words(name) for _, name in place_names(place)):
             options.append((place, "shares a word of the name, not the name"))
     if at_km is not None and reading.category is not None:
         for place in _within_reach(pool, at_km, window_km):

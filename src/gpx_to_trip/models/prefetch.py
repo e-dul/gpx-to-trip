@@ -72,7 +72,7 @@ class PrefetchedReference(StrictModel):
     found_by: Literal["tag", "geosearch"] = Field(
         default="tag",
         description=(
-            "How the page was reached: the place's own OpenStreetMap reference, or a "
+            "How the page was reached: the place's own reference, or a "
             "Wikipedia geosearch at its coordinate whose article shares a word of its name "
             "(D-80)."
         ),
@@ -103,7 +103,7 @@ class PrefetchedReference(StrictModel):
         description=(
             "The claim this page settles confirmed: identity, for a Wikipedia summary reached "
             "by the place's own wikipedia or wikidata tag -- OpenStreetMap links the object "
-            "to the article, and the article exists. A geosearched page and a website answer "
+            "to the article, or the place is known by it, and the article exists. A geosearched page and a website answer "
             "nothing (D-80)."
         ),
     )

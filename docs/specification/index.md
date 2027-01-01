@@ -272,7 +272,7 @@ by its bare id; the table below says which file holds it, and
 | D-16 | The report's §9 obligations are carried by a template, and audited | [validation.md](validation.md) |
 | D-17 | A worker's output enters a run only through `save-worker-result` | [workers.md](workers.md) |
 | D-18 | Everything from outside is data, and bounded where it arrives | [tools.md](tools.md) |
-| D-19 | Research searches OSM-derived names only, for now | [ranking.md](ranking.md) |
+| D-19 | What the rider wrote is not sent, except the name of a place looked up | [ranking.md](ranking.md) |
 | D-20 | Overpass answers are cached locally once believed, and a hit says how old it is | [places.md](places.md) |
 | D-21 | Every Overpass query is its own event in the run log | [places.md](places.md) |
 | D-22 | A discovery pass is a numbered call, and a second search destroys nothing | [places.md](places.md) |
@@ -382,6 +382,7 @@ by its bare id; the table below says which file holds it, and
 | D-120 | The web UI holds the launcher's session, taken up again by the rider | [web-ui.md](web-ui.md) |
 | D-121 | A trip starts in the web UI from a track file and a sentence | [web-ui.md](web-ui.md) |
 | D-122 | A rider's answer goes to a new proposal in one call | [tools.md](tools.md) |
+| D-123 | A place the rider names and the pass lacks is looked up, and becomes a place of the run | [places.md](places.md) |
 
 ## 10. Retired ids
 

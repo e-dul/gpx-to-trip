@@ -57,7 +57,7 @@ def fetch_source(fetch: Fetched, source_id: str, names: Mapping[str, str | None]
         claim=f"identity of {served}",
         tier="crowd_sourced" if fetch.kind == "wikipedia" else "unknown",
         limitations=(
-            "Fetched by code from the place's own OpenStreetMap reference (the prefetch, D-80). "
+            "Fetched by code from the place's own reference (the prefetch, D-80). "
             "It says what the page says; nothing about hours or access on the ride "
             "date."
             if fetch.found_by == "tag"
@@ -79,8 +79,9 @@ def fetch_entries(
     So a brief finds each candidate's summary; ``raw`` and ``text`` are where
     the run wrote the response and its readable text, None where it holds none.
     A Wikipedia summary reached by the place's own tag answers ``identity``
-    (``answered``): OpenStreetMap links the object to the article, and the
-    article exists -- the tag and a fetch, no reading of the page (D-11).
+    (``answered``): OpenStreetMap links the object to the article, or the place
+    is known by it (D-123), and the article exists -- the tag and a fetch, no
+    reading of the page (D-11).
     """
     answered = (
         "identity" if fetch.ok and fetch.kind == "wikipedia" and fetch.found_by == "tag" else None

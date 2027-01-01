@@ -4,28 +4,30 @@ What research gets: the ranking of a day's candidates, the names it
 searches, and the prefetch code runs before any worker. The requirements and assumptions every
 topic reads, and the index of decisions, are in [index.md](index.md).
 
-### D-19 — Research searches OSM-derived names only, for now
+### D-19 — What the rider wrote is not sent, except the name of a place looked up
 
-**Rule.** A research brief may carry only candidate names that came from place
-discovery, which is OpenStreetMap data and already public. Text the rider
-wrote — a mandatory stop, an interest, a name in the notes — is not searched
-in this version, even when it is plainly the thing worth researching. A worker
-that cannot research a candidate for this reason records it in
-`failed_research` naming the constraint, so the gap does not read as a search
-that found nothing.
+**Rule.** No request the package sends, and no research brief, carries the
+rider's own words: an interest, a note, a sentence about a stop. One thing of
+theirs may be sent: the name of a place they want to visit, alone, where the
+discovery pass lacks it (D-123). A brief carries only places the run holds,
+each from OpenStreetMap or Wikipedia, which are public. A worker that cannot
+research a candidate for this reason records it in `failed_research` naming
+the constraint, so the gap does not read as a search that found nothing.
 
 **Why.** Searching a rider's own words sends a place out of their actual trip
 to a third party. On a private track that is a personal-data transfer, and
-AGENTS.md does not permit enabling one without authorisation. Starting with
-public data keeps the capability useful while the question is still open.
+AGENTS.md does not permit enabling one without authorisation. The owner
+authorised the name (2026-12-31): without it a must-see the pass lacks was a
+bare position no worker could research.
+
+**Rejected.** Sending the line as the rider wrote it: it can hold a date, a
+person or a private address, and no search needs more than the name.
 
 **Rests on.** D-11.
 
-**Detail.** The constraint is the current decision, not the intended end
-state. A later iteration lifts it, and what that needs is recorded in
-docs/plan/future/v2.md § *Better scheduling and fallback options* — the
-rider's agreement, disclosure in the report of what was sent where, and
-escaping for any user string that reaches a query language.
+**Detail.** The planner takes the name out of the line, so that nothing else
+goes is its instruction; the code sends only letters and digits of what it is
+given. README says what each service receives.
 
 ### D-78 — Code ranks a day's candidates by the rider's stops, priority, a starting point and spread, and the plan cites the ranking
 
@@ -209,8 +211,8 @@ of $2.52. The user agent names a contact because Wikimedia refused six of
 one call's summaries to a client with none (2026-12-05), and none with it.
 The contact is the user's, set in `GPX_TO_TRIP_CONTACT`, never a value in the
 code: a user of the package sends no one else's address (owner, 2026-12-23).
-What it fetches is what OpenStreetMap holds, or a geosearch sent only a
-coordinate, so D-19 is not in play.
+What it fetches is the place's own reference, or a geosearch sent only a
+coordinate: no word of the rider's (D-19).
 
 **Rejected.** A limit of 20 ranked places across both topics (the shops'
 websites filled 13–14 of 20 fetches; a figure nothing measured); a limit per

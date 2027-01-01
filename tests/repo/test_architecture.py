@@ -172,15 +172,17 @@ def test_the_cli_is_a_layer_and_not_a_level():
 def test_only_overpass_and_prefetch_touch_the_network():
     """The rest of the package, and the test suite, run without a connection.
 
-    Two network modules, each fetching what OpenStreetMap holds -- discovery's
-    queries, and the prefetch's fetch of a place's own tagged references (D-80) --
-    each imported by one command group and neither through the other.
+    Two network modules: discovery's queries, and the prefetch's fetch of a
+    place's own tagged references (D-80). Each is imported by one command group,
+    and both by the lookup of a place the rider named (D-123); neither through
+    the other.
     """
     users = {module for module, deps in EXTERNAL.items() if deps & NETWORK}
-    # ``prefetch.geosearch`` builds and reads the search, ``prefetch.page`` resolves
+    # ``lookup`` and ``prefetch.geosearch`` build and read a search, ``prefetch.page`` resolves
     # links and ``prefetch.pace`` reads a URL's host (``urllib.parse``): none opens
     # a connection, which only ``overpass`` and ``prefetch.fetch`` do (``urllib.request``).
     assert users == {
+        "lookup",
         "overpass",
         "prefetch.fetch",
         "prefetch.geosearch",
@@ -194,9 +196,9 @@ def test_only_overpass_and_prefetch_touch_the_network():
     # connection (D-100): ``urllib.error`` is the one network name it imports.
     assert _network_imports(PATHS["recorded"]) == {"urllib.error"}
     importers = {module for module, deps in GRAPH.items() if "overpass" in deps}
-    assert importers <= {"cli.places", "overpass_cache"}
+    assert importers <= {"cli.look_up", "cli.places", "overpass_cache"}
     importers = {module for module, deps in GRAPH.items() if "prefetch.fetch" in deps}
-    assert importers <= {"cli.prefetch", "cli.prefetching", "prefetch.records"}
+    assert importers <= {"cli.look_up", "cli.prefetch", "cli.prefetching", "prefetch.records"}
     importers = {module for module, deps in GRAPH.items() if "prefetch.geosearch" in deps}
     assert importers <= {"cli.prefetching", "prefetch.fetch", "prefetch.records"}
 

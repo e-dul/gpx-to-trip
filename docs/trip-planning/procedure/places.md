@@ -45,13 +45,11 @@ approximate, and no break is placed. Where the second part fails, the rider is
 told what is unknown and planning goes on. A ride the rider says is one day is
 searched in one part, without places to stay. A kind only some trips need —
 water points, toilets — is fetched once the request asks for it, and until then
-reads as not searched, never as none found. Nothing it sends comes from
-the rider. This pass is the one point in planning that reaches outside the machine,
-and what it may send is bounded. A query carries the track's coordinates and a
-category's tags, and nothing the rider wrote: not a name from the request, not a
-mandatory stop, not a preference (D-19). A rider's word is therefore resolved by
-matching against what a coordinate query returned (§3.1), never by asking a
-public service about the name.
+reads as not searched, never as none found. What it
+may send is bounded: a query carries the track's coordinates and a category's
+tags, and nothing the rider wrote (D-19). A rider's word is therefore matched
+first against what these queries returned (§3.1); only a named place they lack
+is looked up by its name, as a step of its own there (D-123).
 
 It may run more than once — a later interest, a wider radius, a kind the first
 pass did not ask for — and running again neither replaces the first pass nor

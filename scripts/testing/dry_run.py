@@ -27,7 +27,10 @@ stop lines and a research order. Per case, in a fresh run in WORK:
   entry a break named by `day` and `break` (its index among the day's
   breaks), moved `by_km` or settled at the first place `query-break` listed
   for it, or an entry with a `break_id` sent as written. With `prose`,
-  `save-report --prose` takes it, written for the saved plan's version. With `fit`, one
+  `save-report --prose` takes it, written for the saved plan's version. With
+  `look_up`, over synthetic places, one `look-up-place` by name per entry after
+  discovery, answered by a made-up place at its `at_km`: an article where it
+  gives a page id as `article`, else a map object of its `tags` (D-123). With `fit`, one
   `fit-stops` call per entry: a stop of `minutes` on `day` at its `start` or
   `end` kilometre or at its `break`'s mark. Neither stops the case, and a
   command that raises is recorded as a `crash` step. A refusal stops the case,
@@ -85,10 +88,12 @@ from typing import Any
 
 from gpx_to_trip.cli import main as cli_main
 from gpx_to_trip.constants.network import DEFAULT_QUERY_BUDGET, ENVIRONMENT
+from gpx_to_trip.constants.places import DEFAULT_SEGMENT_KM, LOOKUP_REACH_M
 from gpx_to_trip.constants.route import MAX_DAY_COUNTS
 from gpx_to_trip.day.split import day_ends
 from gpx_to_trip.discovery import category_geometry, select_categories
 from gpx_to_trip.gpx_io import load_track
+from gpx_to_trip.lookup import around_query, article_places, name_query, search_url
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import LIST_QUOTE_FIELDS, RequestRecord, list_items
 from gpx_to_trip.models.stop_candidates import StopCandidates
@@ -102,7 +107,12 @@ from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.stage.proposal import build_variant
 from gpx_to_trip.steps.reading import read_discovered
-from gpx_to_trip.utils.geo import cumulative_distances_m, elevation_stats
+from gpx_to_trip.utils.geo import (
+    TrackIndex,
+    cumulative_distances_m,
+    elevation_stats,
+    track_segments,
+)
 from gpx_to_trip_tools import grade_run, record_responses
 from gpx_to_trip_tools.paths import REPO
 
@@ -167,6 +177,8 @@ def load(path: Path) -> dict:
                 problems.append(
                     f"case {case.get('id')}: a fit entry names a day and at: start, end or break"
                 )
+        if case.get("look_up") and "synthetic" not in discovery:
+            problems.append(f"case {case.get('id')}: look_up goes with synthetic places")
     if problems:
         raise ValueError(f"{path}: " + "; ".join(problems))
     return spec
@@ -272,6 +284,45 @@ def synthetic_recordings(track: Path, request: dict, out: Path, every_km: float)
             path.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
             written += 1
     return written
+
+
+def lookup_recordings(track: Path, entry: dict, out: Path) -> None:
+    """The answers a lookup of ``entry``'s name meets: its article, or the map's one object.
+
+    The place is about 450 m off the track. Beside an article the map names
+    another thing, as it does on a real one.
+    """
+    points = load_track(track).points
+    index = TrackIndex(points)
+    at = min(range(len(points)), key=lambda i: abs(index.distances_m[i] - entry["at_km"] * 1000))
+    where = {"lat": round(points[at].lat + 0.004, 6), "lon": round(points[at].lon, 6)}
+    pages: dict[str, Any] = {}
+    element = {"type": "node", "id": 900_000 + at, **where, "tags": entry.get("tags") or {}}
+    if entry.get("article"):
+        page = {"pageid": entry["article"], "title": entry["name"], "coordinates": [where]}
+        pages = {"query": {"pages": {str(entry["article"]): {**page, "index": 1}}}}
+        (article,) = article_places(pages, "en", index)
+        query = around_query(article)
+        element["tags"] = {"natural": "cliff", "name": "A name the map has beside it"}
+    else:
+        boxes = track_segments(points, index.distances_m, LOOKUP_REACH_M, DEFAULT_SEGMENT_KM)
+        query = name_query(entry["name"], [segment.box for segment in boxes])
+        element["tags"] = {**element["tags"], "name": entry["name"]}
+    for service, key, body in (
+        ("prefetch", search_url("en", entry["name"]), pages),
+        ("overpass", query, {"version": 0.6, "elements": [element]}),
+    ):
+        attempt = {
+            "status": 200,
+            "body": json.dumps(body, ensure_ascii=False),
+            "fetched_at": SYNTHETIC_AT,
+            "content_type": "application/json",
+        }
+        made = "synthetic: a place looked up by name (scripts/testing/dry_run.py)"
+        document = recording(service, key, [attempt], SYNTHETIC_AT, made)
+        (out / recording_name(service, key)).write_text(
+            json.dumps(document, ensure_ascii=False), encoding="utf-8"
+        )
 
 
 # --- the chain -----------------------------------------------------------------------
@@ -407,6 +458,11 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
         )
     if chain.stop(found):
         return chain
+    for entry in case.get("look_up") or []:
+        lookup_recordings(REPO / track, entry, Path(recordings))
+        looked_up = chain.call("look-up-place", "--name", entry["name"], recordings=recordings)
+        if chain.stop(looked_up):
+            return chain
     readings = chain.write("stops/readings.json", {"readings": case.get("readings") or []})
     if chain.stop(chain.call("resolve-stops", readings, input=readings)):
         return chain

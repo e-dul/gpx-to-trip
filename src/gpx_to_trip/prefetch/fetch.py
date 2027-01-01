@@ -132,7 +132,7 @@ def references(place: RankedPlace, lang: str, *, geosearch: bool = False) -> lis
     return found
 
 
-class _Refusal(Exception):
+class FetchRefused(Exception):
     """A refused request not retried, or refused again: the fetch fails with it."""
 
     def __init__(self, message: str):
@@ -169,7 +169,7 @@ def paced_get(
         if wait is None:
             break
         pace.backoff(url, wait)
-    raise _Refusal(f"HTTP {status}, refused" + (" again" if len(refusals) > 1 else ""))
+    raise FetchRefused(f"HTTP {status}, refused" + (" again" if len(refusals) > 1 else ""))
 
 
 def _one(
@@ -209,7 +209,7 @@ def _one(
         ValueError,
         LookupError,
         KeyError,
-        _Refusal,
+        FetchRefused,
         Held,
     ) as exc:
         # A failure's time is the clock's too, so a replayed one is the recording's.
@@ -225,7 +225,9 @@ def _one(
             None,
             None,
             None,
-            f"{type(exc).__name__}: {exc}" if not isinstance(exc, _Refusal | Held) else str(exc),
+            f"{type(exc).__name__}: {exc}"
+            if not isinstance(exc, FetchRefused | Held)
+            else str(exc),
             round(ended - started, 3),
             retrieved,
             requested=requested if requested != url else None,

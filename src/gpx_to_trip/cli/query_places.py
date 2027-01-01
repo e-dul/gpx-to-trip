@@ -291,8 +291,12 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         # The discovery source each listed category cites, so a brief or a
         # plan stop names it without reading the register (D-41).
         "source_ids": {
-            name: list(discovered.source_ids.get(name, []))
-            for name in sorted({place.category for place, _ in listed})
+            key: list(discovered.source_ids.get(key, []))
+            for key in [
+                *sorted({place.category for place, _ in listed}),
+                # A place looked up by name rests on its own (D-123).
+                *sorted({p.place_ref for p, _ in listed if p.place_ref in discovered.source_ids}),
+            ]
         },
         "detour_speed_kmh": speed,
         "places": [

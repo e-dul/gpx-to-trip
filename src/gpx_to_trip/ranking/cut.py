@@ -48,6 +48,7 @@ from gpx_to_trip.models.ranking import CandidateRanking, RankedCluster, RankedPl
 from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.models.stops import StretchBackups
 from gpx_to_trip.name_rule import picks_reach
+from gpx_to_trip.place_rules import sources_of
 from gpx_to_trip.ranking.order import (
     alternatives,
     cluster_at,
@@ -156,7 +157,7 @@ def _entries(
                 lat=first.lat,
                 lon=first.lon,
                 tags=tags,
-                source_ids=sorted({i for c in names for i in source_ids.get(c, ())}),
+                source_ids=sorted({i for place in matched for i in sources_of(place, source_ids)}),
             )
         )
     return sorted(entries, key=lambda e: (e.at_km, e.osm_id))

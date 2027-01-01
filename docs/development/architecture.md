@@ -124,6 +124,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `stage.selected` | What is decided once a variant is chosen: a selection's checks, a break's reach, the variant its adjustments leave, the research an adjustment waits for (D-57, D-60, D-71, D-86) |
 | `stops.fit` | What the stops the agent means to propose cost a day: each stop's minutes and detour against the day's room and the rider's agreed figure, and how many fit in order (D-68, D-86) |
 | `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-11, D-67, D-84) |
+| `lookup` | Looking up a place by name, apart from fetching: what counts as the whole name, the search URLs and map queries, an answer read into places, the map object that links an article, and a pass's categories with the places looked up (D-123) |
 | `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
 | `prefetch.pace` | When a prefetch request may start: one Wikimedia budget (three in flight, 200 a minute), a lane per other server a second apart, a refusal's `Retry-After` honoured up to 15 s and one retry (D-80) |
 | `prefetch.geosearch` | The prefetch's geosearch for a linkless sight: the search URL and its retry, which article is the place's by the name rule (`name_rule`), how many of the sights' first ranks are searched (D-80) |
@@ -152,6 +153,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `dev.page` | The dev page: a run's documents read into one HTML file in the procedure's step order, its maps and profile inline, no script; for development, never the rider (`scripts/inspect/dev_page.py`) |
 | `research.done_for` | What each researched stop's research was done for, worked out from the newest merge: the dates its findings were asked for, a schedule read for the stop's date, the research plans and any whose worker a later plan of its day briefed again (D-109, D-71); `types.research.DoneFor` |
 | `steps.reading` | What a step or a command reads a run through: the run's selection read once for every caller acting on it (`read_selected`), a discovery pass read with the register its row names (`read_discovered`), the run's sources, picks and research documents, the issues of an input outside the run |
+| `steps.places` | The discovery pass as a step reads and writes it: the newest pass whole (`newest_pass`), a pass's three documents, the places looked up that a later pass keeps, and a pass with one added (`add_looked_up`, D-123) |
 | `steps.request` | `save_request`, and its checks apart from the write (`checked_request`) |
 | `steps.stops` | `resolve_readings`, with its readings' checks apart (`checked_readings`), `save_candidates` and `settle_line` (§3.1, D-55); a draft's readings and settled lines checked together, unwritten (`check_stops`) |
 | `steps.stages` | `propose_stages` and `select_variant` (§4) |
@@ -169,7 +171,8 @@ that everything else rests on, so it stays testable in isolation and can be
 cross-checked against an independent implementation.
 
 `overpass` and `prefetch.fetch` are the only modules that open a connection:
-`cli.places` alone imports the first, `cli.prefetching` alone the second (and `prefetch.records`, which reads its `host`), and
+`cli.places` imports the first, `cli.prefetching` the second (and `prefetch.records`, which reads its `host`),
+`cli.look_up` both, asking Wikipedia and the map about one name (D-123), and
 neither reaches through the other (D-80). `cli.prefetching` is shared by the
 two commands that fetch a place's references, `prefetch-references`
 (`cli.prefetch`) and `save-research-plan`'s top-up (`cli.research_plan`), and
@@ -188,11 +191,11 @@ The research modules (`constants.research`, `research.plan_review`,
 `cli.merge_research` and `cli.plan` import them, with `steps.reading`, so a change
 to the §5 funnel reaches seven groups.
 
-The `cli.<group>` modules are `cli.route`, `cli.places`, `cli.query_places`,
+The `cli.<group>` modules are `cli.route`, `cli.places`, `cli.look_up`, `cli.query_places`,
 `cli.stop_candidates`, `cli.stages`, `cli.change`, `cli.adjust`, `cli.research`, `cli.prefetch`, `cli.research_plan`,
 `cli.worker_results`, `cli.merge_research`, `cli.plan`, `cli.deliverables`,
 `cli.run` and `cli.local_facts`. They are a layer, not a level: none imports
-another, each imports `cli.parsing`, and `cli.support` and the steps where it needs them, and `cli.app` imports all sixteen,
+another, each imports `cli.parsing`, and `cli.support` and the steps where it needs them, and `cli.app` imports all seventeen,
 registering them in the order the commands run, `cli.local_facts`'s
 `query-local-facts`, `save-local-facts` and `merge-local-facts`, the store of
 local facts', last. `cli.research` holds the funnel's commands before a plan,
@@ -201,7 +204,7 @@ local facts', last. `cli.research` holds the funnel's commands before a plan,
 workers' results and their merge; `cli.plan` saves and validates the plan and
 `cli.deliverables` writes the report and the day exports. `cli.stop_candidates`
 holds §3.1's commands (`resolve-stops`, `save-stop-candidates`, `settle-stop`)
-and `cli.query_places` `query-places`. `cli.stages` holds
+`cli.query_places` `query-places`, and `cli.look_up` `look-up-place`. `cli.stages` holds
 `propose-stages`, `select-variant` and `query-stages` (§4), `cli.change`
 `apply-change`, which runs the steps from the request to the ranking (D-122), and `cli.adjust` the commands on the
 selected variant: `adjust-variant` (§6), `query-break` and `fit-stops`. A handler belongs to the

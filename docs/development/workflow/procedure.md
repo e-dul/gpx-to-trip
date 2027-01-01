@@ -124,6 +124,7 @@ flowchart TB
     C3a["discover the first part: stays, towns, food, shops, sights"]
     C3b["discover the second part, and the request's kinds"]
     C31["match the readings against the pass"]
+    C31l["look up a named place the pass lacks, by its name alone"]
   end
 
   R0 --> A0 --> C0
@@ -142,7 +143,10 @@ flowchart TB
   A3 -->|"enough"| A31
   A2 -->|"yes"| A31
   A31 --> C31 --> A31r
-  A31r -->|"doubtful or none"| R3
+  A31r -->|"doubtful"| R3
+  A31r -->|"a named place, none matched"| C31l
+  C31l -->|"found"| C31
+  C31l -->|"several, or none"| R3
   R3 -.->|"completes the request"| A1
   A31r -->|"too uncertain"| A31u
   A31r -->|"matched"| N(["§4"])

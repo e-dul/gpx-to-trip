@@ -18,7 +18,7 @@ from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.stops import AREA_OPTIONS
 from gpx_to_trip.legs import km_at_riding_h
 from gpx_to_trip.models.stops import StopAlternative, StopSpan
-from gpx_to_trip.place_rules import category_priority_rank
+from gpx_to_trip.place_rules import category_priority_rank, sources_of
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.route import Leg
@@ -183,7 +183,7 @@ def purpose_reading(
                 kind=kind,
                 minutes=stop.get("minutes") or 0.0,
                 at_km=round(candidate.at_km, 3),
-                source_ids=list(discovered.source_ids.get(candidate.category, [])),
+                source_ids=sources_of(candidate, discovered.source_ids),
             ).model_dump(mode="json", exclude_none=True)
         )
     return serving

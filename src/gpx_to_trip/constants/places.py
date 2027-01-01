@@ -383,6 +383,11 @@ SHELTER_TAGS: tuple[tuple[str, str], ...] = (("shelter", "yes"), ("covered", "ye
 # where every one of them matches this call's.
 CARRY_PARAMETERS: tuple[str, ...] = ("radius", "segment_km", "query_budget", "endpoint")
 
+# How far off the track a place the rider names is looked for, and how far
+# around an article the map's own names are read (D-123).
+LOOKUP_REACH_M = 5000.0
+LOOKUP_AROUND_M = 300.0
+
 # Route kilometres per rectangle (D-11): the fastest of 2.5, 5 and 10 km for
 # every category on both example routes (2026-12-03), since shorter stretches
 # at a wide radius overlap and the server scans the same ground again.

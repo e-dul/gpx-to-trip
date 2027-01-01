@@ -43,6 +43,7 @@ from gpx_to_trip.cli import adjust as cli_adjust
 from gpx_to_trip.cli import change as cli_change
 from gpx_to_trip.cli import deliverables as cli_deliverables
 from gpx_to_trip.cli import local_facts as cli_local_facts
+from gpx_to_trip.cli import look_up as cli_look_up
 from gpx_to_trip.cli import merge_research as cli_merge_research
 from gpx_to_trip.cli import places as cli_places
 from gpx_to_trip.cli import plan as cli_plan
@@ -230,7 +231,7 @@ HELP = frozenset({"-h", "--help"})
 COMMAND_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Open the run, take the request (§0, §1)", ("new-run", "save-request", "query-request")),
     ("Inspect the route (§2)", ("inspect-route",)),
-    ("Discover places (§3)", ("find-places-along-route", "query-places")),
+    ("Discover places (§3)", ("find-places-along-route", "query-places", "look-up-place")),
     (
         "Resolve what the rider named (§3.1)",
         ("resolve-stops", "save-stop-candidates", "settle-stop"),
@@ -276,7 +277,9 @@ carried out; 3: the checks ran and did not pass.
 Network: find-places-along-route sends the route's coordinates to a public
 Overpass server (data (c) OpenStreetMap contributors, ODbL);
 prefetch-references and save-research-plan fetch the candidates' own
-Wikipedia and website pages. Every other command is offline.
+Wikipedia and website pages; look-up-place sends a place's name to Wikipedia
+and, where no article has it, to that Overpass server with the route's area.
+Every other command is offline.
 
 <command> --help for a command's arguments; <command> --help --verbose for
 what it reads, writes and implements. docs/development/tools.md holds the
@@ -306,6 +309,7 @@ def _build_parser(verbose: bool = False) -> argparse.ArgumentParser:
     cli_route.add_subcommands(subparsers)
     cli_places.add_subcommands(subparsers)
     cli_query_places.add_subcommands(subparsers)
+    cli_look_up.add_subcommands(subparsers)
     cli_stop_candidates.add_subcommands(subparsers)
     cli_stages.add_subcommands(subparsers)
     cli_change.add_subcommands(subparsers)
