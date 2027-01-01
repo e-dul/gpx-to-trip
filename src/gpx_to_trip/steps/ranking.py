@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -11,6 +12,7 @@ from gpx_to_trip.constants.research import RANKING, RESEARCH_BUDGET
 from gpx_to_trip.day.stops import day_areas
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
+from gpx_to_trip.models.stages import StageProposal
 from gpx_to_trip.ranking.cut import rank_candidates
 from gpx_to_trip.ranking.order import cluster_places, dense_area
 from gpx_to_trip.ranking.selection import ranked_day, ranking_issues
@@ -18,8 +20,11 @@ from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run
 from gpx_to_trip.steps.reading import (
     Selected,
+    first_group_alone,
+    newest_request,
     ranking_series,
     read_discovered,
+    read_model,
     read_selected,
     revision_unchanged,
 )
@@ -285,3 +290,54 @@ def _named(place: RankedPlace | None) -> dict[str, Any]:
         "at_km": place.at_km,
         "offset_m": place.offset_m,
     }
+
+
+def likely_first_day(run: Run) -> CandidateRanking:
+    """The ranking day 1 is likely to have, before a selection; nothing is written (D-80c).
+
+    The whole route on a single day; on a longer trip day 1 of the newest
+    outline's leading line, the first that meets the hard limits, else the
+    first. It is what the early search asks Wikipedia about, so it lacks what
+    only a selection gives: the rider's stops ahead of the spread. Refused
+    until the whole map search has answered and, over several days, an outline
+    is saved.
+    """
+    read, discovered = _read_places(run, None)
+    if first_group_alone(read):
+        raise _too_soon("the map search's second part, with the natural places, is still to come")
+    request, _ = newest_request(run)
+    if request is None:
+        raise _too_soon("no request is saved")
+    stages = document_read(run, "stages")
+    proposal = (
+        read_model(stages.path, StageProposal, "stages_unreadable", f"the stages {stages.path}")
+        if stages.path is not None
+        else None
+    )
+    assert read.path is not None
+    from_km, last = 0.0, True
+    to_km = float(json.loads(read.path.read_text(encoding="utf-8"))["length_km"])
+    areas: Sequence[Any] = ()
+    if request.days != 1 and (proposal is None or proposal.day_counts != [1]):
+        if proposal is None or not proposal.outline:
+            raise _too_soon("the trip may take several days and no outline is saved")
+        lines = proposal.outline
+        first = next((line for line in lines if line.meets_hard_limits), lines[0]).days[0]
+        from_km, to_km, last, areas = first.from_km, first.to_km, False, proposal.areas
+    preferences = request.preferences
+    return rank_candidates(
+        discovered.places,
+        discovered.source_ids,
+        day=1,
+        from_km=from_km,
+        to_km=to_km,
+        quotas=dict(RESEARCH_BUDGET.worker_quotas),
+        places_path=str(read.row["path"]) if read.row else str(read.path),
+        priority=list(preferences.interest_categories) if preferences else [],
+        declined=preferences.declined_places if preferences else (),
+        areas=(*day_areas(areas, from_km, to_km, last), last),
+    )
+
+
+def _too_soon(why: str) -> Refusal:
+    return Refusal("early_search_too_soon", f"Nothing was searched for early: {why}.")

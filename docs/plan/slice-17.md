@@ -8,8 +8,8 @@
 (§ *The query benchmark*, *The second day*). Tasks 1, 2 and 3 are built, and of task 8 both query
 forms, the two groups and the planner's steps (its *Built*). Task 12, the cluster's definition,
 task 5, its places shown, task 4, a place looked up by name, task 6, the places inside a stop, and
-task 7, time in a dense area, are built too; the core is 1.10.2, the web UI 0.1.11. Left: 9 to 11; of task 9 the
-cache and the shared pace are built. Read § *Settled by the owner* first. Each
+task 7, time in a dense area, and task 9, the geosearch, are built too; the core is 1.11.0, the web UI
+0.1.11. Left: 10 and 11, both on the owner's go. Read § *Settled by the owner* first. Each
 item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
@@ -1088,8 +1088,8 @@ changes is when a sight without a link is searched for, and that an answer is ke
   it is refused, and whether a city holds more than 500.
 - *Seen, not built:* the rider's stops take their ranks before the spread, so 68 of 250 stretches that hold
   sights had none among the top 12. No task has it.
-- **Built so far: the cache, the shared pace and the split prefetch** (points 1, 3, 4 and 6; 2027-01-01; no
-  version yet, one for the whole task). Left: the early search.
+- **Built** (2027-01-01, core 1.11.0: the options `--part` and `--early`, `article_search`, `cached_at`, and the
+  issue codes `pace_not_shared` and `early_search_too_soon`).
   - *The cache.* `response_cache.FileCache` with one age for every entry, in `.cache/wikipedia/` beside the runs. A
     geosearch's record gains `cached_at`, left out where no cache answered. Off in a replay (D-100).
   - *Decided while building.* An article's summary is still fetched in each run: it is the source the report
@@ -1099,7 +1099,7 @@ changes is when a sight without a link is searched for, and that an answer is ke
     record's totals and the recorder are sound as they are.
   - *The shared pace.* A new module, `shared_pace`, behind `prefetch.pace`; its files are in
     `.cache/wikimedia/`. `prefetch-references`, `save-research-plan` and `look-up-place` use it, all as
-    commands the planner waits for: nothing asks in the background until the next part.
+    commands the planner waits for; in the background are `--part alternatives` and `--early`.
   - *Shown by* real processes against a server of the test's own: one search at a time, the interval between
     them, the planner's first, a place both want sent once, a killed command holding no other back. With the
     priority taken out, and with the second look in the cache taken out, its test fails.
@@ -1123,8 +1123,31 @@ changes is when a sight without a link is searched for, and that an answer is ke
     record of the run, so two in place of one change none.
   - *To watch in the closing run.* Over several days the picks of every day go before any day's alternatives, so day
     1's suggestions wait for those too, about 2 searches a day.
-  - *Not seen:* a live answer taken from the cache, two live commands at one pace, and a planner running the two
-    parts. The closing run.
+  - *The early search.* `prefetch-references --early` ranks the likely day 1 (`steps.ranking.likely_first_day`),
+    unwritten, and searches for its sights without a link into the cache alone. The planner starts it once, when
+    the map search and the outline are both in. Refused before that (`early_search_too_soon`); in a replay it
+    searches for nothing.
+  - *Measured while building*, nine runs ranked again offline, searches for day 1 of a longer trip, 48 needed:
+
+    | Outline | Map search | Searches | Needed later |
+    |---|---|---|---|
+    | the first shown | whole | 46 | 37 |
+    | the first shown | first part only | 65 | 34 |
+    | the one settled | whole | 48 | 48 |
+    | the one settled | first part only | 64 | 41 |
+
+    So it waits for the whole map search. Of several day counts the leading line is the first that meets
+    the hard limits; two of the runs offered more than one, and in one of them it was the wrong count, with no search made.
+  - *Shown by* the same recorded day, answered as by a server with the cache on: after an early search answered,
+    the prefetch sends no search; after one refused, it sends them again; both times the run holds what it holds
+    today. That stands for *Done when*'s dry run: the steps after the prefetch read only what it holds.
+  - *Replayed against `455ec526`*, the commit before this task: no document or response of the 16 scenarios differs.
+    None of them calls `query-ranking`, so `article_search` is shown by its tests alone.
+  - *Where it may gain little:* in the last run of December the nights were pinned 5 seconds after the map search
+    ended, and the prefetch was logged 33 seconds after it.
+  - *Not seen:* a live answer taken from the cache, two live commands at one pace, and a planner running the early
+    search and the two parts. The closing run.
+  - *Tool candidates:* none.
 - *Built with task 5:* only the places of a cluster the rider is shown are fetched, one without an article not
   at all, with its unit test.
 

@@ -12,9 +12,12 @@ from helpers.cli_helpers import (
     GEOSEARCH,
     SUMMARY,
     _events,
+    _found,
     _issue_codes,
     _run,
+    _run_exiting,
     _run_with_places,
+    _staged_run,
 )
 
 from gpx_to_trip.cli import prefetching
@@ -239,6 +242,102 @@ def test_two_prefetches_ending_together_take_two_numbers(
         ("workers/prefetch-001.json", 1),
         ("workers/prefetch-002.json", 2),
     ]
+
+
+# --- D-80c: the early search, before a day is chosen ----------------------------------
+
+
+def _sight(name: str, km: float, osm_id: int, lat: float) -> dict:
+    """A linkless named sight, each at a coordinate of its own, so each is a search of its own."""
+    found = _found(name, km, category="attraction", osm_id=osm_id, tags={"historic": "castle"})
+    return {**found, "lat": lat}
+
+
+SIGHTS = (_sight("Zamek", 12.0, 9011, 50.1), _sight("Wieża", 61.5, 9012, 50.2))
+
+
+def _early(capsys, run: str, *extra: str) -> tuple[int, dict]:
+    return _run(capsys, "prefetch-references", "--early", *extra, "--run", run)
+
+
+def test_the_early_search_of_a_longer_trip_is_day_1_of_the_outline(
+    capsys, tmp_path, single_day_gpx, offline_fetch
+):
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        120,
+        {59: 3},
+        extra=SIGHTS,
+        limits={"max_distance_km": 80.0},
+    )
+    code, soon = _early(capsys, run)
+    assert code == EXIT_INPUT_ERROR and _issue_codes(soon) == {"early_search_too_soon"}
+    assert offline_fetch == []
+    _run(capsys, "propose-stages", "--run", run)
+    held = open_run(run).documents()
+
+    code, envelope = _early(capsys, run)
+
+    assert code == EXIT_OK, envelope
+    # Day 1 ends at km 60: the sight at km 61.5 is day 2's.
+    assert (envelope["data"]["from_km"], envelope["data"]["to_km"]) == (0.0, 60.0)
+    assert envelope["data"]["early"] == {"searches": 1, "cached": 0, "answered": 1, "failed": 0}
+    (sent,) = offline_fetch
+    assert "gscoord=50.1" in sent
+    # Kept beside the runs, never in the run.
+    assert open_run(run).documents() == held
+    _, again = _early(capsys, run)
+    assert again["data"]["early"]["cached"] == 1 and len(offline_fetch) == 1
+
+
+def test_the_early_search_of_a_single_day_is_the_whole_route_and_needs_no_outline(
+    capsys, tmp_path, single_day_gpx, offline_fetch
+):
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 65, extra=SIGHTS, days=1)
+
+    code, envelope = _early(capsys, run)
+
+    assert code == EXIT_OK, envelope
+    assert (envelope["data"]["from_km"], envelope["data"]["to_km"]) == (0.0, 64.65)
+    assert envelope["data"]["early"]["answered"] == len(offline_fetch) == 2
+
+
+def test_the_early_search_waits_for_the_second_part_of_the_map_search(
+    capsys, tmp_path, single_day_gpx, offline_fetch
+):
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 65, extra=SIGHTS, days=1)
+    opened = open_run(run)
+    path = opened.latest_document("places")["path"]
+    opened.write_document(
+        "places", opened.read_json(path), directory="places", parameters={"first_group": True}
+    )
+
+    code, envelope = _early(capsys, run)
+
+    assert code == EXIT_INPUT_ERROR and _issue_codes(envelope) == {"early_search_too_soon"}
+    assert "natural places" in envelope["message"] and offline_fetch == []
+
+
+def test_the_early_search_takes_no_other_day_and_no_part(capsys, tmp_path, offline_fetch):
+    run = _run_with_places(capsys, tmp_path)
+    code, envelope = _early(capsys, run, "--day", "2")
+    assert code == EXIT_INPUT_ERROR and _issue_codes(envelope) == {"invalid_arguments"}
+    code, envelope = _run_exiting(
+        capsys, "prefetch-references", "--early", "--part", "picks", "--run", run
+    )
+    assert code == EXIT_INPUT_ERROR and _issue_codes(envelope) == {"invalid_arguments"}
+    assert offline_fetch == []
+
+
+def test_a_replay_searches_for_nothing_early(capsys, tmp_path, monkeypatch, no_network):
+    """D-100: it has no cache to fill, and a recording would be missing."""
+    run = _run_with_places(capsys, tmp_path)
+    monkeypatch.setenv("GPX_TO_TRIP_RECORDINGS", str(tmp_path / "empty"))
+    code, envelope = _early(capsys, run)
+    assert code == EXIT_OK, envelope
+    assert envelope["data"]["early"]["searches"] == 0
 
 
 # --- D-100: the prefetch answered from recordings -----------------------------------

@@ -159,7 +159,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `steps.request` | `save_request`, and its checks apart from the write (`checked_request`) |
 | `steps.stops` | `resolve_readings`, with its readings' checks apart (`checked_readings`), `save_candidates` and `settle_line` (§3.1, D-55); a draft's readings and settled lines checked together, unwritten (`check_stops`) |
 | `steps.stages` | `propose_stages` and `select_variant` (§4) |
-| `steps.ranking` | `rank_days`: the selected days' candidates cut and ordered (D-78) |
+| `steps.ranking` | `rank_days`: the selected days' candidates cut and ordered (D-78); `likely_first_day`: day 1's as it is likely to be, unwritten, for the early search (D-80c) |
 | `steps.change` | `apply_change`: a rider's answer through the steps above, in order, up to the first that cannot go on; the one step that imports others (D-122) |
 | `cli.parsing` | The parser every command is built on: a usage error in the envelope, each command's line and manual for `--help --verbose`, `emit`, the shared `--run` and `--field` with its projection, and the options several commands share (`--places`, `--bin-km`, `--ascent-threshold-m`), each command passing in its own reason |
 | `cli.short` | The short view a command prints by default: what the next step reads, the record of a document read cut to its path, run-relative paths, and the paths left out in `omitted`; applied by `cli.app` where `--field` is |

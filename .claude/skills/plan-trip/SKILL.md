@@ -382,6 +382,18 @@ from the local cache, its age in the source record and `cached` in
   and say the places for breaks are still being looked up; once it is in, an
   empty `apply-change` draft brings the variants. An answer that comes meanwhile
   is saved as usual.
+- **Then search Wikipedia early, once, in the background**: when the whole map
+  search is in and, over several days, an outline is saved (a single day: the
+  request), in the turn the later of them came:
+
+  ```bash
+  uv run gpx-to-trip prefetch-references --early --run <run>
+  ```
+
+  It looks up the sights without an article link that day 1 is likely to show,
+  so step 5a's prefetch finds them answered (D-80c). Nothing waits for it and
+  nothing of it is told; what it fails to get, the prefetch asks again. Leave it
+  out where the selection is saved in that same turn.
 - **A second search that fails holds nothing up**: say what is unknown (lakes
   and peaks, or shelters and parks) and plan on.
 - **What a later request adds is fetched by calling it again**, with the same

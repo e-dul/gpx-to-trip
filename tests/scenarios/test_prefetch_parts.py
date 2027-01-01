@@ -16,7 +16,7 @@ import pytest
 from helpers.cli_helpers import _run
 from helpers.paths import FIXTURES
 
-from gpx_to_trip.prefetch import fetch
+from gpx_to_trip.prefetch import fetch, pace
 from gpx_to_trip_tools import replay_scenario
 
 SCENARIO = FIXTURES / "scenarios" / "multi-day"
@@ -117,3 +117,61 @@ def test_an_alternative_whose_search_is_refused_reads_as_failed_until_it_is_answ
     _run(capsys, "prefetch-references", "--part", "alternatives", "--run", str(parts))
     assert "failed" not in ended()
     assert _shown(capsys, parts) == _shown(capsys, whole)
+
+
+@pytest.fixture
+def served(prefetched, monkeypatch):
+    """Wikipedia and the websites answered from the recordings as a live server would, the cache on.
+
+    Unlike a replay, which has no cache. Returns what was asked, and a set to
+    fill with what the search service then refuses.
+    """
+    answers = {}
+    for path in prefetched[2].glob("prefetch-*.json"):
+        recording = json.loads(path.read_text(encoding="utf-8"))
+        answers[recording["key"]] = recording["attempts"][-1]
+    asked: list[str] = []
+    busy: set[str] = set()
+
+    def transport(url: str, timeout_s: float):
+        asked.append(url)
+        if "geosearch" in busy and "list=geosearch" in url:
+            return 503, "", ""
+        answer = answers[url]
+        if "body" not in answer:
+            raise OSError(answer.get("reason") or "lost")
+        return answer["status"], answer.get("content_type", "text/html"), answer["body"]
+
+    monkeypatch.delenv("GPX_TO_TRIP_RECORDINGS", raising=False)
+    monkeypatch.setattr(fetch, "http_get", transport)
+    monkeypatch.setattr(fetch, "MIN_INTERVAL_S", 0.0)
+    monkeypatch.setattr(pace, "_RETRY_DEFAULT_S", 0.0)
+    return asked, busy
+
+
+@pytest.mark.parametrize("refused", [False, True], ids=["answered", "refused"])
+def test_a_prefetch_after_an_early_search_holds_what_it_holds_without_one(
+    prefetched, tmp_path, capsys, served, refused
+):
+    """Answered early, no search is left to send; refused early, the prefetch asks again."""
+    whole, before, _ = prefetched
+    run = tmp_path / before.name
+    shutil.copytree(before, run)
+    asked, busy = served
+    if refused:
+        busy.add("geosearch")
+
+    _, early = _run(capsys, "prefetch-references", "--early", "--run", str(run))
+    counts = early["data"]["early"]
+    assert early["status"] == "ok" and counts["searches"] > 1
+    assert counts["failed" if refused else "answered"] == counts["searches"]
+    assert all("list=geosearch" in url for url in asked)
+    asked.clear()
+    busy.clear()
+    for part in ("picks", "alternatives"):
+        _run(capsys, "prefetch-references", "--part", part, "--run", str(run))
+
+    searched = [url for url in asked if "list=geosearch" in url]
+    assert bool(searched) is refused
+    assert _found(run) == _found(whole)
+    assert _shown(capsys, run) == _shown(capsys, whole)

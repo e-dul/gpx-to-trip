@@ -74,6 +74,7 @@ from gpx_to_trip.types.network import (
     Prefetched,
     Refused,
     ResponseCache,
+    SearchedEarly,
 )
 from gpx_to_trip.utils.network import user_agent
 
@@ -89,6 +90,7 @@ __all__ = [
     "prefetch_all",
     "ranking_lang",
     "references",
+    "search_early",
     "summary_url",
 ]
 
@@ -545,6 +547,56 @@ def prefetch_all(
             done.planned.append(job.result)
     done.pace_alone = pace.alone
     return done
+
+
+def search_early(
+    places: Sequence[RankedPlace],
+    *,
+    lang: str,
+    cache: ResponseCache,
+    shared: SharedTurns | None = None,
+    transport: Transport | None = None,
+    sleep: Callable[[float], None] | None = None,
+) -> SearchedEarly:
+    """Geosearch the linkless ``places`` into ``cache``, in order, and fetch nothing else (D-80c).
+
+    What a later prefetch finds there it need not ask. No one waits for it, so
+    its searches give way to any other command's; one that fails is left for
+    the prefetch to ask again.
+    """
+    pace = Pace(
+        sleep=sleep or time.sleep,
+        interval_s=MIN_INTERVAL_S,
+        concurrent=False,
+        shared=shared,
+        planner_waits=False,
+    )
+    urls = dict.fromkeys(
+        url
+        for place in places
+        for kind, url in references(place, lang, geosearch=True)
+        if kind == "geosearch"
+    )
+    searches = [_Search(url) for url in urls]
+    _run(
+        searches,
+        [],
+        transport or http_get,
+        pace,
+        FETCH_TIMEOUT_S,
+        _now,
+        time.perf_counter(),
+        cache,
+    )
+    results = [found.result or ([], None, None) for found in searches]
+    cached = sum(found.cached_at is not None for found in searches)
+    return SearchedEarly(
+        searches=len(searches),
+        cached=cached,
+        answered=sum(hits is not None for _, hits, _ in results) - cached,
+        sent=sum(len(attempts) for attempts, _, _ in results),
+        pace_alone=pace.alone,
+    )
 
 
 def _now() -> datetime:

@@ -403,6 +403,15 @@ already kept).
   and 20 of 229 alternatives were researched. The ranking is read again before
   the sights are suggested, the second part ended, and says of each place how
   its search ended: an article found, none, or failed.
+- *The early search* (owner, 2027-01-01): before a day is chosen, in the
+  background and giving way (D-80b), the sights day 1 is likely to geosearch are
+  asked for, the picks' first: of the whole route on a single day, else of day 1
+  of the outline's first line that meets the hard limits. It fills the kept
+  answers and writes nothing in the run. It waits for the whole map search:
+  over nine of December's runs the first part alone gave more searches and fewer
+  a day used. On the first outline shown it found 37 of day 1's 48, on the one
+  the rider settled 48 of 48, and on a single day 18 of 18. One that is refused
+  is the prefetch's to ask again. A replay makes none (D-100).
 - *Every geosearch is recorded whole*: each attempt, each article returned
   with the rule's verdict on it, and the outcome, so the service's stability
   and the rule's accuracy are read afterwards with no new call.

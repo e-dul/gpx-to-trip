@@ -25,7 +25,7 @@ from gpx_to_trip.models.prefetch import Geosearch, Prefetch, PrefetchedReference
 from gpx_to_trip.models.ranking import RankedPlace
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.prefetch.fetch import prefetch_all, store_homepage
+from gpx_to_trip.prefetch.fetch import prefetch_all, search_early, store_homepage
 from gpx_to_trip.prefetch.records import (
     fetch_entries,
     fetch_source,
@@ -44,6 +44,7 @@ __all__ = [
     "WrittenPrefetch",
     "earlier_in_run",
     "local_facts_of",
+    "search_ahead",
     "switched_off",
     "write_prefetch",
 ]
@@ -229,9 +230,35 @@ def _fetch(
         geosearch=geosearch,
         earlier=earlier,
         homepage=homepage,
-        cache=FileCache(run.path.parent / ".cache" / "wikipedia", ttl=TTL_GEOSEARCH),
+        cache=_geosearch_cache(run),
         shared=shared_pace_of(run),
         planner_waits=planner_waits,
+    )
+
+
+def _geosearch_cache(run: Run) -> FileCache:
+    """Wikipedia's answers to geosearches, kept beside the runs (D-80c)."""
+    return FileCache(run.path.parent / ".cache" / "wikipedia", ttl=TTL_GEOSEARCH)
+
+
+def search_ahead(
+    run: Run, places: list[RankedPlace], lang: str
+) -> tuple[dict[str, int], list[Issue]]:
+    """Geosearch ``places`` into the cache beside the runs, and nothing into the run (D-80c).
+
+    A replay has no cache to fill, so it searches for none (D-100).
+    """
+    if from_environment() is not None:
+        return {"searches": 0, "cached": 0, "answered": 0, "failed": 0}, []
+    done = search_early(places, lang=lang, cache=_geosearch_cache(run), shared=shared_pace_of(run))
+    return (
+        {
+            "searches": done.searches,
+            "cached": done.cached,
+            "answered": done.answered,
+            "failed": done.failed,
+        },
+        [*contact_issues(run, sent=done.sent > 0), *pace_issues(run, done.pace_alone)],
     )
 
 

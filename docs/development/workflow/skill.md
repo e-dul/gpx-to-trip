@@ -40,6 +40,7 @@ flowchart TB
     K2["2 §2 · inspect-route"]
     K3a["3 §3 · find-places-along-route --first-group, in the background"]
     K3b["3 §3 · find-places-along-route again, in the background: natural, rest, extra kinds"]
+    K3e["3 §3 · prefetch-references --early, in the background"]
     K31["3.1 §3.1 · apply-change: the readings, a line settled; it proposes the stages · look-up-place: a named place the pass lacks"]
     K4["4 §4 · apply-change: the pinned nights; then the selection and the days to rank"]
     K5a["5a §5 · prefetch-references, the picks and the alternatives at once, the first round prepared meanwhile"]
@@ -60,6 +61,8 @@ flowchart TB
   K1 & K3a --> K3b
   K2 & K3a --> K31
   K3b -->|"before any break"| K4
+  K3b & K31 -->|"the whole map search in, an outline or a single day"| K3e
+  K3e -.->|"its answers, kept beside the runs"| K5a
   K31 --> K4 --> K5a --> K41a --> K5s --> K5m
   K5s --> K41b --> K5v --> K5m
   K5m --> K6 --> K7 --> K8 --> K9 --> Y10
@@ -322,6 +325,7 @@ What the skill runs in the background, against procedure.md's
 | While the rider | The skill runs | The procedure asks for |
 | --- | --- | --- |
 | reads the request back (§1) | `inspect-route`, `find-places-along-route`'s first pass | the same: §2 and §3 beside §1 |
+| weighs the nights (§4) | `prefetch-references --early`: day 1's likely sights without a link, searched for | none: the harness's own (D-80c) |
 | waits for §4.1's first round | `prefetch-references`: the picks, then the readings and `fit-stops` prepared while the alternatives are searched for | the prefetch before the round |
 | answers §4.1's second round and what research does not decide | the sights worker | the same (§5, D-98) |
 

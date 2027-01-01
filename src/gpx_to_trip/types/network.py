@@ -200,3 +200,19 @@ class Prefetched:
     @property
     def carried(self) -> list[Carried]:
         return [item for item in self.planned if isinstance(item, Carried)]
+
+
+@dataclass(frozen=True)
+class SearchedEarly:
+    """What an early search asked, counted: places at one coordinate share a search."""
+
+    searches: int
+    cached: int
+    answered: int
+    # Requests sent, a retry included; refused or lost ones leave a search failed.
+    sent: int
+    pace_alone: str | None
+
+    @property
+    def failed(self) -> int:
+        return self.searches - self.cached - self.answered
