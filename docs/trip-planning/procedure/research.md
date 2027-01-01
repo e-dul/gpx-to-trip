@@ -89,7 +89,8 @@ first:
 - **What sights research spends on** — the funnel's research question (D-67).
   Show what the first steps left: how many places of each kind, then the
   places research would take, each with what its own reference says it is —
-  labelled as the crowd-sourced line it is — the claims research would settle
+  labelled as the crowd-sourced line it is, and where the look-up failed said
+  to be not looked up, never to have none (D-80c) — the claims research would settle
   about it and what the run already holds on each. Ask what to leave out and
   what to add. An addition and a decline are each a new request version with
   the rider's words (D-42): an added place is researched as the rider's, and a

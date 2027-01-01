@@ -9,7 +9,7 @@ from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.prefetching import switched_off, write_prefetch
 from gpx_to_trip.cli.support import DAY_OPTION_HELP, call_parameters
 from gpx_to_trip.models.ranking import CandidateRanking
-from gpx_to_trip.prefetch.fetch import chosen, ranking_lang
+from gpx_to_trip.prefetch.fetch import alternatives_searched, chosen, ranking_lang
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.steps.reading import day_ranking, read_model
 from gpx_to_trip.types.result import Result
@@ -36,6 +36,16 @@ def _add_prefetch(subparsers: Any) -> None:
         help=(
             "The Wikipedia a wikidata-only candidate is read in (default: the language most "
             "of the ranking's wikipedia tags use, else en)."
+        ),
+    )
+    parser.add_argument(
+        "--part",
+        choices=("picks", "alternatives"),
+        default=None,
+        help=(
+            "picks: all but the alternatives Wikipedia has to be searched for, which is what "
+            "the planner waits for. alternatives: those alone, their searches giving way to "
+            "any the planner waits for. The two can run at once (default: both, in one call)."
         ),
     )
     add_run_option(parser, required=True)
@@ -66,6 +76,23 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
     )
     lang = args.lang or ranking_lang(ranking)
     picked, geosearch, skipped = chosen(ranking, lang)
+    later = alternatives_searched(ranking, geosearch)
+    part = {"part": args.part} if args.part else {}
+    left = {}
+    if args.part == "picks":
+        picked = [p for p in picked if p.ref not in later]
+        geosearch -= later
+        left = {"alternatives_left": len(later)}
+    elif args.part == "alternatives":
+        if not later:
+            return Result.ok(
+                command,
+                f"Day {args.day} has no alternative to search Wikipedia for: nothing was fetched.",
+                {**part, "made": 0, "ranking_read": read.to_dict()},
+            )
+        picked = [p for p in picked if p.ref in later]
+        geosearch = later
+        skipped = []
     written = write_prefetch(
         run,
         picked,
@@ -74,12 +101,14 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         ranking=str(read.row["path"]) if read.row else str(read.path),
         ranking_version=ranking.version,
         skipped=skipped,
-        parameters={**call_parameters(args), "lang": lang},
+        parameters={**call_parameters(args), "lang": lang, **part},
+        planner_waits=args.part != "alternatives",
     )
     return Result.from_issues(
         command,
-        written.message(len(picked)),
-        {**written.data(len(picked)), "ranking_read": read.to_dict()},
+        written.message(len(picked))
+        + (f" {len(later)} alternatives are left to their own part." if left and later else ""),
+        {**written.data(len(picked)), **part, **left, "ranking_read": read.to_dict()},
         written.issues,
     )
 

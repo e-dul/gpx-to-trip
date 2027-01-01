@@ -630,9 +630,9 @@ copy, each break a stretch with its best options. Choose between them as below.
 every night is pinned and the selection saved:
 
 1. **Rank and prefetch every day first** (step 5a): the first choice's
-   `rank_days` names every day, then `prefetch-references --day <n>` for each,
-   in the background. They read only the pinned spans, so after day 1 the rider
-   never waits on code.
+   `rank_days` names every day, then both parts of `prefetch-references
+   --day <n>` for each, in the background. They read only the pinned spans, so
+   after day 1 the rider never waits on code.
 2. **Then each day in order through steps 4.1 to 6**, day 1 first: the
    message confirming the pinned nights says which day comes next. A
    request about a later day ("make a shortlist for day 2") never reorders
@@ -670,8 +670,11 @@ that round. **A choice that does not fit the question tool's options is never
 cut to fit**: split it over two questions, or name what you left out in the
 question itself (procedure § Reading user input, *The rider's turn*).
 
-**The first round goes once `prefetch-references` has finished**, since it shows
-the first lines; read the readings and price a fill meanwhile.
+**The first round goes once both parts of its day's `prefetch-references` have
+ended.** Read the readings meanwhile, and once `picks` has ended
+`query-ranking`, and price a fill. Just before suggesting sights, with
+`alternatives` ended too, run `query-ranking` again: only then are the
+alternatives' lines there.
 
 **Open each round with each selected day's stops**, before any question: the
 day's block of the newest `day_view` (`apply-change`'s, or `adjust-variant`'s
@@ -685,7 +688,10 @@ about these stops.
   then the names you would take from its top, each with its prefetched
   `first_line` (`query-ranking` carries it once the prefetch is done) labelled
   *Wikipedia*, the claims it would settle and each claim's lead or *no lead*.
-  Beside each sight its `alternative` with its first line. **An entry with
+  Beside each sight its `alternative` with its first line. Where there is no
+  line, `article_search` says why: `none`, no article of its own was found near it;
+  `failed`, it could not be asked, so say it could not be looked up, never that
+  there is no article; null, say nothing of an article. **An entry with
   `cluster_places` stands for a group of sights**: offer the group as one, its
   places listed in the order given, each with its first line where it has one,
   then how many more there are (`cluster_more`); mark none as your pick, and ask
@@ -817,7 +823,8 @@ Rank and prefetch before §4.1's first round, when and for which days as step 4.
 says: the ranking by a draft's `rank_days`, then
 
 ```bash
-uv run gpx-to-trip prefetch-references --run <run> --day <n>
+uv run gpx-to-trip prefetch-references --run <run> --day <n> --part picks
+uv run gpx-to-trip prefetch-references --run <run> --day <n> --part alternatives
 ```
 
 A ranking is of the selected variant's day, its span, its stops and its backups
@@ -826,8 +833,11 @@ gives the counts and the top of each order by name; `query-ranking` has the
 rest: first lines, a cluster's other sights and the pass-by list.
 `prefetch-references` fetches the pages of what each topic's research reads —
 the sights' first ranks and the services' triggers — outside the quota (D-80).
-**Run it in the background**, up to a minute (step 4.1). After a re-rank, run it
-again: it fetches only what the run does not hold yet. `save-research-plan`
+**Start both parts at once, each a background call of its own**: `picks` is what
+the planner waits for, some seconds; `alternatives`, up to a minute or two, is
+the alternatives Wikipedia has to be searched for, and gives way to `picks`
+(step 4.1). After a re-rank, run both again: they fetch only what the run does
+not hold yet. `save-research-plan`
 fetches whatever its candidates still lack (a rider's addition at §4.1) before
 writing the briefs, so no brief names a page nobody fetched. Select from the
 ranking and write the distribution (`research-plan`):

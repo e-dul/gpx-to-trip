@@ -21,7 +21,9 @@ The manifest describes the run and is written at ``create_run`` and
 never rewritten, so a write costs one line however many the run holds, and two
 processes writing one run (a worker's result beside a coordinator's command)
 cannot drop each other's row. A document's number is counted off the files on
-disk, so a document no row records still cannot be overwritten.
+disk, so a document no row records still cannot be overwritten. A call that
+names several files by one number takes it and writes them in
+``numbered_alone``, so another process doing the same gets the next.
 ``Run.documents`` and ``latest_document`` read the rows back, which is what
 makes the newest document of a kind definable without a glob; ``cli.support.call_parameters`` turns a
 parser namespace into a row's parameters, so this module never depends on the
@@ -39,7 +41,8 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -50,6 +53,11 @@ from gpx_to_trip.constants.runs import DEFAULT_RUNS_DIR, REQUIRED_FOR_COMPLETE
 from gpx_to_trip.types.runs import Document
 from gpx_to_trip.utils.output import dumps
 from gpx_to_trip.utils.text import slug
+
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None  # type: ignore[assignment]
 
 _MANIFEST_NAME = "manifest.json"
 _DOCUMENTS_NAME = "documents.jsonl"
@@ -284,6 +292,27 @@ class Run:
         stem = f"{_slugify(kind)}" + (f"-{_slugify(discriminator)}" if discriminator else "")
         folder = "" if directory in ("", ".") else directory.strip("/")
         return self._next_number(folder, stem, suffix, numbering)
+
+    @contextmanager
+    def numbered_alone(self) -> Iterator[None]:
+        """Hold off every other process numbering a call's files this way, until this one's are written.
+
+        The lock is on the run's directory, so it leaves no file, and a process
+        that dies releases it. Where the system or the disk has no such lock,
+        the call goes on without one.
+        """
+        handle = None
+        if fcntl is not None:
+            try:
+                handle = os.open(self.path, os.O_RDONLY)
+                fcntl.flock(handle, fcntl.LOCK_EX)
+            except OSError:
+                pass
+        try:
+            yield
+        finally:
+            if handle is not None:
+                os.close(handle)
 
     def documents(self, kind: str | None = None, discriminator: str | None = None) -> list[dict]:
         """The run's document rows, oldest first, optionally narrowed to one series.

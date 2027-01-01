@@ -17,9 +17,9 @@ from gpx_to_trip.cli.parsing import add_command, add_places_option, add_run_opti
 from gpx_to_trip.cli.support import asked_days
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.models.ranking import CandidateRanking
-from gpx_to_trip.prefetch.records import first_lines
+from gpx_to_trip.prefetch.records import article_searches, first_lines
 from gpx_to_trip.ranking.selection import query_checks, query_ranking
-from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.runs import open_run
 from gpx_to_trip.steps.ranking import pass_by, rank_days
 from gpx_to_trip.steps.reading import (
     day_ranking,
@@ -142,7 +142,8 @@ def _handle_query_ranking(args: argparse.Namespace) -> Result:
     names = list(args.name or [])
     refs = list(args.ref or [])
     lookup = any(names) or bool(refs)
-    lines = _prefetched_lines(run)
+    calls = run_prefetches(run)
+    lines, searches = first_lines(calls), article_searches(calls)
     days: list[dict[str, Any]] = []
     messages: list[str] = []
     for read in reads.values():
@@ -160,8 +161,8 @@ def _handle_query_ranking(args: argparse.Namespace) -> Result:
             limit=MAX_REPORTED_ITEMS,
         )
         topics = found.to_dict()
-        if lines is not None:
-            _with_first_lines(lines, topics)
+        if calls:
+            _with_prefetched(lines, searches, topics)
         days.append(
             {"day": ranking.day, "ranking_read": read.to_dict(), **topics, **pass_by(ranking)}
         )
@@ -184,35 +185,38 @@ def _handle_query_ranking(args: argparse.Namespace) -> Result:
             "names": names,
             "refs": refs,
         },
-        "prefetch": "not_run" if lines is None else "used",
+        "prefetch": "used" if calls else "not_run",
         "days": days,
     }
     return Result.from_issues(QUERY_RANKING, " ".join(messages), data, [])
 
 
-def _prefetched_lines(run: Run) -> dict[str, str] | None:
-    """Each place's prefetched ``first_line``, from the run's prefetches, newest first.
+def _with_prefetched(
+    lines: dict[str, str], searches: dict[str, str], found: dict[str, Any]
+) -> None:
+    """Each entry's ``first_line`` and ``article_search``, from the run's prefetches, newest first.
 
     §4.1's question names each candidate with its first line, and a run joined
     the two by script from the prefetch's response. A line is the place's own
     page's, whichever call fetched it: a page is fetched once per run and
     carried after (D-80). The line is a Wikipedia sentence or a website's
-    title, crowd_sourced or unknown, never an answer (D-29). None where the
-    run holds no prefetch.
+    title, crowd_sourced or unknown, never an answer (D-29); None where nothing
+    was fetched. ``article_search`` says how the search for an article ended,
+    so a failed one is not told as no article; None where none has ended, or
+    the place has its own link (D-80c).
     """
-    calls = run_prefetches(run)
-    return first_lines(calls) if calls else None
-
-
-def _with_first_lines(lines: dict[str, str], found: dict[str, Any]) -> None:
-    """Each entry's ``first_line``, None where nothing was fetched for it."""
     for topic in found.get("topics", []):
         for entry in topic.get("places", []):
             entry["first_line"] = lines.get(entry["ref"])
-            # Beside a pick, its alternative and its cluster's places (D-78).
-            for nested in [entry.get("alternative"), *(entry.get("cluster_places") or ())]:
-                if nested:
-                    nested["first_line"] = lines.get(nested["ref"])
+            entry["article_search"] = searches.get(entry["ref"])
+            # Beside a pick, its alternative and its cluster's places (D-78);
+            # a cluster's place is never searched for.
+            if entry.get("alternative"):
+                beside = entry["alternative"]
+                beside["first_line"] = lines.get(beside["ref"])
+                beside["article_search"] = searches.get(beside["ref"])
+            for nested in entry.get("cluster_places") or ():
+                nested["first_line"] = lines.get(nested["ref"])
 
 
 def add_subcommands(subparsers: Any) -> None:

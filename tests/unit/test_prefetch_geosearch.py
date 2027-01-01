@@ -268,3 +268,31 @@ def test_a_cache_that_cannot_be_written_fails_no_search(tmp_path):
 
     done, _ = _asked(tmp_path, [_hits(("Zamek w Pieszycach", 2.0))])
     assert done.geosearches[0].outcome == "accepted"
+
+
+def test_a_search_reads_as_failed_only_while_no_call_has_an_answer():
+    from gpx_to_trip.models.prefetch import Geosearch, Prefetch
+    from gpx_to_trip.prefetch.records import article_searches
+
+    def call(**outcomes: str) -> Prefetch:
+        return Prefetch(
+            ranking="places/candidate-ranking-v1.json",
+            made=0,
+            failed=0,
+            elapsed_s=0,
+            geosearches=[
+                Geosearch(candidate_ref=ref, name=ref, lat=0, lon=0, radius_m=300, lang="pl",
+                          url="https://example", outcome=outcome)
+                for ref, outcome in outcomes.items()
+            ],
+        )  # fmt: skip
+
+    newest = call(a="failed", b="failed", c="empty")
+    older = call(a="accepted", b="failed", c="failed", d="no_match")
+
+    assert article_searches([newest, older]) == {
+        "a": "found",
+        "b": "failed",
+        "c": "none",
+        "d": "none",
+    }

@@ -256,7 +256,7 @@ bytes, with about 4 bytes to a token.
 | | choosing a variant | LLM | the proposal's response | `stages/selection-draft.json` | 1.0 KB | — |
 | | `select-variant` (`variants`) | tool | the draft, the proposal | `stages/selection-v<N>.json` | 1.0 KB | 1.2 KB, 2 calls |
 | §4.1 | `rank-candidates` (`ranking.cut`) | tool | the selection, the pass, the request | `places/ranking-day-<D>-v<N>.json` | 574 KB ×2 | 21.2 KB, 2 calls |
-| | `prefetch-references` (`prefetch.fetch`) | tool | the ranking | `workers/prefetch-<NNN>.json`, raw pages, page text | 24 KB ×2, raw 2.8 MB, text 195 KB | 14.1 KB, 2 calls |
+| | `prefetch-references` (`prefetch.fetch`), in two parts at once: the picks, and the alternatives to be searched for | tool | the ranking | `workers/prefetch-<NNN>.json`, raw pages, page text | 24 KB ×2, raw 2.8 MB, text 195 KB | 14.1 KB, 2 calls |
 | | the research question to the rider | LLM | the ranking's and prefetch's responses | a request amendment | 0.2 KB | — |
 | | `fit-stops` (`stops.fit`), for a day's room or a figure the rider agreed (also at §5) | tool | the stops drafted, the selection, its adjustment applied again with the draft's stops among the rider's, its day alone once per prefix of the draft, the pass | nothing | — | not measured |
 | §5 | selecting what to research | LLM | the responses above | `workers/research-plan-draft.json` | 2.0 KB | — |

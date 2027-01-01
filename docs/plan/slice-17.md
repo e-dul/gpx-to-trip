@@ -1088,8 +1088,8 @@ changes is when a sight without a link is searched for, and that an answer is ke
   it is refused, and whether a city holds more than 500.
 - *Seen, not built:* the rider's stops take their ranks before the spread, so 68 of 250 stretches that hold
   sights had none among the top 12. No task has it.
-- **Built so far: the cache and the shared pace** (points 1 and 6; 2027-01-01; no version yet, one for the whole
-  task). Left, in order: the prefetch split into the top 12 and the alternatives, the early search.
+- **Built so far: the cache, the shared pace and the split prefetch** (points 1, 3, 4 and 6; 2027-01-01; no
+  version yet, one for the whole task). Left: the early search.
   - *The cache.* `response_cache.FileCache` with one age for every entry, in `.cache/wikipedia/` beside the runs. A
     geosearch's record gains `cached_at`, left out where no cache answered. Off in a replay (D-100).
   - *Decided while building.* An article's summary is still fetched in each run: it is the source the report
@@ -1107,7 +1107,24 @@ changes is when a sight without a link is searched for, and that an answer is ke
     command is one or the other. `look-up-place`'s search near a point now keeps the searches' interval, which
     it did not. A search refused as busy holds every command's searches, as it held its own command's.
     The warning is a new code, `pace_not_shared`.
-  - *Not seen:* a live answer taken from the cache, and two live commands at one pace. The closing run.
+  - *The split.* `prefetch-references --part picks` and `--part alternatives`; without `--part`, both in one call
+    as before, so no scenario changes. `picks` is all but the alternatives without a link. `query-ranking` gains
+    `article_search` on each place and alternative: `found`, `none`, `failed`, or null where no search has ended.
+  - *Decided while building.* Both parts start at once, not the second after the first as point 3 reads: the
+    shared pace already puts the picks' searches first, and the planner is spared a turn. The alternatives' cached
+    answers are then read by their own part. The procedure gains one clause: a look-up that failed is told
+    as not looked up.
+  - *Found while building: two prefetches ending together could take one number* and overwrite each other's files.
+    Since numbers exist; none of the runs held shows it, though two calls once ended 0.03 s apart. A prefetch now
+    takes its number and writes under a lock on the run's folder (`Run.numbered_alone`); its test fails without it.
+  - *Shown by* a recorded day of `multi-day`: the two parts hold the pages, searches and lines one call holds, and
+    an alternative refused reads `failed` until a later call is answered. Replayed against HEAD, no difference.
+  - *Readers of a prefetch's record* (`grep -rn "prefetch-references\|first_line" src tools web tests`): each reads every
+    record of the run, so two in place of one change none.
+  - *To watch in the closing run.* Over several days the picks of every day go before any day's alternatives, so day
+    1's suggestions wait for those too, about 2 searches a day.
+  - *Not seen:* a live answer taken from the cache, two live commands at one pace, and a planner running the two
+    parts. The closing run.
 - *Built with task 5:* only the places of a cluster the rider is shown are fetched, one without an article not
   at all, with its unit test.
 

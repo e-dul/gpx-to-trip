@@ -337,7 +337,8 @@ to be started, watched and restarted for some 18 searches a run
 - *Among commands* (owner, 2027-01-01): the turns are locks and a small file in
   `.cache/wikimedia/` beside the run directories (`shared_pace`). A search the
   planner waits for goes before one in the background; one already sent is
-  not interrupted. A command looks in the cache again once it has its turn
+  not interrupted. In the background is the prefetch's part for the
+  alternatives (D-80c). A command looks in the cache again once it has its turn
   (D-80c), so a place two commands want is sent once. A command that dies
   releases its turn. Where the folder cannot be written, or the system has no
   such locks (Windows), a command keeps its own pace and warns of it
@@ -395,6 +396,13 @@ already kept).
 - *A refused geosearch* is retried as D-80b says, then recorded as a failed
   fetch (a lost connection too): the candidate stays without a page, unknown,
   not "no article".
+- *The picks first* (owner, 2027-01-01): the prefetch of a day is asked in two
+  parts that run beside each other. The one the planner waits for is all but the
+  alternatives to be geosearched; those are the other, whose searches give way
+  (D-80b). In December's runs 14 of a run's 18 searches were for alternatives
+  and 20 of 229 alternatives were researched. The ranking is read again before
+  the sights are suggested, the second part ended, and says of each place how
+  its search ended: an article found, none, or failed.
 - *Every geosearch is recorded whole*: each attempt, each article returned
   with the rule's verdict on it, and the outcome, so the service's stability
   and the rule's accuracy are read afterwards with no new call.

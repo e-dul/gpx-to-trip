@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import shutil
+import threading
+import time
 from pathlib import Path
 
 from helpers.cli_helpers import (
@@ -15,6 +17,8 @@ from helpers.cli_helpers import (
     _run_with_places,
 )
 
+from gpx_to_trip.cli import prefetching
+from gpx_to_trip.prefetch.fetch import prefetch_all
 from gpx_to_trip.prefetch.geosearch import geosearch_url
 from gpx_to_trip.recorded import recording, recording_name
 from gpx_to_trip.runs import open_run
@@ -105,6 +109,136 @@ def test_a_pace_that_cannot_be_shared_is_warned_of_once_and_fetches_all_the_same
     _, second = _run(capsys, "prefetch-references", "--run", run)
     assert second["data"]["made"] > 0
     assert "pace_not_shared" not in _issue_codes(second)
+
+
+# --- D-80c: the picks first, the alternatives' searches beside them -------------------
+
+
+def _ranked_with_an_alternative(capsys, tmp_path) -> str:
+    """A run whose ranking holds the linkless Pałac as the castle's alternative, no pick.
+
+    The fixture is too small to hold a span past its picks: the stored ranking is edited.
+    """
+    run = _run_with_places(capsys, tmp_path)
+    _, ranked = _run(capsys, "rank-candidates", "--run", run)
+    path = Path(ranked["data"]["days"][0]["path"])
+    document = json.loads(path.read_text(encoding="utf-8"))
+    sights = next(t for t in document["topics"] if t["worker"] == "research-sights")
+    places = {p["ref"]: p for p in sights["places"]}
+    places["node/11"]["rank"], places["node/13"]["rank"], places["node/12"]["rank"] = 1, 2, 3
+    sights["quota"] = 2
+    places["node/11"]["alternative"] = "node/12"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return run
+
+
+def _article_searches(capsys, run: str) -> dict[str, str | None]:
+    _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
+    entries = envelope["data"]["days"][0]["topics"][0]["places"]
+    beside = [e["alternative"] for e in entries if e.get("alternative")]
+    return {e["ref"]: e["article_search"] for e in [*entries[:2], *beside]}
+
+
+def test_the_picks_part_leaves_the_alternatives_search_to_its_own(
+    capsys, tmp_path, offline_fetch, monkeypatch
+):
+    run = _ranked_with_an_alternative(capsys, tmp_path)
+    waits = []
+    monkeypatch.setattr(
+        prefetching,
+        "prefetch_all",
+        lambda *args, **options: (
+            waits.append(options["planner_waits"]) or prefetch_all(*args, **options)
+        ),
+    )
+
+    code, first = _run(capsys, "prefetch-references", "--part", "picks", "--run", run)
+
+    assert code == EXIT_OK
+    assert first["data"]["alternatives_left"] == 1
+    assert [g["candidate_ref"] for g in first["data"]["geosearches"]] == ["node/13"]
+    # The alternative is not yet searched for; the castle has its own link.
+    assert _article_searches(capsys, run) == {"node/11": None, "node/13": "none", "node/12": None}
+
+    code, second = _run(capsys, "prefetch-references", "--part", "alternatives", "--run", run)
+
+    assert code == EXIT_OK
+    assert [g["candidate_ref"] for g in second["data"]["geosearches"]] == ["node/12"]
+    assert second["data"]["fetched"] == []
+    assert _article_searches(capsys, run)["node/12"] == "none"
+    # Its searches give way to one the planner waits for.
+    assert waits == [True, False]
+    rows = open_run(run).documents("prefetch")
+    assert [r["parameters"]["part"] for r in rows] == ["picks", "alternatives"]
+
+
+def test_the_two_parts_fetch_what_one_call_does(capsys, tmp_path, offline_fetch):
+    whole = _ranked_with_an_alternative(capsys, tmp_path)
+    parts = f"{whole}-parts"
+    shutil.copytree(whole, parts)
+
+    _, one = _run(capsys, "prefetch-references", "--run", whole)
+    halves = [
+        _run(capsys, "prefetch-references", "--part", part, "--run", parts)[1]
+        for part in ("picks", "alternatives")
+    ]
+
+    assert "part" not in one["data"] and "alternatives_left" not in one["data"]
+    for key in ("fetched", "geosearches"):
+        refs = [e["candidate_ref"] for half in halves for e in half["data"][key]]
+        assert refs == [e["candidate_ref"] for e in one["data"][key]]
+
+
+def test_a_day_with_no_alternative_to_search_for_writes_no_record(capsys, tmp_path, offline_fetch):
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run)
+
+    code, envelope = _run(capsys, "prefetch-references", "--part", "alternatives", "--run", run)
+
+    assert code == EXIT_OK and envelope["status"] == "ok"
+    assert envelope["data"]["made"] == 0 and offline_fetch == []
+    assert open_run(run).latest_document("prefetch") is None
+
+
+def test_two_prefetches_ending_together_take_two_numbers(
+    capsys, tmp_path, offline_fetch, monkeypatch
+):
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run)
+    store = prefetching._store_fetches
+
+    def slowly(*args):
+        # Between the number taken and the record written, where the other would take it too.
+        time.sleep(0.2)
+        return store(*args)
+
+    monkeypatch.setattr(prefetching, "_store_fetches", slowly)
+    ranking = str(open_run(run).latest_document("ranking")["path"])
+    written = []
+
+    def call() -> None:
+        done = prefetching.write_prefetch(
+            open_run(run),
+            [],
+            geosearch=set(),
+            lang="pl",
+            ranking=ranking,
+            ranking_version=1,
+            skipped=[],
+            parameters={},
+        )
+        written.append((done.relative, done.document.version))
+
+    threads = [threading.Thread(target=call) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert sorted(written) == [
+        ("workers/prefetch-001.json", 1),
+        ("workers/prefetch-002.json", 2),
+    ]
 
 
 # --- D-100: the prefetch answered from recordings -----------------------------------

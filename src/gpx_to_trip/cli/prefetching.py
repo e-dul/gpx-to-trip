@@ -127,51 +127,63 @@ def write_prefetch(
     skipped: list[str],
     parameters: dict[str, Any],
     research_plan: str | None = None,
+    planner_waits: bool = True,
 ) -> WrittenPrefetch:
     """Fetch ``places``' references the run does not hold yet, and record the call (D-80).
 
     Pages and geosearches an earlier call answered are carried, each entry
     naming the call it came from; a brand homepage the store covers is left
     (rule 7). The sources are numbered in the order the fetches were planned.
+    Without ``planner_waits`` its searches give way to another command's (D-80b).
     """
     earlier, held, sources_before = earlier_in_run(run)
     started = time.perf_counter()
-    done = _fetch(run, places, lang, geosearch, earlier, store_homepage(local_facts_of(run)))
+    done = _fetch(
+        run,
+        places,
+        lang,
+        geosearch,
+        earlier,
+        store_homepage(local_facts_of(run)),
+        planner_waits,
+    )
     elapsed = round(time.perf_counter() - started, 3)
-    number = run.next_number(PREFETCH, directory="workers")
     names = {p.ref: p.name for p in places}
-    entries, sources = _store_fetches(run, done, number, names, held, sources_before)
-    geosearches = _store_geosearches(run, done, number, held)
-    document = prefetch_record(
-        done,
-        entries,
-        sources,
-        geosearches,
-        number=number,
-        run_id=run.run_id,
-        created_at=datetime.now(UTC),
-        ranking=ranking,
-        ranking_version=ranking_version,
-        research_plan=research_plan,
-        skipped=skipped,
-        elapsed_s=elapsed,
-    )
-    entries = document.fetched
-    written = run.write_document(
-        PREFETCH,
-        document.model_dump(mode="json"),
-        directory="workers",
-        parameters=parameters,
-        derived_from=[
-            ranking,
-            *([research_plan] if research_plan else []),
-            *dict.fromkeys(
-                path for e in entries if not e.carried_from for path in (e.raw, e.text) if path
-            ),
-            *(g.raw for g in geosearches if g.raw),
-            *dict.fromkeys(e.carried_from for e in entries if e.carried_from),
-        ],
-    )
+    # Two calls of one run can end together, as a day's two parts do.
+    with run.numbered_alone():
+        number = run.next_number(PREFETCH, directory="workers")
+        entries, sources = _store_fetches(run, done, number, names, held, sources_before)
+        geosearches = _store_geosearches(run, done, number, held)
+        document = prefetch_record(
+            done,
+            entries,
+            sources,
+            geosearches,
+            number=number,
+            run_id=run.run_id,
+            created_at=datetime.now(UTC),
+            ranking=ranking,
+            ranking_version=ranking_version,
+            research_plan=research_plan,
+            skipped=skipped,
+            elapsed_s=elapsed,
+        )
+        entries = document.fetched
+        written = run.write_document(
+            PREFETCH,
+            document.model_dump(mode="json"),
+            directory="workers",
+            parameters=parameters,
+            derived_from=[
+                ranking,
+                *([research_plan] if research_plan else []),
+                *dict.fromkeys(
+                    path for e in entries if not e.carried_from for path in (e.raw, e.text) if path
+                ),
+                *(g.raw for g in geosearches if g.raw),
+                *dict.fromkeys(e.carried_from for e in entries if e.carried_from),
+            ],
+        )
     return WrittenPrefetch(
         document,
         written.path,
@@ -193,6 +205,7 @@ def _fetch(
     geosearch: set[str],
     earlier: Earlier,
     homepage: Callable[[RankedPlace, str], str | None],
+    planner_waits: bool,
 ) -> Prefetched:
     """The places' references fetched, a geosearch from the cache beside the runs where it holds it.
 
@@ -218,6 +231,7 @@ def _fetch(
         homepage=homepage,
         cache=FileCache(run.path.parent / ".cache" / "wikipedia", ttl=TTL_GEOSEARCH),
         shared=shared_pace_of(run),
+        planner_waits=planner_waits,
     )
 
 

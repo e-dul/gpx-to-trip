@@ -78,6 +78,7 @@ from gpx_to_trip.types.network import (
 from gpx_to_trip.utils.network import user_agent
 
 __all__ = [
+    "alternatives_searched",
     "beside",
     "chosen",
     "host",
@@ -670,3 +671,11 @@ def store_homepage(local_facts: LocalFacts | None) -> Callable[[RankedPlace, str
         )
 
     return why
+
+
+def alternatives_searched(ranking: CandidateRanking, geosearch: Collection[str]) -> set[str]:
+    """Of the refs a call geosearches, those of the picks' alternatives (D-80c).
+
+    The planner goes on without them: what §4.1 needs first is the picks.
+    """
+    return set(geosearch) - {p.ref for topic in ranking.topics for p in picks(topic)}

@@ -29,6 +29,7 @@ from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue
 
 __all__ = [
+    "article_searches",
     "fetch_entries",
     "fetch_source",
     "first_lines",
@@ -320,3 +321,20 @@ def first_lines(calls: Iterable[Prefetch]) -> dict[str, str]:
             if entry.ok and entry.first_line and entry.candidate_ref not in lines:
                 lines[entry.candidate_ref] = entry.first_line
     return lines
+
+
+def article_searches(calls: Iterable[Prefetch]) -> dict[str, str]:
+    """How each geosearched candidate's search ended, by reference: ``found``, ``none``, ``failed``.
+
+    ``none`` only where Wikipedia answered and no article near is the place's.
+    A search one call failed and another had answered reads as the answer, so
+    ``failed`` is a place no call has an answer for (D-80c).
+    """
+    ended: dict[str, str] = {}
+    for call in calls:
+        for search in call.geosearches:
+            if search.outcome == "failed":
+                ended.setdefault(search.candidate_ref, "failed")
+            elif ended.get(search.candidate_ref, "failed") == "failed":
+                ended[search.candidate_ref] = "found" if search.outcome == "accepted" else "none"
+    return ended

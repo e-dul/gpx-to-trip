@@ -42,7 +42,7 @@ flowchart TB
     K3b["3 §3 · find-places-along-route again, in the background: natural, rest, extra kinds"]
     K31["3.1 §3.1 · apply-change: the readings, a line settled; it proposes the stages · look-up-place: a named place the pass lacks"]
     K4["4 §4 · apply-change: the pinned nights; then the selection and the days to rank"]
-    K5a["5a §5 · prefetch-references, the first round prepared meanwhile"]
+    K5a["5a §5 · prefetch-references, the picks and the alternatives at once, the first round prepared meanwhile"]
     K41a["4.1 §4.1 first round · fit-stops · apply-change: the answers, the day ranked again"]
     K5s["5a, 5b §5 · save-research-plan for the sights · research-sights"]
     K41b["4.1 §4.1 second round · apply-change: the answers"]
@@ -183,7 +183,8 @@ flowchart TB
     K4["§4 apply-change: request, stops, proposal"]
     K4x{"exit 3?"}
     K4s["§4 apply-change: selection, rank_days"]
-    K5f["§5 prefetch-references, background"]
+    K5f["§5 prefetch-references --part picks, and --part alternatives beside it, background"]
+    K5q["§4.1 query-ranking again, both parts ended"]
     K41f["§4.1 fit-stops"]
         K41s["§4.1 apply-change: amendment, readings, settled, rank_days"]
 
@@ -197,7 +198,7 @@ flowchart TB
   R4 -.->|"the split kept, in their words: over_limit_accepted"| P4s
   K4x -->|"no"| P4 --> P4s --> K4s --> K5f
   K4s --> K41f
-  K5f & K41f --> P41a --> R41a
+  K5f & K41f --> P41a --> K5q --> R41a
   R41a -.-> P41w
   R41b -.-> P41w
   P41w --> K41s --> P41r
@@ -321,7 +322,7 @@ What the skill runs in the background, against procedure.md's
 | While the rider | The skill runs | The procedure asks for |
 | --- | --- | --- |
 | reads the request back (§1) | `inspect-route`, `find-places-along-route`'s first pass | the same: §2 and §3 beside §1 |
-| waits for §4.1's first round | `prefetch-references`, the readings and `fit-stops` prepared meanwhile | the prefetch before the round |
+| waits for §4.1's first round | `prefetch-references`: the picks, then the readings and `fit-stops` prepared while the alternatives are searched for | the prefetch before the round |
 | answers §4.1's second round and what research does not decide | the sights worker | the same (§5, D-98) |
 
 # Over several days
@@ -358,7 +359,7 @@ flowchart TB
     K31["3.1 §3.1 · apply-change: the readings, a locked day end read as a day and an area"]
     K4o["4 §4 · the same call: the outline · propose-stages --splits for a split the rider weighs"]
     K4p["4 §4 · apply-change: the pins as locked lines, quoting the rider, and the split between them · apply-change: the selection, every day ranked"]
-    K5a["5a §5 · prefetch-references --day N, every day"]
+    K5a["5a §5 · prefetch-references --day N, both parts, every day"]
     subgraph DAY["day N, in order: day 1 first, named after the pin; a request about a later day answered in its own turn"]
       direction TB
       D41["4.1 §4.1 · fit-stops · apply-change: a trip's answer applied to later days, ranked again only for the days it reaches · a day with no deadline: its time frame its own question, day_end_time a starting figure, never stored"]
@@ -417,7 +418,7 @@ sequenceDiagram
   Planner->>Rider: 2 the outline, one split recommended
   Rider-->>Planner: the pins
   Planner->>Commands: apply-change: the pins; apply-change: the selection, days 1, 2, 3 ranked
-  Planner->>Commands: prefetch-references --day 1, 2, 3
+  Planner->>Commands: prefetch-references --day 1, 2, 3, the picks and the alternatives of each
   Planner->>Rider: 3 day 1, first round
   Rider-->>Planner: answers
   par
