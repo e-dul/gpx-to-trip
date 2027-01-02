@@ -9,7 +9,7 @@
 forms, the two groups and the planner's steps (its *Built*). Task 12, the cluster's definition,
 task 5, its places shown, task 4, a place looked up by name, task 6, the places inside a stop, and
 task 7, time in a dense area, and task 9, the geosearch, are built too; the core is 1.11.0, the web UI
-0.1.11. Left: 10 and 11, both on the owner's go. Read § *Settled by the owner* first. Each
+0.1.11. Task 10, the quoted line, is built, and of 11 the replay is done. Left: 11's closing run, driven by the owner. Read § *Settled by the owner* first. Each
 item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
@@ -1158,11 +1158,61 @@ changes is when a sight without a link is searched for, and that an answer is ke
 - *Done when.* Counted: quotes found in the page's own text, quotes only in its summary, and the
   added cost. The figures say whether pages need keeping. Kept only if the quotes hold.
 - Last before the closing run. *Needs* the owner's go.
+- **Built** (2027-01-01; no version moves, no package changes). The rule stays: D-124.
+  - *The sentence* is in `research-worker.md`, once, not in the two definitions: it holds for every
+    worker. It has the fetch asked for the line, since a fetch answers only what it was asked. A
+    prefetched page gets no quote: the run keeps its text.
+  - *The count* is `scripts/measure/quote_check.py`: each quote in the page's own text, only in what the
+    worker read, nowhere, or unknown where the page cannot be read.
+  - *The trials* (owner: «go, run the nine sights trials»): `sights-constant`, six with the sentence, three
+    without, side by side at f7f2b015, $1.44; then four pages asked for once. `~/gpx-trial-17-quotes-with-1`,
+    `-with-2` and `-without`.
+
+    | | With (6) | Without (3) |
+    |---|---:|---:|
+    | Quotes | 33 | 0 |
+    | of them in the page's own text | 32 | |
+    | Sources an answered claim cites, and how many carry a quote | 16, 10 | 9, 0 |
+    | Output tokens, min / median / max | 35.3k / 38.4k / 43.3k | 34.3k / 36.5k / 41.7k |
+    | Cost of a trial, median | $0.15 | $0.15 |
+
+    The one not in the page had lost a word («jest»). The mark was 9 in 10, set before the trials.
+  - *What a quote misses.* Of the twelve hours the trials confirmed for the two sights with an operator's page,
+    eight have their line quoted. One trial quoted nothing, though it says it quoted a line; one quoted the
+    April to October line for a November ride, and said the November one was not quoted. Its hours were right.
+  - *Whether pages need keeping:* not for the quotes to be true. A third of these hours still have no line to
+    check, so the question stays in v3.md, with this figure.
+  - *Services were not tried.* In December's trials that case's answers rested on one Facebook page, and in the
+    transcript read it gave its title alone. It needs a case with a readable page.
+  - *The worker baselines are left as they are*, of 2026-12-07: the instructions, the contract and the briefs have
+    changed since, so a set is compared with one of the same day.
+  - *Readers of `claim`*, by grep for `.claim` and `["claim"]` over `src/`, `tools/`, `scripts/`, `web/`
+    and `tests/helpers/`: none reads a source's; every hit is a claim's own name.
+  - *Tool candidates:* none.
 
 **11. Claims, the replay and the closing run** (12; M)
 
 - Each task's *Differences* checked in one replay of all scenarios against `a971ffa`: none
   unclaimed, every claim seen.
+- *The replay* (2027-01-01, the working tree against `a971ffa`): all 16 scenarios run to the end in both. In no plan
+  and no proposed day does a kilometre, a minute, a night or an arrival differ. What differs is what tasks 2, 3, 4,
+  5, 7, 8 and 12 claimed or recorded. Every town label that changed was empty before. One effect had not been
+  written down: a search of `route-1`'s track warns `places_outside_radius` twice, not four times, put down to
+  task 8's fewer queries; the places are the same. Not shown: `cached_at`, as a replay has no cache (9).
+- *The smoke run before it* (2027-01-01 19:25 UTC, 1.11.0 at f7f2b015 with D-124's line, `multi-day-short`,
+  `~/gpx-trial-17-final`; closed, reliable, $4.04, 744 s, 8 rider messages). Every property met but one not
+  applicable. The opening reached the rider, read back. The rider was shown the days at 134 s and day 1 with its
+  stops at 269 s (138 and 348 s in the second run of the day, 108 and 263 s in the first).
+  - *The alternatives were never looked up.* The planner ran `--part picks` for both days and `--part alternatives`
+    for neither, though the skill says to start both at once; 20 alternatives kept `article_search` null. The
+    rider then asked for sights to see from outside, and the planner chose without them. Nothing false was told.
+  - *The early search was left out, as the skill says:* the night was named in the opening, so the selection came
+    in the turn the map search ended. This scenario cannot show it; the closing run can.
+  - *The prefetch the planner waits for*, day 1's picks, took 1.6 s, with no search to make. Day 2's, in the
+    background, took 15.2 s with four places searched for, one of them asked twice.
+  - *The one label missed*, `milicz-item-tied`, is the label's reach: the item it met is «no shop is mapped until close
+    to Milicz». The palace's own item is tied to its stop.
+  - *Still not seen live:* `--early`, `--part alternatives`, a cached answer, two commands with searches at one pace.
 - The owner drives three days on `multi-day-alt`, discovery not from the cache, naming Okiennik Wielki.
   Read there too: the read-back before the nights, and a rest after a climb named for it.
 
@@ -1174,14 +1224,15 @@ If the owner wants something released sooner, 1 to 7 stand without it.
 
 ## Open, for the owner
 
-1. The quoted-line pilot's trials, last (task 10).
+Nothing: task 10's trials are run.
 
 ## What needs the owner's go
 
 | What | Size |
 |---|---|
 | The query benchmark, live | the pilot, 26 Overpass requests, given; two full sessions of 44 timed and 43 small, given; two whole-route sittings of 11, sent, and the same two again on 2027-01-01, given |
-| The pilot's trials | about $1.10 (two worker cases, three trials each) |
+| The pilot's trials | given and run 2027-01-01: nine sights trials, $1.44, and four pages |
+| A smoke run on `multi-day-short` before the closing run | given 2027-01-01, up to about $4.25 |
 | A recorded answer for Okiennik Wielki | sent 2027-01-01, three requests, all recorded |
 | The closing run | a 3-day trip on `multi-day-alt`, discovery not from the cache, driven by the owner |
 

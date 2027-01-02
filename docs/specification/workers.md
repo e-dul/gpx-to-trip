@@ -545,3 +545,33 @@ that states others (12-21: «15 min» onto «Zamek w Smoleniu, 20 min»).
   written inside `request` is moved to its place (`amend_field_moved`); one
   given in both places with different values is refused as an unknown request
   field.
+
+### D-124 — A source the worker writes quotes the line that settles its claim
+
+**Rule.** A worker puts the line that settles a claim in the `claim` of the
+source record it writes, word for word in the page's own language, between «
+and », and asks a page it fetches for that line. Where the page gave no such
+line, nothing is quoted. A page the brief prefetched needs no quote: the run
+keeps its text. No tool refuses a source without a quote.
+
+**Why.** A worker reads a fetched page through a summary, and the run keeps
+neither, so a stated hour could not be checked later. A quote was worth having
+only if it is the page's wording and not the summary's. Measured on
+2027-01-01, one sights brief, six trials with the rule and three without: 32 of
+33 quotes stood in the page's own text, one had lost a word, and the trials
+without the rule quoted nothing. Output tokens and cost stayed inside the spread
+of the trials without it.
+
+**Rejected.** Keeping every fetched page's text: not needed for the quotes to be
+true, and left open for later. Refusing a source without a quote: 6 of 16 settling
+sources had none, four of them known only from search results, and a worker
+pressed for a line may write one.
+
+**Rests on.** D-12, D-17.
+
+**Detail.**
+
+- The quote serves a reader; it confirms nothing by itself, and the bar for a
+  `confirmed` claim is unchanged (D-29).
+- The trials quoted four pages of three sites, and no shop or café: whether services'
+  sources can be quoted is not known.

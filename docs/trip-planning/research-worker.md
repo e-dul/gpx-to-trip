@@ -198,6 +198,9 @@ nowhere else.
   served, as `"<osm_type>/<osm_id>"`, both where one page served two. Three
   pages restating one announcement are one original and two `derived` records
   naming it, not three confirmations (D-12).
+- **The line that settles a claim goes in the `claim` of the source you
+  write**, word for word in the page's own language, between « and »: ask a
+  page you fetch for that line, and quote nothing where it gave none (D-124).
 - **Cite a prefetched page or a discovery source by the id the brief gave**:
   the run resolves it against its own records (D-41), so you need not carry it
   as a source of your own. Write your own record under that id only where your

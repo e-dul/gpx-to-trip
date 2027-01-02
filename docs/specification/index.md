@@ -233,7 +233,7 @@ by its bare id; the table below says which file holds it, and
 | [places.md](places.md) | Place discovery | 14 |
 | [ranking.md](ranking.md) | Ranking and the prefetch | 8 |
 | [research.md](research.md) | The research plan, its budget and the days | 9 |
-| [workers.md](workers.md) | Research workers, their sources and claims | 11 |
+| [workers.md](workers.md) | Research workers, their sources and claims | 12 |
 | [request.md](request.md) | The request | 13 |
 | [stages.md](stages.md) | Stages and the day's schedule | 13 |
 | [stops.md](stops.md) | A day's stop time and the merge | 9 |
@@ -383,6 +383,7 @@ by its bare id; the table below says which file holds it, and
 | D-121 | A trip starts in the web UI from a track file and a sentence | [web-ui.md](web-ui.md) |
 | D-122 | A rider's answer goes to a new proposal in one call | [tools.md](tools.md) |
 | D-123 | A place the rider names and the pass lacks is looked up, and becomes a place of the run | [places.md](places.md) |
+| D-124 | A source the worker writes quotes the line that settles its claim | [workers.md](workers.md) |
 
 ## 10. Retired ids
 

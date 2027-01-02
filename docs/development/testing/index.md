@@ -37,6 +37,7 @@ variable research (§ 7) and continuous integration, so "every change" means
 | the slowest-commands summary of `uv run pytest` | each command's time over every replay and dry run | § 6, *The workflow regression* |
 | `scripts/testing/replay_versions.py` | every scenario under two versions, each on its own fixtures: what differs beyond the expected, and each command's time, as medians of repeated alternating replays with `--repeat` | § 6, *Two versions* |
 | `scripts/testing/worker_trial.py` | one worker on a fixed brief over k live trials: its spread of tokens and time against the last set | § 7, *The worker benchmark, live* |
+| `scripts/measure/quote_check.py` | the lines a set of worker trials quoted, each looked for in its page's own text and in what the worker read | § 7, *The worker benchmark, live* |
 | `scripts/testing/planner_trial.py` | one planner decision restarted from a run's documents over k live trials: its labels, tokens and time against the last set | § 5, *The planner evaluation* |
 | `scripts/testing/sweep.py` | a rule over its whole input range, per version | § 4, *A sweep over a rule's inputs* |
 | `scripts/testing/smoke_run.py` | the whole workflow live against a rider model: its labels, properties, stop, tokens and time against the last set | § 13, *The smoke run* |
