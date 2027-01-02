@@ -2,9 +2,10 @@
 
 Setup and the deterministic tools available today.
 
-**To plan a trip, you do not call these.** Start `scripts/runtime/plan_trip.sh`
-and run `/plan-trip <track.gpx>` with a sentence about the ride, or plan it on a
-page in the browser — see [README.md](README.md) § Quick start for both. This file is the layer underneath:
+**To plan a trip, you do not call these.** Plan it on a page in the browser, or
+start `scripts/runtime/plan_trip.sh` and run `/plan-trip <track.gpx>` with a
+sentence about the ride — see [README.md](README.md) § Quick start for both.
+This file is the layer underneath:
 the route, schedule, placement, validation and export tools, each usable on its
 own without an LLM, and what the planning skill calls one at a time.
 
@@ -169,5 +170,5 @@ uv run python scripts/measure/bench_plan_forms.py --session pilot   # print the 
 ## What this file does not cover
 
 Planning a trip, with the planner and its research workers on Claude Code, is
-[README.md](README.md) § Quick start; what 1.0.0 does not do is its
-§ Limitations, and what is planned after it [docs/plan/future/](docs/plan/future/).
+[README.md](README.md) § Quick start; what it does not do is its
+§ Limitations, and what is planned next [docs/plan/future/](docs/plan/future/).

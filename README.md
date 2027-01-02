@@ -7,7 +7,8 @@ resupply and overnight areas, checked by code.
 ![A three-day plan on the Velo Dunajec track: the request, the research workers, validation, the rider page, and a correction](docs/media/demo.gif)
 
 *Rendered from the session transcript of a live Claude Code run; the rider is
-a model given a brief; shortened and sped up. The planning session took 22 minutes.*
+a model given a brief; shortened and sped up. The planning session took 22 minutes.
+It shows the terminal; the planner also runs behind [a page in the browser](#on-the-page-experimental).*
 
 > **Experimental.** A plan may contain errors, omissions, outdated information
 > and inaccurate estimates. Verify route access and rideability, opening
@@ -101,7 +102,7 @@ steadier routine:
 - a specification of requirements and decisions, each change checked against
   it;
 - work in slices, each with a *Done when* stated before it is built;
-- about 3,800 offline tests and CI on every push;
+- about 4,500 offline tests, 105 more of the page, and CI on every push;
 - replays of recorded runs to see what a change alters;
 - smoke runs, live planning sessions where a model plays the rider from a
   brief, checked against labels.
@@ -113,11 +114,17 @@ in the repository, and about 50 more in separate smoke runs.
 
 You need:
 
+- Linux, macOS, or Windows through WSL 2; developed and tested on Linux only;
 - Python 3.12 or newer and [uv](https://docs.astral.sh/uv/);
-- [Claude Code](https://docs.claude.com/en/docs/claude-code), logged in: the
-  planner and its workers run in it, and its usage is billed to your account;
-- on Linux, [bubblewrap](https://github.com/containers/bubblewrap), for the
-  launcher's sandbox (Claude Code's sandboxing documentation);
+- Node 18.19 or newer, for the page;
+- [Claude Code](https://code.claude.com/docs/en/setup), signed in
+  ([Signing in to Claude](#signing-in-to-claude)): the planner and its workers
+  run in it, and its usage is billed to your account;
+- on Linux and WSL 2, the two programs Claude Code's sandbox uses:
+  `sudo apt-get install bubblewrap socat` on Debian or Ubuntu. Where Ubuntu
+  still stops the sandbox, it needs
+  [an AppArmor profile](https://code.claude.com/docs/en/sandbox-troubleshooting#add-an-apparmor-profile-for-bubblewrap).
+  macOS needs nothing more;
 - `GPX_TO_TRIP_CONTACT` set to your own e-mail address or a URL. The
   package sends no address of its own: every request to OpenStreetMap's
   Overpass, Wikipedia, Wikidata and the places' websites names yours in its
@@ -129,11 +136,42 @@ You need:
 git clone https://github.com/e-dul/gpx-to-trip.git
 cd gpx-to-trip
 uv sync
+```
+
+### On the page (experimental)
+
+The planner runs behind a page on your machine, with the route, the day being
+planned and the reports beside the chat:
+
+```bash
+npm --prefix web/client ci && npm --prefix web/client run build   # once, and after an update
+export GPX_TO_TRIP_CONTACT=you@example.com
+uv run --package gpx-to-trip-web gpx-to-trip-web                  # then open http://127.0.0.1:8710
+```
+
+Choose a track or add your own GPX file, write a sentence about the ride, and
+start; then answer the planner's questions in the chat. The demo's request, for
+the track `multi-day`:
+
+```text
+Plan this track over three days. Start at 09:00, except on Day 1 when I can leave at 11:00. Prefer around 70 km per day, never exceed 90 km, and leave time for historic sites.
+```
+
+[docs/development/ui.md](docs/development/ui.md) says what the page does and how
+closed runs are played back.
+
+### In the terminal
+
+The same planner, in a Claude Code session:
+
+```bash
 export GPX_TO_TRIP_CONTACT=you@example.com
 scripts/runtime/plan_trip.sh       # --model and --effort optional: Sonnet at high by default
 ```
 
-Then, in the session it opens, the demo's request:
+The first time, Claude Code asks whether you trust this folder, with *No, exit*
+selected: choose *Yes* to go on. Then, in the session it opens, the same request
+after the command and the track:
 
 ```text
 /plan-trip @example/multi-day.gpx Plan this track over three days. Start at 09:00, except on Day 1 when I can leave at 11:00. Prefer around 70 km per day, never exceed 90 km, and leave time for historic sites.
@@ -149,18 +187,16 @@ each step cheaper than a session opened in an editor; where the sandbox
 cannot start, the session does not start. `/plan-trip` in any Claude
 Code session in this repository works too, without those limits.
 
-**In the browser instead.** The same planner runs behind a page on your machine,
-with the route, the day being planned and the reports beside the chat. It also
-needs Node 18.19 or newer:
+### Signing in to Claude
 
-```bash
-npm --prefix web/client ci && npm --prefix web/client run build   # once, and after an update
-uv run --package gpx-to-trip-web gpx-to-trip-web                  # then open http://127.0.0.1:8710
-```
+Claude Code needs a paid Claude plan or a Claude Console account; the free plan
+does not include it. Run `claude` once and sign in with your own account. An API
+key works too: [Claude Code's manual](https://code.claude.com/docs/en/authentication)
+says how to set up either.
 
-Choose a track there and write your sentence; `/plan-trip` is added for you.
-[docs/development/ui.md](docs/development/ui.md) says what the page does and how
-closed runs are played back.
+If `ANTHROPIC_API_KEY` is already set in your shell, the page uses it without
+asking, and trips are billed to that key. Run `unset ANTHROPIC_API_KEY` first to
+use your subscription.
 
 [QuickStart.md](QuickStart.md) covers installing uv, running the tests, and
 using the deterministic tools on their own, without a model.
@@ -212,7 +248,7 @@ every file.
 
 ## Limitations
 
-What 1.0.0 does not do:
+What it does not do:
 
 - Plan routes. The track you give is the route, and it never changes it: no
   routes found, no detour routed to a stop off the track, no way around a
@@ -237,8 +273,9 @@ What a plan cannot promise:
 - Validation checks the plan against its own data and your limits, not
   against reality. The review of the whole trip is code's figures across the
   days with the planner's own judgement, not an independent audit.
-- The maps are drawn offline from the track and OpenStreetMap's places: no
-  basemap, nothing interactive.
+- The report's maps are drawn offline from the track and OpenStreetMap's
+  places: no basemap, nothing interactive. The map on the page moves and has a
+  background.
 
 What the project is:
 

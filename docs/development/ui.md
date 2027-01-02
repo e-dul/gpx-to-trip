@@ -7,20 +7,19 @@ from the repository root.
 
 | Front end | Shows | Start |
 |---|---|---|
+| The web UI | a trip planned live, and closed runs played back: chat, route, reports, the planner's turns | below |
 | The planner in the terminal | a live planning session | `scripts/runtime/plan_trip.sh`, then `/plan-trip` and the trip |
 | The rider page | a report version, in the browser | open `runs/<run-id>/report/report-v<N>.html` |
 | The dev page | a run's intermediate data, step by step | `uv run python scripts/inspect/dev_page.py runs/<run-id>`, then open `runs/<run-id>-dev.html` |
-| The web UI | a trip planned live, and closed runs played back: chat, route, reports, the planner's turns | below |
 
-The first calls a model, and so does the web UI once a trip is started or
-answered in it. The rider page and the dev page are files with
+The planner in the terminal calls a model, and so does the web UI once a trip is
+started or answered in it. The rider page and the dev page are files with
 no server.
 
 ## The web UI
 
-It is in `web/`: a Python server and a React client. It needs Node 18.19 or
-newer beside uv. Planning a trip in it needs what the terminal's launcher does:
-Claude Code logged in, and its sandbox (README.md § Quick start).
+It is in `web/`: a Python server and a React client. What it needs, the sign-in
+and the sandbox included, is [README.md](../../README.md) § Quick start.
 
 **Build the client**, once and after each change to it:
 

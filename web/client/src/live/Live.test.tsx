@@ -31,6 +31,8 @@ let refusals: Record<string, { status: number; detail: string }>;
 /** What a request that is taken does. */
 let taken: (path: string) => void;
 let sent: { path: string; body: unknown }[];
+/** How often the list of runs was asked for. */
+let listed: number;
 let down: boolean;
 
 class Stream {
@@ -78,6 +80,7 @@ beforeEach(() => {
   refusals = {};
   taken = () => {};
   sent = [];
+  listed = 0;
   down = false;
   Stream.all = [];
   vi.stubGlobal("EventSource", Stream);
@@ -96,6 +99,7 @@ beforeEach(() => {
       if (/message|stop|prompt/.test(path)) return { ok: true, status: 204 };
       if (path.startsWith("/api/tracks")) return { ok: true, status: 200, json: async () => tracks[0] };
     }
+    if (path === "/api/runs") listed += 1;
     const held = structuredClone(answer(path));
     return { ok: true, status: 200, json: async () => held };
   });
@@ -365,6 +369,8 @@ test("a session open in a terminal is followed and not answered", async () => {
 test("a trip that closes keeps its last words, and is then played back", async () => {
   render(<App />);
   await screen.findByText("Your turn");
+  // The page asks for the list again once the run is shown; closed before that, it is played back at once.
+  await waitFor(() => expect(listed).toBe(2));
   live = { ...live, closed: true };
   runs = [entry({ in_progress: false })];
   await tell("ended");

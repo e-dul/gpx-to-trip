@@ -1,10 +1,12 @@
 # Slice 18 — consolidation, and the page on `main`
 
-**Status: A to D built (2027-01-02), E designed.** 25 items: A's eight, B's three, 11 and D's six done, 12 dropped. The scope is
+**Status: A to D closed by their replay (2027-01-02); of E, 19 and 20 built.** 25 items: A's eight, B's three, 11, D's six,
+19 and 20 done, 12 dropped; 21 is run again on the last commit. The scope is
 the owner's of 2026-12-30 and -31 (docs/plan/future/v2.md § *The slices*), filled in from the
 registers, from measurements at `95030a08` (core 1.11.1, web UI 0.1.11) and from the triage.
 
-**To pick up:** the replay that closes A to D (§ *Done when*), against `95030a08`; then E (§ *Design*, E), from item 19.
+**To pick up:** the owner's go for 22, the push with its pull request (§ *Design*, E); before the
+push, 21 again on the last commit. Then 23 and 24, each on a go of its own.
 Read § *What it holds*, § *Settled by the owner* and § *Built*.
 
 ## What it is for
@@ -606,7 +608,7 @@ core version moves for it.
   slice starts on a new branch from `main`. No GitHub release.
 - *Done when.* The tag is on the merge commit, and GitHub's front page shows the new README.md.
 
-*Needs the owner's go when built:* the false-key check of 20, the push with its pull request, the trip, and the merge with its tag.
+*Needs the owner's go when built:* the push with its pull request, the trip, and the merge with its tag.
 
 ### One slice or two (2027-01-02)
 
@@ -767,6 +769,40 @@ at the slice's close.
 *Unproven until a live run:* rows 1 to 5 of item 13 change what the planner reads. Step 23's trip reads for 1 to 3.
 
 *Tool candidates:* a list item or paragraph of a document rewrapped after an edit, by a scratch script (about 25 times).
+
+### The close of A to D (2027-01-02)
+
+Against `95030a08`, at `2078707b`: no document or response differs in the 16 scenarios, and every one holds. The suite passes
+(4,550), with the web UI's server (69, and 4 skipped), its client (32, and its types) and the lint. The load is in
+§ *What is already known*, and the 9 budget warnings left are in D above, each with its reason.
+
+### E. The page on `main` (2027-01-02)
+
+No version moved: a test and three documents.
+
+| # | Shown by |
+|---|---|
+| 19 | The test waits until the list of runs was asked for twice. 360 repeats passed, as two groups of six processes, each group on two processors |
+| 20 | Each row of the design's table done. In a clean clone with the changes applied, the commands of § *Quick start* ran as written: the install, the client's build, the page with the six example tracks, and the terminal's launcher up to Claude Code's question whether to trust the folder. `tests/repo` passes (749). The false-key check is dropped (below) |
+| 21 | A first pass at `2078707b`, 64 commits: `gitleaks` finds nothing; by pattern over the 61,624 added lines no key and no home path, and one address, the placeholder `someone@example.org`; no track, image or private file added; since `41f8f109` the one changed fixture is item 25's label. To be run again on the last commit |
+
+*Read again in Claude Code's documentation (2027-01-02):* the free plan has no access; a key goes before a subscription; an interactive
+session asks once, and «in non-interactive mode (`-p`), the key is always used when present». It does not document the
+`apiKeySource` line, which the design saw by trying it.
+
+*Decided while building* (the owner may overrule):
+
+- README.md's `uv sync` stays in the part both ways share, and each way sets the contact in its own block.
+- «About 4,500» tests, and 105 of the page; counted again at the tag.
+- README.md says that Claude Code asks whether to trust the folder, as it stands on *No, exit*. The design had no row for it.
+
+*Settled by the owner (2027-01-02):* README.md's part on signing in is shorter than designed. It links to Claude Code's manual for
+setting up a login or a key, and keeps one warning, that the page uses a key already set without asking. `claude auth status` is
+left out. The false-key check is dropped: the manual says it of `-p`, and that the page's session counts as such stays inferred.
+
+*Unproven until the trip:* a trip started on the page in a clone nobody has trusted yet. No trip was started there.
+
+*Tool candidates:* none.
 
 ## The triage
 
