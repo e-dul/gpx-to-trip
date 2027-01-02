@@ -75,9 +75,9 @@ when*, what is in and what is not. Then the detail, by category (owner,
 | 1. Backend and runtime | a typed entry per command; a worker bound to its run; run documents; the procedure as a state machine; a harness-neutral planner; cheaper models | 16, 19, 20 |
 | 2. Frontends and presentation | built in slice 15; what it left | 16 |
 | 3. Testing and evaluation | planner cases; testing below the command line; a live run with a failed call | 19, 20, 21 |
-| 4. What a request and a plan can hold | the rider's own place names, untrusted input, a dense area, a warning carried; a line without minutes, a stop's reason | 16, 17, 20, 22 |
-| 5. Discovery and places | one query for several categories; a rider-named place, a city's boundary; clusters; a finding inside a stop | 17 |
-| 6. Research | the evidence pilot; the geosearch review; the prefetch's timeout | 17 |
+| 4. What a request and a plan can hold | untrusted input, a warning carried; a line without minutes, a stop's reason | 16, 20, 22 |
+| 5. Discovery and places | a cluster's most notable member, hills, a declined kind; whether Overpass's retries clear a fault | 22 |
+| 6. Research | whether a page's text is kept; the geosearch's matches | none |
 | 7. Day schedule and multi-day rules | where breaks fall, a better stretch's figures, break rhythm, round minutes, a stop serving several needs, a stop with no length; the two-minute stop, two places at one kilometre; a declined rest; two faults of the report | 16, 22 |
 | 8. Development tooling and hygiene | a pipeline that builds its own tools; tool candidates; the shipped sources | none, but for one tool |
 

@@ -24,7 +24,7 @@ what V2 holds and still lacks. How a note leaves this file, and why a
 measurement is copied out of a run before it is cited, is
 docs/documentation.md § How a document stays current.
 
-Where the work stands (2026-12-31): **V1 is complete**, closed by slice 13
+Where the work stands (2027-01-02): **V1 is complete**, closed by slice 13
 at 1.0.0. The workflow plans single and multi-day trips from a GPX track and
 a request, with real delegation to two research workers, every figure from a
 tested tool, a validated plan, and a report written by code as an MD file and
@@ -32,8 +32,9 @@ a page for a browser. V1's goal, scope table, milestones 4–7 and acceptance,
 each met or moved to V2, are PLAN.md at `4081d4a`; closed slices and the
 commits holding their text are docs/plan/history.md. **V2 is scoped**
 (2026-12-30), slices 15 to 24, by slice 14, an exploration now closed. Slice 15,
-the live page, and slice 16, a cheaper planner, are closed; slice 17, places
-and faster discovery, is next, to be designed: docs/plan/slice-17.md.
+the live page, slice 16, a cheaper planner, and slice 17, places and faster
+discovery, are closed; slice 18, a consolidation, is next and has no file yet:
+docs/plan/future/v2.md § *The slices*.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
@@ -136,7 +137,6 @@ slices*.
 
 - [ ] Poland's 2027 trading days in the shipped facts, in a few days; no slice
       waits for them (owner, 2026-12-30)
-- [ ] **17** Places and faster discovery: docs/plan/slice-17.md
 - [ ] **18** Consolidation, and the page on `main` as the way to try the planner
 - [ ] **19** Code runs the procedure, from recordings
 - [ ] **20** Code runs the procedure, live on the page
@@ -222,8 +222,8 @@ Reported at the slice named, never blocking its close.
 - [x] After 16: at most 9 planner turns (11.6 today), $0.30 ($0.39) and a 40 s
       median wait (50 s) a rider message. **Reported, missed**: 10.8, $0.54 and
       86 s (docs/plan/future/v2.md § *Targets*)
-- [ ] After 17: the first proposal within 3 min on a track not in the cache
-      (about 6)
+- [x] After 17: the first proposal within 3 min on a track not in the cache
+      (about 6). **Reported, met**: 128 s (docs/plan/future/v2.md § *Targets*)
 - [ ] After 21: at most $0.20 and a 25 s median wait a rider message
 
 ## V2 acceptance

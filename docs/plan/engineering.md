@@ -118,7 +118,7 @@ a turn, which is what V2 cuts.
 
 ## Requests throttled to respect the open services [V2]
 
-Serves slice 17, all seven proposals in its scope (owner, 2026-12-31): docs/plan/slice-17.md.
+Served slice 17, closed 2027-01-02 (docs/plan/history.md).
 
 Owner, 2026-12-30. OpenStreetMap's Overpass servers, Wikipedia and Wikidata are free
 and run for everyone. The package has to stay a light user of them by its own code,
@@ -147,10 +147,10 @@ Wikipedia at home for a while that evening. Whether that was a block was never c
 a minute, a geosearch 1 s apart, a refusal waited out up to 15 s and tried once more;
 Overpass a 429 retried once.
 
-**Built since** (2026-12-31 and 2027-01-01; docs/plan/slice-17.md § *Tasks*, 1): a service's wait holds
+**Built since** (2026-12-31 and 2027-01-01; slice 17's task 1, docs/plan/history.md): a service's wait holds
 every request to it, a missing contact is warned of, and scripts ask through one module that stops
-at the second refusal. No cap, by the owner's decision. Proposal 2, one budget a machine, is designed
-in that slice's task 9 (2027-01-01), for the package's commands. The list below is as it was before.
+at the second refusal. No cap, by the owner's decision. Proposal 2, one budget a machine, is built
+for the package's commands (D-80b). The list below is as it was before.
 
 **What it lacked**, as read in the code:
 
@@ -184,7 +184,6 @@ in that slice's task 9 (2027-01-01), for the package's commands. The list below 
    the rest. So the long tail finds almost nothing, and ponds do no worse than other
    sights: a rule against ponds is not supported. One route; a normal run on it sends 24.
 
-Kin: an answer cached across runs, docs/plan/future/v2.md § *Review the
-prefetch's geosearch* (*Cache and batch*), which sends fewer requests in the first
+Kin: an answer cached across runs (D-80c), which sends fewer requests in the first
 place. To check at the design: what Overpass's next category does after a second 429,
 and Wikimedia's current limits, read from its documentation.
