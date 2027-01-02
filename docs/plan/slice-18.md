@@ -796,6 +796,10 @@ session asks once, and «in non-interactive mode (`-p`), the key is always used 
 - «About 4,500» tests, and 105 of the page; counted again at the tag.
 - README.md says that Claude Code asks whether to trust the folder, as it stands on *No, exit*. The design had no row for it.
 
+*Found by CI's steps in a clean clone of `5d2defaf`, and mended:* `test_prefetch_parts.py` expected an early prefetch to answer
+`ok`, which it does only where `GPX_TO_TRIP_CONTACT` is set, as in the owner's shell and not in CI. The test now sets its own.
+CI's steps are run here without that variable from now on.
+
 *Settled by the owner (2027-01-02):* README.md's part on signing in is shorter than designed. It links to Claude Code's manual for
 setting up a login or a key, and keeps one warning, that the page uses a key already set without asking. `claude auth status` is
 left out. The false-key check is dropped: the manual says it of `-p`, and that the page's session counts as such stays inferred.

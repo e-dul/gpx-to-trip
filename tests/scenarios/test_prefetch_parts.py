@@ -143,6 +143,7 @@ def served(prefetched, monkeypatch):
         return answer["status"], answer.get("content_type", "text/html"), answer["body"]
 
     monkeypatch.delenv("GPX_TO_TRIP_RECORDINGS", raising=False)
+    monkeypatch.setenv("GPX_TO_TRIP_CONTACT", "tests@example.org")
     monkeypatch.setattr(fetch, "http_get", transport)
     monkeypatch.setattr(fetch, "MIN_INTERVAL_S", 0.0)
     monkeypatch.setattr(pace, "_RETRY_DEFAULT_S", 0.0)
