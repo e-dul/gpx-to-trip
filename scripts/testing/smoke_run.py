@@ -4,6 +4,7 @@
         tests/fixtures/smoke/SCENARIO [--network live|recorded] [--rider-model M] \\
         [--trials N] [--skip-probes] [--against EARLIER.json] [--json] \\
         [--planner-model M] [--planner-effort E]   # default sonnet, high
+        [--recorded-delays] [--web]   # the conversation held with the web UI's server
     uv run python scripts/testing/smoke_run.py tests/fixtures/smoke/SCENARIO --set SET.json \
         [--against EARLIER.json]
 
@@ -29,14 +30,17 @@ brief, its turning points, its caps and its track's probe file. Each run:
    high unless `--planner-model` and `--planner-effort` say otherwise: the planning tools with
    `Agent`, `WebSearch` and `WebFetch`; Bash in the sandbox with any host
    allowed (`live`, the prefetch's websites included), or none, discovery and
-   the prefetch answering from recordings (`recorded`); the workers are live
+   the prefetch answering from recordings (`recorded`), at once or, with
+   `--recorded-delays`, after as long as the server took; the workers are live
    in both. The opening
    is sent as written; after each reply the rider model (`rider_model.py`)
    writes the next message from the brief, the dialogue as the rider sees it,
    and a turning point fired on the run's documents. A reply that asks nothing
    while a background task runs waits for that task's turn; every 5 min with
    none, the rider asks for a very short progress update, counted apart from
-   the rider messages.
+   the rider messages. With `--web` the web UI's server, started in the fresh
+   directory, holds the session, and the runner talks to it as the page does
+   (`smoke_web.py`); the rest is the same.
 4. **The stop**: `closed` when the run's manifest is; at 80% of any cap the
    rider model accepts the plan as it stands (`wrapped_up`); at a cap the
    runner stops (`abandoned`). The run is graded on the documents it has.
@@ -72,28 +76,21 @@ import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 from gpx_to_trip.constants.network import DEFAULT_QUERY_TIMEOUT_S
-
-
-def _script(path: str):
-    """Another script, by its path under `scripts/` without `.py`."""
-    name = path.rsplit("/", 1)[-1]
-    if name in sys.modules:
-        return sys.modules[name]
-    file = Path(__file__).resolve().parents[1] / f"{path}.py"
-    spec = importlib.util.spec_from_file_location(name, file)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-planner_trial = _script("testing/planner_trial")
-rider_model = _script("testing/rider_model")
-probes = _script("testing/probes")
-worker_trial = sys.modules["worker_trial"]
+from gpx_to_trip_tools import (
+    export_dialogue,
+    grade_run,
+    planner_trial,
+    probes,
+    rider_model,
+    session_cost,
+    smoke_web,
+    transcript_stats,
+    worker_trial,
+)
+from gpx_to_trip_tools.paths import REPO
 
 
 def wait_out_probes(sleep=time.sleep) -> float:
@@ -116,10 +113,6 @@ def wait_out_probes(sleep=time.sleep) -> float:
     return DEFAULT_QUERY_TIMEOUT_S
 
 
-grade_run = sys.modules["grade_run"]
-transcript_stats = sys.modules["transcript_stats"]
-
-REPO = planner_trial.REPO
 PROJECTS = planner_trial.PROJECTS
 SCRATCH = planner_trial.SCRATCH
 FORMAT = 1
@@ -447,7 +440,7 @@ def _git(*argv: str, cwd: Path) -> str:
     return done.stdout
 
 
-def fresh_worktree(base: Path, stamp: str) -> tuple[Path, list[str]]:
+def fresh_worktree(base: Path, stamp: str, web: bool = False) -> tuple[Path, list[str]]:
     """A worktree of this one's commit with its uncommitted files copied in, synced; the files."""
     work = base / f"run-{stamp}"
     _git("worktree", "add", "--detach", str(work), "HEAD", cwd=REPO)
@@ -461,7 +454,7 @@ def fresh_worktree(base: Path, stamp: str) -> tuple[Path, list[str]]:
             (work / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, work / path)
         copied.append(path)
-    subprocess.run(["uv", "sync", "-q"], cwd=work, check=True)
+    subprocess.run(["uv", "sync", "-q", *(["--all-packages"] if web else [])], cwd=work, check=True)
     return work, copied
 
 
@@ -484,13 +477,20 @@ def denied_paths(work: Path, results: Path, source: Path) -> list[Path]:
         paths += [p for p in SCRATCH.iterdir() if p.is_dir() and p != scratch_own]
     if scratch_own.is_dir():
         paths += [p for p in scratch_own.iterdir() if p.is_dir()]
-    hidden = [work / p for p in planner_trial.HIDDEN_IN_REPO]
-    return [*paths, source, REPO, results, *hidden]
+    return [*paths, *hidden_paths(work, results, source)]
+
+
+def hidden_paths(work: Path, results: Path, source: Path) -> list[Path]:
+    """What a smoke run hides beyond a rider's session: the checkouts, results, tests, plans."""
+    return [source, REPO, results, *(work / p for p in planner_trial.HIDDEN_IN_REPO)]
+
+
+def domains_of(network: str) -> list[str]:
+    return DOMAINS if network == "live" else []
 
 
 def sandbox_settings(denied: list[Path], network: str) -> str:
-    domains = DOMAINS if network == "live" else []
-    return json.dumps(planner_trial.planner_session.sandbox_settings(denied, domains))
+    return json.dumps(planner_trial.planner_session.sandbox_settings(denied, domains_of(network)))
 
 
 # --- the session ------------------------------------------------------------------------
@@ -541,6 +541,52 @@ class Recorder(planner_trial.Recorder):
         )
 
 
+def session_env(
+    work: Path, network: str, planner: dict[str, str | None], prefetch: bool, delays: bool = False
+) -> dict[str, str]:
+    """The environment the session's commands see, whoever holds the session."""
+    # Empty, not inherited: the runner's own `uv run --with` environment would make every
+    # `uv run gpx-to-trip` open with uv's "VIRTUAL_ENV does not match" warning, read by
+    # the planner as part of each response (slice 9b, item 6).
+    env = {"UV_OFFLINE": "1", "VIRTUAL_ENV": ""}
+    for key, name in (
+        ("model", "GPX_TO_TRIP_PLANNER_MODEL"),
+        ("effort", "GPX_TO_TRIP_PLANNER_EFFORT"),
+    ):
+        if planner.get(key):
+            env[name] = str(planner[key])
+    # The requests' contact, the runner's own where it sets one (D-80).
+    env |= planner_trial.contact_env()
+    if network == "recorded":
+        env["GPX_TO_TRIP_RECORDINGS"] = str(recordings_of(work))
+        if delays:
+            env["GPX_TO_TRIP_RECORDED_DELAYS"] = "on"
+    if not prefetch:
+        env["GPX_TO_TRIP_PREFETCH"] = "off"
+    if planner.get("cache_ttl"):
+        env["CLAUDE_CODE_PROMPT_CACHE_TTL"] = str(planner["cache_ttl"])
+    return env
+
+
+def web_setup(
+    work: Path,
+    results: Path,
+    source: Path,
+    network: str,
+    planner: dict[str, str | None],
+    prefetch: bool,
+    delays: bool = False,
+) -> dict[str, Any]:
+    """The same session for the web UI's server to start: `session.launch.Setup`'s fields."""
+    chosen = {key: planner[key] for key in ("model", "effort") if planner.get(key)}
+    return {
+        "denied": [str(path) for path in hidden_paths(work, results, source)],
+        "domains": domains_of(network),
+        "env": session_env(work, network, planner, prefetch, delays),
+        **chosen,
+    }
+
+
 def session_options(
     recorder: Recorder,
     work: Path,
@@ -549,6 +595,7 @@ def session_options(
     network: str,
     planner: dict[str, str | None],
     prefetch: bool = True,
+    delays: bool = False,
 ):
     """The session's options, the planner on ``planner``'s model and effort.
 
@@ -566,24 +613,7 @@ def session_options(
             ("PostToolUseFailure", "failed"),
         )
     }
-    # Empty, not inherited: the runner's own `uv run --with` environment would make every
-    # `uv run gpx-to-trip` open with uv's "VIRTUAL_ENV does not match" warning, read by
-    # the planner as part of each response (slice 9b, item 6).
-    env = {"UV_OFFLINE": "1", "VIRTUAL_ENV": ""}
-    for key, name in (
-        ("model", "GPX_TO_TRIP_PLANNER_MODEL"),
-        ("effort", "GPX_TO_TRIP_PLANNER_EFFORT"),
-    ):
-        if planner.get(key):
-            env[name] = str(planner[key])
-    # The requests' contact, the runner's own where it sets one (D-80).
-    env |= planner_trial.contact_env()
-    if network == "recorded":
-        env["GPX_TO_TRIP_RECORDINGS"] = str(recordings_of(work))
-    if not prefetch:
-        env["GPX_TO_TRIP_PREFETCH"] = "off"
-    if planner.get("cache_ttl"):
-        env["CLAUDE_CODE_PROMPT_CACHE_TTL"] = str(planner["cache_ttl"])
+    env = session_env(work, network, planner, prefetch, delays)
     tools = TOOLS
     return ClaudeAgentOptions(
         cwd=str(work),
@@ -616,6 +646,16 @@ def recording_sources(scenario: dict, repo: Path = REPO) -> tuple[Path, Path]:
     return repo / "tests" / "fixtures" / "recordings" / stem, repo.parent / "recordings" / stem
 
 
+def untimed_recordings(folders: tuple[Path, ...]) -> list[str]:
+    """The map answers a run with delays could not hold back, a later folder's file winning."""
+    found = {path.name: path for folder in folders for path in folder.glob("overpass-*.json")}
+    return [
+        name
+        for name, path in sorted(found.items())
+        if any("took_s" not in a for a in json.loads(path.read_text("utf-8"))["attempts"])
+    ]
+
+
 def recording_misses(run: Path | None) -> list[str]:
     """The run's calls a recording had no answer for, by command: holes, not findings (D-100)."""
     if run is None or not (run / "events.jsonl").is_file():
@@ -643,32 +683,58 @@ def closed(run: Path | None) -> bool:
     return manifest.get("status") not in (None, "in_progress")
 
 
+class SdkTalk:
+    """The conversation over the SDK's client, as a session with no server between."""
+
+    def __init__(self, options, recorder: Recorder) -> None:
+        from claude_agent_sdk import ClaudeSDKClient
+
+        self._client = ClaudeSDKClient(options=options)
+        self._recorder = recorder
+
+    async def __aenter__(self) -> Self:
+        await self._client.__aenter__()
+        return self
+
+    async def __aexit__(self, *problem: object) -> None:
+        await self._client.__aexit__(*problem)
+
+    async def say(self, text: str, kind: str) -> bool:
+        import anyio
+
+        self._recorder.start(text, kind)
+        await self._client.query(text)
+        with anyio.fail_after(MESSAGE_LIMIT_S):
+            async for streamed in self._client.receive_response():
+                self._recorder.take(streamed)
+        return True
+
+    async def own_turn(self, seconds: float) -> bool:
+        """The turn a background task's notification starts; False where none came in time."""
+        import anyio
+
+        self._recorder.resume()
+        with anyio.move_on_after(seconds) as scope:
+            async for streamed in self._client.receive_response():
+                self._recorder.take(streamed)
+        if scope.cancelled_caught:
+            self._recorder.messages.pop()
+            return False
+        return True
+
+
 async def converse(
-    scenario: dict, options, recorder: Recorder, work: Path, rider_cwd: Path, rider_name: str
+    scenario: dict,
+    talk: SdkTalk | smoke_web.WebTalk,
+    recorder: Recorder,
+    work: Path,
+    rider_cwd: Path,
+    rider_name: str,
 ) -> dict[str, Any]:
     """The opening, then a rider message per reply until the run closes or a cap stops it."""
-    import anyio
-    from claude_agent_sdk import ClaudeSDKClient
-
     fired: list[dict] = []
     rider_calls: list[dict] = []
     outcome = {"stop": None, "wrapped_up": False, "caps": []}
-
-    async def read(client) -> None:
-        with anyio.fail_after(MESSAGE_LIMIT_S):
-            async for streamed in client.receive_response():
-                recorder.take(streamed)
-
-    async def wait_for_task(client) -> bool:
-        """The turn a background task's notification starts; False where none came in time."""
-        recorder.resume()
-        with anyio.move_on_after(PROGRESS_S) as scope:
-            async for streamed in client.receive_response():
-                recorder.take(streamed)
-        if scope.cancelled_caught:
-            recorder.messages.pop()
-            return False
-        return True
 
     async def ask_rider(due: str | None, wrap: bool, turn: dict | None) -> dict[str, Any]:
         """The rider model's next message, one retry on a reply with no JSON; its call kept."""
@@ -691,23 +757,19 @@ async def converse(
         )
         return answer
 
-    async with ClaudeSDKClient(options=options) as client:
+    async with talk:
         recorder.sent = time.monotonic()
-        recorder.start(scenario["opening"], "opening")
-        await client.query(scenario["opening"])
-        await read(client)
+        await talk.say(scenario["opening"], "opening")
         while True:
             last = recorder.messages[-1].get("reply") or ""
             while recorder.open_tasks and "?" not in last:
-                if not await wait_for_task(client):
+                if not await talk.own_turn(PROGRESS_S):
                     if caps_reached(scenario, recorder, time.monotonic() - recorder.sent, 1.0):
                         break
                     ping = await ask_rider(PROGRESS_SAY, False, None)
                     if ping["reply"] is None:
                         break
-                    recorder.start(ping["reply"], "progress")
-                    await client.query(ping["reply"])
-                    await read(client)
+                    await talk.say(ping["reply"], "progress")
                 last = recorder.messages[-1].get("reply") or ""
             run = find_run(work)
             wall = time.monotonic() - recorder.sent
@@ -727,9 +789,8 @@ async def converse(
                 break
             if turn:
                 fired.append({"id": turn["id"], "at_message": len(rider_calls) + 1})
-            recorder.start(answer["reply"], "rider")
-            await client.query(answer["reply"])
-            await read(client)
+            if not await talk.say(answer["reply"], "rider") and turn:
+                fired.pop()  # the planner wrote meanwhile, so the turning point is still due
     if outcome["wrapped_up"] and outcome["stop"] == "closed":
         outcome["stop"] = "wrapped_up"
     return {**outcome, "fired": fired, "rider_calls": rider_calls}
@@ -827,6 +888,33 @@ def grade(scenario: dict, run: Path | None, recorder: Recorder) -> dict[str, Any
     }
 
 
+def rows_of(transcript: Path) -> list[dict]:
+    return list(export_dialogue.rows_of([r for _, r in export_dialogue.main_chain(transcript)]))
+
+
+def take_transcript(recorder: Recorder, transcript: Path) -> None:
+    """What the SDK's messages tell of a session, read from its transcript: a server held it."""
+    if not transcript.is_file():
+        return
+    records = [record for _, record in export_dialogue.main_chain(transcript)]
+    recorder.calls = smoke_web.calls_of(records)
+    recorder.init |= {
+        "claude_code_version": next((r["version"] for r in records if r.get("version")), None),
+        "model": next(
+            (r["message"].get("model") for r in records if r["type"] == "assistant"), None
+        ),
+    }
+    spends = session_cost.session_cost(transcript)
+    by_model: dict[str, float] = {}
+    for (_, model), spend in spends.items():
+        if spend.total_usd is not None:
+            by_model[model] = by_model.get(model, 0) + spend.total_usd
+    recorder.result = {
+        "total_cost_usd": session_cost.total(spends),
+        "model_usage": {model: {"costUSD": usd} for model, usd in by_model.items()},
+    }
+
+
 async def run_once(
     scenario: dict,
     number: int,
@@ -837,12 +925,14 @@ async def run_once(
     probes_state: str,
     planner: dict[str, str | None],
     prefetch: bool,
+    web: bool,
+    delays: bool = False,
 ) -> dict[str, Any]:
     """One smoke run: the fresh worktree, the conversation, the grading; the run kept in results."""
     from claude_agent_sdk import ClaudeSDKError
 
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    work, copied = fresh_worktree(REPO.parent, stamp)
+    work, copied = fresh_worktree(REPO.parent, stamp, web)
     if network == "recorded":
         for folder in recording_sources(scenario):
             shutil.copytree(folder, recordings_of(work), dirs_exist_ok=True)
@@ -850,17 +940,37 @@ async def run_once(
     rider_cwd.mkdir(parents=True, exist_ok=True)
     (PROJECTS / worker_trial._project_folder(rider_cwd)).mkdir(parents=True, exist_ok=True)
     recorder = Recorder()
-    options = session_options(recorder, work, results, source, network, planner, prefetch)
+
+    def transcript_of(session: str) -> Path:
+        return PROJECTS / worker_trial._project_folder(work) / f"{session}.jsonl"
+
+    if web:
+        setup = web_setup(work, results, source, network, planner, prefetch, delays)
+        talker = smoke_web.WebTalk(
+            smoke_web.Server(work, setup, results / f"server-{stamp}"),
+            recorder,
+            transcript_of,
+            rows_of,
+            lambda transcript: transcript_stats.session_stats(transcript)[0].output_tokens,
+            MESSAGE_LIMIT_S,
+        )
+    else:
+        talker = SdkTalk(
+            session_options(recorder, work, results, source, network, planner, prefetch, delays),
+            recorder,
+        )
     started = planner_trial._now()
     error, talk = None, {"stop": "error", "fired": [], "rider_calls": [], "caps": []}
     try:
-        talk = await converse(scenario, options, recorder, work, rider_cwd, rider_name)
-    except (TimeoutError, ClaudeSDKError) as exc:  # kept as far as it went
+        talk = await converse(scenario, talker, recorder, work, rider_cwd, rider_name)
+    except (TimeoutError, ClaudeSDKError, smoke_web.WebError) as exc:  # kept as far as it went
         error = f"{type(exc).__name__}: {exc}"
     wall = time.monotonic() - recorder.sent
     run = find_run(work)
     session = recorder.init.get("session_id")
-    transcript = PROJECTS / worker_trial._project_folder(work) / f"{session}.jsonl"
+    transcript = transcript_of(session)
+    if web:
+        take_transcript(recorder, transcript)
     graded = grade(scenario, run, recorder)
     register = graded["register_probes"]
     misses = recording_misses(run)
@@ -885,6 +995,8 @@ async def run_once(
             **versions(scenario, work, rider_name),
             "network": network,
             **({} if prefetch else {"prefetch": "off"}),
+            **({"recorded_delays": "on"} if delays else {}),
+            **({"held_by": "web"} if web else {}),
             **({"cache_ttl": planner["cache_ttl"]} if planner.get("cache_ttl") else {}),
             "model": recorder.init.get("model"),
             "effort": planner.get("effort"),
@@ -924,6 +1036,9 @@ async def run_once(
         "dialogue": recorder.dialogue,
         "rider": talk["rider_calls"],
     }
+    if web:
+        record["web"] = talker.record()
+        record["dollars"]["estimated"] = True
     record["stages_opened"] = len(record["calls_opened"])
     record["python_reads"] = len(record["python_read_calls"])
     if run is not None:
@@ -1022,7 +1137,9 @@ def compare(baseline: dict | None, current: dict, caps: dict | None = None) -> l
             "scenario",
             "network",
             "prefetch",
+            "recorded_delays",
             "cache_ttl",
+            "held_by",
             "model",
             "effort",
             "claude_code",
@@ -1072,6 +1189,8 @@ async def run_set(
     stamp: str,
     planner: dict[str, str | None],
     prefetch: bool,
+    web: bool,
+    delays: bool = False,
 ) -> list[dict]:
     out = []
     for number in range(1, trials + 1):
@@ -1085,6 +1204,8 @@ async def run_set(
             probes_state,
             planner,
             prefetch,
+            web,
+            delays,
         )
         _write(results / f"smoke-{scenario['id']}-{stamp}-run-{number}.json", record)
         out.append(record)
@@ -1093,6 +1214,7 @@ async def run_set(
             f"  run {number}: {record['stop']}, {record['reliability']}, "
             f"{cost_.get('output_tokens')} output, {record['time']['wall_s']} s, "
             f"{record['rider_messages']} rider messages, labels {record['labels']}"
+            + (f", web {record['web']}" if web else "")
             + (f", error {record['error']}" if record["error"] else ""),
             file=sys.stderr,
         )
@@ -1107,6 +1229,14 @@ def main(argv: list[str]) -> int:
         "--no-prefetch",
         action="store_true",
         help="Switch the prefetch off for the session: nothing fetched ahead of the workers.",
+    )
+    parser.add_argument(
+        "--recorded-delays",
+        action="store_true",
+        help=(
+            "With --network recorded: hold each map answer back for as long as the server took "
+            "over it, so the planner waits as in a live run. Needs recordings made with --timed."
+        ),
     )
     parser.add_argument("--rider-model", default=rider_model.RIDER_MODEL)
     parser.add_argument(
@@ -1124,12 +1254,19 @@ def main(argv: list[str]) -> int:
         choices=("5m", "1h"),
         help="The planner's prompt cache lifetime (default: Claude Code's automatic one).",
     )
+    parser.add_argument(
+        "--web",
+        action="store_true",
+        help="Hold the conversation with the web UI's server, restarted once on the way.",
+    )
     parser.add_argument("--trials", type=int, default=TRIALS)
     parser.add_argument("--skip-probes", action="store_true", help="Start even on a missed probe.")
     parser.add_argument("--set", type=Path, help="Compare a set already written; run nothing.")
     parser.add_argument("--against", type=Path, help="An earlier set to compare with.")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    if args.recorded_delays and args.network != "recorded":
+        parser.error("--recorded-delays needs --network recorded: a live run has its own waits")
     try:
         scenario = load_scenario(args.scenario)
     except (OSError, ValueError) as exc:
@@ -1174,6 +1311,16 @@ def main(argv: list[str]) -> int:
                     file=sys.stderr,
                 )
                 return 1
+            untimed = (
+                untimed_recordings(recording_sources(scenario)) if args.recorded_delays else []
+            )
+            if untimed:
+                print(
+                    f"{len(untimed)} map answer(s) hold no time, {untimed[0]} among them: record "
+                    "them from a live run with record_responses.py --timed (testing § 13)",
+                    file=sys.stderr,
+                )
+                return 1
         import anyio
 
         rows = anyio.run(planner_trial.run_probe, results, source)
@@ -1196,6 +1343,8 @@ def main(argv: list[str]) -> int:
                 "cache_ttl": args.cache_ttl,
             },
             not args.no_prefetch,
+            args.web,
+            args.recorded_delays,
         )
         current = summary(scenario, runs)
         current["run_files"] = [

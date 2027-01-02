@@ -7,21 +7,14 @@ saved plan is a grader's test, tests/scripts/test_grade_run.py.
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 import stat
-import sys
 from pathlib import Path
 
 import pytest
-from helpers.paths import REPO_ROOT
 
-SCRIPT = REPO_ROOT / "scripts" / "runtime" / "export_dialogue.py"
-_spec = importlib.util.spec_from_file_location("export_dialogue", SCRIPT)
-export = importlib.util.module_from_spec(_spec)
-sys.modules["export_dialogue"] = export
-_spec.loader.exec_module(export)
+from gpx_to_trip_tools import export_dialogue as export
 
 RUN = "20261121T100200Z-single-day"
 
@@ -153,10 +146,10 @@ def test_the_dialogue_is_the_riders_and_planners_text_from_the_first_naming_to_t
     until = export._instant("2026-11-21T10:10:00+00:00")
     assert export.dialogue(_transcript(tmp_path, _session()), run, until) == [
         {"ts": _at(1), "role": "rider", "text": "@track.gpx full day,\nstart 9:00"},
-        {"ts": _at(3), "role": "planner", "text": "What date?"},
+        {"ts": _at(3), "role": "planner", "text": "What date?", "ends_turn": False},
         {"ts": _at(5), "role": "rider", "text": "Monday, «Przełęcz»  as  typed\n"},
         {"ts": _at(8), "role": "rider", "text": "why <system-reminder> in my own words?"},
-        {"ts": _at(9), "role": "planner", "text": "Closing."},
+        {"ts": _at(9), "role": "planner", "text": "Closing.", "ends_turn": False},
     ]
 
 
@@ -183,6 +176,46 @@ def test_a_queued_message_and_a_rejections_reason_are_the_riders(tmp_path, run):
         ("rider", "also the lake, 20 min"),
         ("rider", "keep the 10 minutes"),
     ]
+
+
+def _stopping(record, reason):
+    record["message"]["stop_reason"] = reason
+    return record
+
+
+def test_a_planner_row_says_whether_the_planner_stopped_there(tmp_path, run):
+    call = {"type": "tool_use", "name": "Bash", "input": {"command": f"R=runs/{RUN}"}}
+    records = [
+        _invoked(1, "@track.gpx"),
+        _stopping(_planner(2, _text("I'll read the route."), call), "tool_use"),
+        _stopping(_planner(3, _text("Which night?")), "end_turn"),
+        _user(4, "the first"),
+    ]
+    rows = export.dialogue(_transcript(tmp_path, records), run)
+    assert [row.get("ends_turn") for row in rows] == [None, False, True, None]
+
+
+def test_the_mark_of_a_stopped_turn_is_not_the_riders(tmp_path, run):
+    """As a headless session writes it: a user record with no origin."""
+    said = "Why «[Request interrupted by user]»?"
+    marks = ["[Request interrupted by user]", "[Request interrupted by user for tool use]"]
+    records = [
+        _user(1, f"plan runs/{RUN}", origin=None, entrypoint="sdk-py"),
+        *(_user(2, mark, origin=None, entrypoint="sdk-py") for mark in marks),
+        _user(3, said, origin=None, entrypoint="sdk-py"),
+    ]
+    rows = export.dialogue(_transcript(tmp_path, records), run)
+    assert [row["text"] for row in rows] == [f"plan runs/{RUN}", said]
+
+
+def test_a_line_the_session_is_still_writing_is_left_for_later(tmp_path, run):
+    whole = _transcript(tmp_path, [_invoked(1, "@track.gpx"), _planner(2, _text(f"runs/{RUN}"))])
+    rows = export.dialogue(whole, run)
+    line = json.dumps(_planner(3, _text("Przełęcz")), ensure_ascii=False).encode()
+    middle = line.index("ł".encode()) + 1  # inside a letter
+    with whole.open("ab") as stream:
+        stream.write(line[:middle])
+    assert export.dialogue(whole, run) == rows
 
 
 def test_a_session_without_plan_trip_starts_at_the_riders_message_before_the_run(tmp_path, run):

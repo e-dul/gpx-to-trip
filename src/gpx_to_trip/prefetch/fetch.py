@@ -32,10 +32,12 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 from collections.abc import Callable, Collection, Sequence
+from contextlib import nullcontext, suppress
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
 from gpx_to_trip.constants.network import (
+    FETCH_TIMEOUT_S,
     MAX_BODY_BYTES,
     MIN_INTERVAL_S,
     REFUSED_STATUSES,
@@ -48,35 +50,55 @@ from gpx_to_trip.prefetch.geosearch import (
     Transport,
     geosearch_reach,
     geosearch_url,
+    hits_in,
     linkless,
     search,
     verdicts,
 )
-from gpx_to_trip.prefetch.pace import Pace, lane, retry_wait, wikimedia
+from gpx_to_trip.prefetch.pace import (
+    Held,
+    Pace,
+    SharedTurns,
+    asked_wait,
+    lane,
+    retry_wait,
+    wikimedia,
+)
 from gpx_to_trip.prefetch.page import homepage, page_text, read_response
+from gpx_to_trip.ranking.order import cluster_places
 from gpx_to_trip.types.local_facts import LocalFacts
-from gpx_to_trip.types.network import Carried, Earlier, Fetched, Prefetched, Refused
+from gpx_to_trip.types.network import (
+    Carried,
+    Earlier,
+    Fetched,
+    Prefetched,
+    Refused,
+    ResponseCache,
+    SearchedEarly,
+)
 from gpx_to_trip.utils.network import user_agent
 
 __all__ = [
+    "alternatives_searched",
     "beside",
     "chosen",
     "host",
     "http_get",
+    "paced_get",
     "picks",
     "prefetch",
     "prefetch_all",
     "ranking_lang",
     "references",
+    "search_early",
     "summary_url",
 ]
 
-# Per fetch. A summary answers in well under a second; a slow operator site is
-# given up on rather than waited for, and the failure is recorded.
-_FETCH_TIMEOUT_S = 10.0
+# A slow operator site is given up on sooner than Wikimedia, and the failure is recorded.
+_WEBSITE_TIMEOUT_S = 5.0
 
 
-def http_get(url: str, timeout_s: float = _FETCH_TIMEOUT_S) -> tuple[int, str, str]:
+def http_get(url: str, timeout_s: float = FETCH_TIMEOUT_S) -> tuple[int, str, str]:
     """GET ``url``: the HTTP status, the content type and the body as text."""
     request = urllib.request.Request(url, headers={"User-Agent": user_agent()})
     with urllib.request.urlopen(request, timeout=timeout_s) as response:
@@ -130,15 +152,21 @@ def references(place: RankedPlace, lang: str, *, geosearch: bool = False) -> lis
     return found
 
 
-class _Refusal(Exception):
+class FetchRefused(Exception):
     """A refused request not retried, or refused again: the fetch fails with it."""
 
     def __init__(self, message: str):
         super().__init__(message)
 
 
-def _get(
-    url: str, transport: Transport, timeout_s: float, pace: Pace, refusals: list[Refused]
+def paced_get(
+    url: str,
+    transport: Transport,
+    timeout_s: float,
+    pace: Pace,
+    refusals: list[Refused],
+    *,
+    geosearch: bool = False,
 ) -> tuple[int, str, str]:
     """One request in its turn; a Wikimedia refusal waited out and tried once more (D-80).
 
@@ -147,9 +175,11 @@ def _get(
     not retried. A website is never retried.
     """
     retried = wikimedia(url)
+    if not retried:
+        timeout_s = min(timeout_s, _WEBSITE_TIMEOUT_S)
     for attempt in range(2):
         retry_after: str | None = None
-        with pace.request(url):
+        with pace.request(url, geosearch=geosearch):
             try:
                 status, content_type, body = transport(url, timeout_s)
             except urllib.error.HTTPError as exc:
@@ -159,12 +189,13 @@ def _get(
                 retry_after = exc.headers.get("Retry-After") if exc.headers else None
         if status not in REFUSED_STATUSES or not retried:
             return status, content_type, body
+        pace.hold(url, asked_wait(retry_after))
         wait = None if attempt else retry_wait(retry_after)
         refusals.append(Refused(status, None, retry_after, wait, not attempt and wait is None))
         if wait is None:
             break
-        pace.backoff(url, wait)
-    raise _Refusal(f"HTTP {status}, refused" + (" again" if len(refusals) > 1 else ""))
+        pace.backoff(url, wait, geosearch=geosearch)
+    raise FetchRefused(f"HTTP {status}, refused" + (" again" if len(refusals) > 1 else ""))
 
 
 def _one(
@@ -184,7 +215,7 @@ def _one(
     try:
         if url.startswith("wikidata:"):
             _, lang, entity_url = url.split(":", 2)
-            status, _, body = _get(entity_url, transport, timeout_s, pace, refusals)
+            status, _, body = paced_get(entity_url, transport, timeout_s, pace, refusals)
             if status >= 400:
                 raise LookupError(f"HTTP {status}")
             entity = next(iter(json.loads(body)["entities"].values()))
@@ -192,13 +223,21 @@ def _one(
             if not link:
                 raise LookupError(f"the Wikidata entity has no {lang} Wikipedia article")
             url = summary_url(lang, link["title"])
-        status, content_type, body = _get(url, transport, timeout_s, pace, refusals)
+        status, content_type, body = paced_get(url, transport, timeout_s, pace, refusals)
         retrieved = clock()
         if status >= 400:
             raise LookupError(f"HTTP {status}")
         title, first, extract = read_response(kind, body)
         text = page_text(body, url) if kind == "website" else None
-    except (urllib.error.URLError, OSError, ValueError, LookupError, KeyError, _Refusal) as exc:
+    except (
+        urllib.error.URLError,
+        OSError,
+        ValueError,
+        LookupError,
+        KeyError,
+        FetchRefused,
+        Held,
+    ) as exc:
         # A failure's time is the clock's too, so a replayed one is the recording's.
         retrieved = clock()
         ended = time.perf_counter()
@@ -212,7 +251,9 @@ def _one(
             None,
             None,
             None,
-            f"{type(exc).__name__}: {exc}" if not isinstance(exc, _Refusal) else str(exc),
+            f"{type(exc).__name__}: {exc}"
+            if not isinstance(exc, FetchRefused | Held)
+            else str(exc),
             round(ended - started, 3),
             retrieved,
             requested=requested if requested != url else None,
@@ -248,7 +289,7 @@ def prefetch(
     lang: str,
     transport: Transport | None = None,
     sleep: Callable[[float], None] | None = None,
-    timeout_s: float = _FETCH_TIMEOUT_S,
+    timeout_s: float = FETCH_TIMEOUT_S,
     clock: Callable[[], datetime] | None = None,
     geosearch: Collection[str] = (),
 ) -> list[Fetched]:
@@ -277,12 +318,18 @@ class _Job:
     result: Fetched | None = None
 
 
+# What a geosearch's answer is kept under in the cache, beside its URL (D-80c).
+_GEOSEARCH_CACHE = "wikipedia-geosearch"
+
+
 @dataclass
 class _Search:
     """A geosearch at its place in the planned order: to send, or carried from the run."""
 
     url: str
     carried: Geosearch | None = None
+    # When the cache's answer was fetched, where it gave it.
+    cached_at: datetime | None = None
     result: tuple[list[GeosearchAttempt], list[dict] | None, str | None] | None = None
 
 
@@ -312,6 +359,7 @@ def _run(
     timeout_s: float,
     clock: Callable[[], datetime],
     origin: float,
+    cache: ResponseCache | None = None,
 ) -> None:
     """Send the searches and fetch the pages: in order, or each lane in its own threads.
 
@@ -321,15 +369,39 @@ def _run(
     """
 
     def one_search(found: _Search) -> None:
-        found.result = search(found.url, get, pace, timeout_s, clock)
+        if cache is None:
+            found.result = search(found.url, get, pace, timeout_s, clock)
+            return
+
+        def kept() -> tuple[list[dict], str] | None:
+            entry = cache.get(_GEOSEARCH_CACHE, found.url, clock())
+            hits = hits_in(entry.body) if entry is not None else None
+            if entry is None or hits is None:
+                return None
+            found.cached_at = entry.fetched_at
+            return hits, entry.body
+
+        def keep(hits: list[dict], body: str) -> None:
+            # An answer, never a failure; a cache that cannot be written fails nothing.
+            with suppress(OSError):
+                cache.put(_GEOSEARCH_CACHE, found.url, body, empty=not hits, now=clock())
+
+        # Before its turn too, so an answer in hand waits for no one.
+        answer = kept()
+        found.result = (
+            ([], *answer)
+            if answer is not None
+            else search(found.url, get, pace, timeout_s, clock, kept, keep)
+        )
 
     def one_job(job: _Job) -> None:
         fetched = _one(job.refs[0], job.kind, job.url, get, timeout_s, clock, pace, origin)
         job.result = replace(fetched, candidate_refs=list(job.refs), found_by=job.found_by)
 
     if not pace.concurrent:
-        for found in searches:
-            one_search(found)
+        with pace.ahead() if searches else nullcontext():
+            for found in searches:
+                one_search(found)
         for job in jobs:
             one_job(job)
         return
@@ -344,13 +416,14 @@ def _run(
         queue = iter(tasks)
         lock = threading.Lock()
 
-        def worker(queue=queue, lock=lock) -> None:
-            while True:
-                with lock:
-                    task = next(queue, None)
-                if task is None:
-                    return
-                task()
+        def worker(queue=queue, lock=lock, searching=name == "geosearch") -> None:
+            with pace.ahead() if searching else nullcontext():
+                while True:
+                    with lock:
+                        task = next(queue, None)
+                    if task is None:
+                        return
+                    task()
 
         for _ in range(WIKIMEDIA_IN_FLIGHT if name == "wikimedia" else 1):
             threads.append(threading.Thread(target=worker, daemon=True))
@@ -366,13 +439,17 @@ def prefetch_all(
     lang: str,
     transport: Transport | None = None,
     sleep: Callable[[float], None] | None = None,
-    timeout_s: float = _FETCH_TIMEOUT_S,
+    timeout_s: float = FETCH_TIMEOUT_S,
     clock: Callable[[], datetime] | None = None,
     geosearch: Collection[str] = (),
     earlier: Earlier | None = None,
     homepage: Callable[[RankedPlace, str], str | None] | None = None,
     concurrent: bool | None = None,
     monotonic: Callable[[], float] = time.monotonic,
+    pace: Pace | None = None,
+    cache: ResponseCache | None = None,
+    shared: SharedTurns | None = None,
+    planner_waits: bool = True,
 ) -> Prefetched:
     """Fetch every reference of ``places`` not already in the run, paced (D-80).
 
@@ -386,18 +463,25 @@ def prefetch_all(
 
     The pace is ``prefetch.pace``'s: concurrent against the network, in the
     order planned where a ``transport`` is given (a test, a replay), unless
-    ``concurrent`` says otherwise; ``monotonic`` is the pace's clock. ``clock``
-    says when an answer arrived, now by default; a replayed one takes its
-    recording's fetch time (D-100).
+    ``concurrent`` says otherwise; ``monotonic`` is the pace's clock. A caller
+    making several calls gives them one ``pace`` in place of those, so they
+    share its budget. ``clock`` says when an answer arrived, now by default; a
+    replayed one takes its recording's fetch time (D-100). ``cache`` holds
+    geosearches' raw answers across runs: one it gives is judged by the name
+    rule as a fresh one is, and sends nothing (D-80c). ``shared`` is the pace
+    kept with the other commands, where there is one; without
+    ``planner_waits`` the searches are a background's and give way there (D-80b).
     """
     get = transport or http_get
     now = clock or _now
     before = earlier or Earlier()
-    pace = Pace(
+    pace = pace or Pace(
         sleep=sleep or time.sleep,
         interval_s=MIN_INTERVAL_S,
         concurrent=transport is None if concurrent is None else concurrent,
         monotonic=monotonic,
+        shared=shared,
+        planner_waits=planner_waits,
     )
     origin = time.perf_counter()
     done = Prefetched()
@@ -425,8 +509,11 @@ def prefetch_all(
             _plan(jobs, before, (position, 0), kind, url, "tag", place.ref)
 
     sent = [found for found in searches.values() if found.carried is None]
-    _run(sent, [j for j in jobs.values() if not j.carried], get, pace, timeout_s, now, origin)
-    done.searches_made = len(sent)
+    pages = [j for j in jobs.values() if not j.carried]
+    _run(sent, pages, get, pace, timeout_s, now, origin, cache)
+    done.searches_made = sum(
+        1 for found in sent if found.cached_at is None or (found.result and found.result[0])
+    )
 
     # The geosearches judged in the order planned; an accepted article's
     # summary is a page of its own, at the search's place in the order.
@@ -441,6 +528,8 @@ def prefetch_all(
         else:
             attempts, hits, body = found.result or ([], None, None)
         record = verdicts(place, found.url, lang, attempts, hits)
+        if found.cached_at is not None:
+            record = record.model_copy(update={"cached_at": found.cached_at})
         done.geosearches.append(record)
         if body is not None:
             done.bodies[place.ref] = body
@@ -456,7 +545,58 @@ def prefetch_all(
             done.planned.append(Carried((job.found_by, job.url), list(job.refs)))
         elif job.result is not None:
             done.planned.append(job.result)
+    done.pace_alone = pace.alone
     return done
+
+
+def search_early(
+    places: Sequence[RankedPlace],
+    *,
+    lang: str,
+    cache: ResponseCache,
+    shared: SharedTurns | None = None,
+    transport: Transport | None = None,
+    sleep: Callable[[float], None] | None = None,
+) -> SearchedEarly:
+    """Geosearch the linkless ``places`` into ``cache``, in order, and fetch nothing else (D-80c).
+
+    What a later prefetch finds there it need not ask. No one waits for it, so
+    its searches give way to any other command's; one that fails is left for
+    the prefetch to ask again.
+    """
+    pace = Pace(
+        sleep=sleep or time.sleep,
+        interval_s=MIN_INTERVAL_S,
+        concurrent=False,
+        shared=shared,
+        planner_waits=False,
+    )
+    urls = dict.fromkeys(
+        url
+        for place in places
+        for kind, url in references(place, lang, geosearch=True)
+        if kind == "geosearch"
+    )
+    searches = [_Search(url) for url in urls]
+    _run(
+        searches,
+        [],
+        transport or http_get,
+        pace,
+        FETCH_TIMEOUT_S,
+        _now,
+        time.perf_counter(),
+        cache,
+    )
+    results = [found.result or ([], None, None) for found in searches]
+    cached = sum(found.cached_at is not None for found in searches)
+    return SearchedEarly(
+        searches=len(searches),
+        cached=cached,
+        answered=sum(hits is not None for _, hits, _ in results) - cached,
+        sent=sum(len(attempts) for attempts, _, _ in results),
+        pace_alone=pace.alone,
+    )
 
 
 def _now() -> datetime:
@@ -493,17 +633,20 @@ def picks(topic: TopicRanking) -> list[RankedPlace]:
 
 
 def beside(topic: TopicRanking) -> list[RankedPlace]:
-    """What §4.1 shows beside the sights' picks (D-78): each one's alternative, then tier 2.
+    """What §4.1 shows beside the sights' picks (D-78): each one's alternative, then the clusters' places.
 
-    Each pick's alternative in the picks' order, then each picked cluster's
-    tier 2 (a cluster whose representative is a pick). None for the services.
+    Each pick's alternative in the picks' order, then what the rider is shown
+    of each picked cluster (``cluster_places``), one whose representative is a
+    pick. None for the services.
     """
     if topic.funnel != "places_to_see":
         return []
     chosen_picks = picks(topic)
     refs = [p.alternative for p in chosen_picks if p.alternative]
     picked = {p.ref for p in chosen_picks}
-    refs += [r for c in topic.clusters if c.representative in picked for r in c.summary_tier]
+    for cluster in topic.clusters:
+        if cluster.representative in picked:
+            refs += [p.ref for p in cluster_places(cluster, topic)[0] if p.ref not in picked]
     held = (topic.place(ref) for ref in dict.fromkeys(refs))
     return [p for p in held if p is not None]
 
@@ -514,12 +657,12 @@ def chosen(ranking: CandidateRanking, lang: str) -> tuple[list[RankedPlace], set
     Per topic, what is read (``picks``): no limit and no merged order, so a
     services spread no worker researches fills no fetch (D-80). Then, after
     every topic's picks so the picks' ids hold, what §4.1 shows beside the
-    sights' picks (``beside``): the alternatives and the picked clusters' tier
-    2. A place with no reference to fetch is not a place fetched for, unless
+    sights' picks (``beside``): the alternatives and the picked clusters'
+    places. A place with no reference to fetch is not a place fetched for, unless
     it is a named sight pick or alternative with no article tag, which is
     geosearched; never a service: for a shop or a tap the articles near it are
-    villages and parishes. Tier 2 holds tagged members only, and its website
-    is not fetched.
+    villages and parishes. A cluster's place is fetched for its summary alone,
+    where it is tagged: no geosearch, and not its website.
     """
     seen: set[str] = set()
     picked: list[RankedPlace] = []
@@ -529,12 +672,13 @@ def chosen(ranking: CandidateRanking, lang: str) -> tuple[list[RankedPlace], set
         if place.ref in seen:
             return
         seen.add(place.ref)
-        if place.cluster is not None and place.rank is None:
-            # Tier 2: its summary and first line, not its website (D-78).
+        absorbed = place.cluster is not None and place.rank is None
+        if absorbed:
+            # Its summary and first line, not its website (D-78a).
             place = place.model_copy(
                 update={"tags": {k: v for k, v in place.tags.items() if k != "website"}}
             )
-        if sights and place.name and linkless(place):
+        if sights and not absorbed and place.name and linkless(place):
             geosearch.add(place.ref)
         if references(place, lang) or place.ref in geosearch:
             picked.append(place)
@@ -579,3 +723,11 @@ def store_homepage(local_facts: LocalFacts | None) -> Callable[[RankedPlace, str
         )
 
     return why
+
+
+def alternatives_searched(ranking: CandidateRanking, geosearch: Collection[str]) -> set[str]:
+    """Of the refs a call geosearches, those of the picks' alternatives (D-80c).
+
+    The planner goes on without them: what §4.1 needs first is the picks.
+    """
+    return set(geosearch) - {p.ref for topic in ranking.topics for p in picks(topic)}

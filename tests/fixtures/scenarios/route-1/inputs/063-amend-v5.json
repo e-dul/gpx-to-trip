@@ -12,7 +12,10 @@
    "Ruiny Fortu Witoszowskiego km 63.7, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
    "in Świdnica when route finish ~1h to walk around before train; 55 min (accepted: «2 + 3»)",
    "In Świdnica plan 40min for a meal in town center"
-  ]
+  ],
+  "limits": {
+   "buffer_minutes": 10.0
+  }
  },
  "quotes": {
   "mandatory_stops": {
@@ -30,5 +33,8 @@
    "replaces": "in Świdnica when route finish ~1h to walk around before train"
   }
  ],
- "source": "conversation"
+ "source": "conversation",
+ "assumed": {
+  "limits.buffer_minutes": "The planner's own figure for this trip, the rider naming none."
+ }
 }

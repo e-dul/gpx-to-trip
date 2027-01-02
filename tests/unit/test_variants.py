@@ -20,7 +20,6 @@ from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Refusal
 from gpx_to_trip.variants import (
     candidate_notes,
-    check_buffer,
     check_overnight,
     off_ride_stops_unplaced,
     propose,
@@ -53,10 +52,7 @@ def _refused(code: str, call, *args, **kwargs) -> Refusal:
     return refused.value
 
 
-def test_a_negative_buffer_and_a_multi_day_pass_without_overnight_are_refused():
-    check_buffer(None)
-    check_buffer(0.5)
-    _refused("buffer_invalid", check_buffer, -0.1)
+def test_a_multi_day_pass_without_overnight_is_refused():
     discovered = Discovered(places=[], radius_m={"food": 1200.0}, source_ids={})
     check_overnight(_request(days=1), discovered, "places/places-001.json")
     refusal = _refused(
@@ -75,7 +71,6 @@ def test_a_route_without_bins_is_not_staged():
         [],
         discovered,
         [],
-        buffer_minutes=None,
         locate=None,
         bins_path="places/route-bins-001.json",
     )
@@ -191,26 +186,3 @@ def test_a_multi_day_pass_whose_overnight_failed_is_refused_as_failed():
     refusal = _refused("overnight_not_searched", check_overnight, request, discovered, "p.json")
 
     assert "query failed" in refusal.message
-
-
-def test_the_buffer_flag_fills_only_days_with_no_buffer_stated():
-    """D-105: refused where the trip states one, or every day of a stated count does."""
-    from gpx_to_trip.models.request import TripRequest
-
-    def request(days=None, trip=None, **own):
-        return TripRequest(
-            title="T",
-            track="t.gpx",
-            default_start_time="09:00",
-            days=days,
-            limits={"buffer_minutes": trip},
-            day_terms={int(d[1:]): {"limits": {"buffer_minutes": m}} for d, m in own.items()},
-        )
-
-    check_buffer(20.0, request(days=2, d2=0.0))
-    check_buffer(20.0, request(d1=10.0, d2=10.0))
-    _refused("buffer_stated_by_rider", check_buffer, 20.0, request(trip=30.0))
-    refusal = _refused(
-        "buffer_stated_by_rider", check_buffer, 20.0, request(days=2, d1=10.0, d2=0.0)
-    )
-    assert refusal.detail["day_buffers"] == {1: 10.0, 2: 0.0}

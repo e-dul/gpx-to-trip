@@ -191,7 +191,6 @@ def _ranking(*topics):
         day=1,
         from_km=0.0,
         to_km=60.0,
-        cluster_factor=3.0,
         places="p",
         topics=list(topics),
     )
@@ -424,7 +423,7 @@ def test_a_homepage_the_caller_leaves_is_named_and_not_fetched():
     ]
 
 
-def test_the_alternatives_and_a_picked_clusters_tier_two_follow_every_pick():
+def test_the_alternatives_and_a_picked_clusters_places_follow_every_pick():
     from gpx_to_trip.models.ranking import RankedCluster, TopicRanking
     from gpx_to_trip.prefetch.fetch import chosen
 
@@ -437,21 +436,63 @@ def test_the_alternatives_and_a_picked_clusters_tier_two_follow_every_pick():
     alternative = place(2, 2)  # linkless: geosearched
     member = place(3, None, cluster="c",
                    tags={"wikipedia": "pl:Ratusz", "website": "https://ratusz.example"})  # fmt: skip
+    bare = place(4, None, cluster="c")  # shown, and never geosearched
+    past = [place(n, None, cluster="c", tags={"wikipedia": f"pl:Dom {n}"}) for n in range(5, 15)]
     topic = TopicRanking(
         worker="research-sights",
         funnel="places_to_see",
         categories=["attraction"],
         quota=1,
         spans=1,
-        places=[pick, alternative, member],
-        clusters=[RankedCluster(id="c", from_km=1, to_km=2, count=2, bins=[2], threshold=1.0,
-                                members=["node/1", "node/3"], representative="node/1",
-                                summary_tier=["node/3"])],
+        places=[pick, alternative, member, bare, *past],
+        clusters=[RankedCluster(id="c", from_km=1, to_km=2,
+                                representative="node/1",
+                                members=["node/1", *(f"node/{n}" for n in range(3, 15))])],
     )  # fmt: skip
 
     picked, geosearch, skipped = chosen(_ranking(topic), "pl")
 
-    assert [p.ref for p in picked] == ["node/1", "node/2", "node/3"]
+    # The cluster is shown to its tenth place, node/11: nothing past it is fetched (D-78a).
+    assert [p.ref for p in picked] == [
+        *(f"node/{n}" for n in (1, 2, 3)),
+        *(f"node/{n}" for n in range(5, 12)),
+    ]
     assert geosearch == {"node/2"} and skipped == []
-    # Tier 2 gets its summary, not its website (D-78).
+    # A place in a cluster gets its summary, not its website.
     assert "website" not in picked[2].tags
+
+
+def test_a_service_asking_for_a_long_wait_is_not_asked_for_the_next_page():
+    """One refusal past the ceiling: the second summary is not sent, and says why."""
+    from email.message import Message
+
+    headers = Message()
+    headers["Retry-After"] = "60"
+    calls = []
+
+    def transport(url, timeout):
+        calls.append(url)
+        raise urllib.error.HTTPError(url, 429, "Too Many Requests", headers, None)
+
+    places = [_ranked(wikipedia="pl:Zamek"), _ranked(wikipedia="pl:Kaplica")]
+    _, second = prefetch(places, lang="pl", transport=transport, sleep=lambda s: None)
+
+    assert len(calls) == 1
+    assert not second.ok and (second.error or "").startswith("not sent")
+
+
+def test_a_website_is_given_up_on_sooner_than_wikipedia():
+    asked = {}
+
+    def transport(url, timeout):
+        asked[url.split("/")[2]] = timeout
+        return 200, "application/json", SUMMARY
+
+    prefetch(
+        [_ranked(wikipedia="pl:Zamek", website="https://example.org/")],
+        lang="pl",
+        transport=transport,
+        sleep=lambda s: None,
+    )
+
+    assert asked == {"pl.wikipedia.org": 10.0, "example.org": 5.0}

@@ -370,6 +370,7 @@ _REFUSAL_REASONS = {
     "request_field_without_provenance": "a value in it is accounted for by nothing",
     "request_field_renamed": "it names a field a day's values have moved out of",
     "request_field_stated_and_assumed": "a field is recorded as both stated and assumed",
+    "request_assumption_over_rider": "an assumed value stands where the rider gave one",
     "request_decision_assumed": "a decision only the rider can make was assumed",
     "request_preferred_exceeds_max": "its preferred limit is past its own maximum",
     "request_track_not_found": "its track does not resolve to a readable file",

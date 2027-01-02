@@ -20,7 +20,8 @@ def _place(at_km: float, category: str = "water", osm_id: int = 1, **overrides) 
         "osm_id": osm_id,
         "category": category,
         "name": None,
-        "lat": 49.0,
+        # On a track due north, so places kilometres apart along it are on the ground too.
+        "lat": 49.0 + at_km / 111.195,
         "lon": 20.0,
         "at_km": at_km,
         "offset_m": 100.0,

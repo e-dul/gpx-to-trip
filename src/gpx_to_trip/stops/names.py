@@ -20,6 +20,7 @@ from collections.abc import Mapping
 from gpx_to_trip.constants.stops import STOP_LINE_FIELDS
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stops import PlannedStop, candidate_id
+from gpx_to_trip.utils.text import fold
 
 # A position stop is called by what it is for and where: its settlement says
 # where and not what (run 20261207T162340Z's table held "Świdnica" twice, a
@@ -62,6 +63,16 @@ def place_kind(what: str | None) -> str | None:
     return _PLACE_KIND.get(value, value.replace("_", " "))
 
 
+def both_names(name: str, called: str | None) -> str:
+    """The rider's word and the map's name after it: «Fort remains (Relikty …)» (D-83).
+
+    Once where there is no word, no map name, or the two are the same.
+    """
+    if not called or fold(called) == fold(name or ""):
+        return name or called or ""
+    return f"{called} ({name})" if name else called
+
+
 def shown_name(
     name: str,
     *,
@@ -71,8 +82,13 @@ def shown_name(
     at_km: float | None,
     what: str | None,
     area_km: tuple[float, float] | None = None,
+    called: str | None = None,
 ) -> str:
-    """A stop's name as a row shows it, from the values the row holds."""
+    """A stop's name as a row shows it, from the values the row holds.
+
+    Where the rider's word stands before the map's name, what the place is
+    is left out: the word says it.
+    """
     if position:
         purpose = _POSITION_PURPOSE.get(kind, "Stop")
         if settlement:
@@ -81,7 +97,9 @@ def shown_name(
             name = f"{purpose} at km {at_km:.1f}"
     # What the place is, unless the name says it already: an unnamed place is
     # named by its tag's words («Fast food (unnamed, OSM …)»).
-    words = place_kind(what)
+    both = name if position else both_names(name, called)
+    words = place_kind(what) if both == name else None
+    name = both
     said = {words, _tag_words(what)} if words else set()
     if words and not position and not any(w and w.lower() in name.lower() for w in said):
         name = f"{name} ({words})"
@@ -142,4 +160,5 @@ def planned_stop_name(stop: PlannedStop, lines: Mapping[str, str]) -> str:
         at_km=stop.at_km,
         what=stop.what,
         area_km=None if span is None else (span.from_km, span.to_km),
+        called=stop.called,
     )

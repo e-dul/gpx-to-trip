@@ -1,0 +1,44 @@
+# The web UI's server (D-111): the core never depends on it, so nothing here
+# enters the package's dependencies. One lock file, the repository's.
+[project]
+name = "gpx-to-trip-web"
+version = "0.1.11"
+description = "The web UI of GPX to Trip: a planning run in the browser."
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    # The planner's session: the server's alone, never the core's (D-111).
+    "claude-agent-sdk>=0.2.205",
+    # `fastapi.sse`, and JSON refused without its content type.
+    "fastapi>=0.170",
+    "gpx-to-trip",
+    "gpx-to-trip-tools",
+    "markdown-it-py>=3",
+    "pydantic>=2.9",
+    "uvicorn>=0.32",
+]
+
+[project.scripts]
+gpx-to-trip-web = "gpx_to_trip_web.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.27",
+    "pytest>=8.3",
+    # `scripts/testing/replay_scenario.py`, which builds the run the tests read.
+    "time-machine>=3.6",
+]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv.sources]
+gpx-to-trip = { workspace = true }
+gpx-to-trip-tools = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

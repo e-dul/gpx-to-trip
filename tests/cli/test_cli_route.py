@@ -12,6 +12,7 @@ from gpx_to_trip.constants.route import SUMMARY_PROFILE_BINS
 from gpx_to_trip.models import (
     MODELS,
 )
+from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 # --- schema ------------------------------------------------------------------
@@ -21,9 +22,10 @@ def test_schema_describes_the_request_model(capsys):
     code, envelope = _run(capsys, "schema", "--model", "trip-request")
     assert code == EXIT_OK
     assert envelope["status"] == "ok"
-    assert envelope["data"]["class"] == "TripRequest"
-    assert envelope["data"]["model"] == "trip-request"
-    schema = envelope["data"]["schema"]
+    assert list(envelope["data"]["models"]) == ["trip-request"]
+    described = envelope["data"]["models"]["trip-request"]
+    assert described["class"] == "TripRequest"
+    schema = described["schema"]
     assert set(schema["required"]) == {"title", "track", "default_start_time"}
     assert schema["additionalProperties"] is False
     assert "title" in envelope["message"]
@@ -32,14 +34,14 @@ def test_schema_describes_the_request_model(capsys):
 def test_schema_covers_models_beyond_the_request(capsys):
     code, envelope = _run(capsys, "schema", "--model", "worker-result")
     assert code == EXIT_OK
-    assert envelope["data"]["class"] == "WorkerResult"
+    assert envelope["data"]["models"]["worker-result"]["class"] == "WorkerResult"
 
 
 def test_schema_serves_every_registered_model(capsys):
     for name in MODELS:
         code, envelope = _run(capsys, "schema", "--model", name)
         assert code == EXIT_OK, name
-        assert envelope["data"]["schema"]["properties"], name
+        assert envelope["data"]["models"][name]["schema"]["properties"], name
 
 
 def test_schema_rejects_an_unknown_model(capsys):
@@ -62,8 +64,9 @@ def test_schema_example_is_a_document_the_saving_command_accepts(capsys):
     for name in EXAMPLES:
         code, envelope = _run(capsys, "schema", "--model", name, "--example")
         assert code == EXIT_OK, name
-        assert "schema" not in envelope["data"], name
-        example = envelope["data"]["example"]
+        row = envelope["data"]["models"][name]
+        assert "schema" not in row, name
+        example = row["example"]
         if name == "plan":
             # The draft carries none of the fields save-plan fills from the run.
             assert not PLAN_TOOL_FIELDS & set(example)
@@ -74,16 +77,18 @@ def test_schema_example_is_a_document_the_saving_command_accepts(capsys):
     _, envelope = _run(capsys, "schema", "--model", "request-amendment", "--example")
     amended, issues = amend_record(
         RequestRecord.model_validate(example_record()),
-        RequestAmendment.model_validate(envelope["data"]["example"]),
+        RequestAmendment.model_validate(envelope["data"]["models"]["request-amendment"]["example"]),
     )
     assert amended is not None, issues
 
     _, envelope = _run(capsys, "schema", "--model", "request-record", "--example")
-    review = review_request(RequestRecord.model_validate(envelope["data"]["example"]))
+    review = review_request(
+        RequestRecord.model_validate(envelope["data"]["models"]["request-record"]["example"])
+    )
     assert not [issue for issue in review.issues if issue.severity == "error"]
     # The three accounts side by side are what the example is for, and the
     # fields drafts got wrong without it: a list beside a string (X-22).
-    example = envelope["data"]["example"]
+    example = envelope["data"]["models"]["request-record"]["example"]
     assert example["stated"] and example["assumed"] and example["derived"]
     assert isinstance(example["request"]["preferences"]["stop_preferences"], list)
     assert isinstance(example["request"]["notes"], str)
@@ -97,6 +102,27 @@ def test_schema_example_of_a_model_without_one_is_refused(capsys):
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"no_example"}
     assert "request-record" in envelope["message"]
+
+
+@pytest.mark.parametrize("options", [[], ["--example"]])
+def test_schema_of_several_models_is_each_ones_answer_in_the_order_asked(capsys, options):
+    """D-92: one shape for one model or several, so one path reads both."""
+    names = ["stop-readings", "request-record", "stop-readings"]
+    asked = [part for name in names for part in ("--model", name)]
+    _, together = _run(capsys, "schema", *asked, *options)
+
+    apart = [_run(capsys, "schema", "--model", name, *options)[1] for name in names[:2]]
+    models = together["data"]["models"]
+    assert list(models) == names[:2]
+    assert models == {**apart[0]["data"]["models"], **apart[1]["data"]["models"]}
+    assert all(row["class"] in together["message"] for row in models.values())
+
+
+def test_schema_examples_with_a_model_that_has_none_name_it(capsys):
+    argv = ["--model", "plan", "--model", "stop-candidates", "--example"]
+    code, envelope = _run(capsys, "schema", *argv)
+    assert code == EXIT_INPUT_ERROR and _issue_codes(envelope) == {"no_example"}
+    assert "No example of stop-candidates;" in envelope["message"]
 
 
 # --- inspect-route -----------------------------------------------------------
@@ -313,3 +339,15 @@ def test_inspect_route_refuses_a_span_ending_before_it_starts(capsys, single_day
     )
     assert envelope["status"] == "error"
     assert envelope["issues"][0]["code"] == "bad_span"
+
+
+def test_schema_given_a_run_is_recorded_in_it_and_answers_the_same(capsys, tmp_path):
+    run = open_run(_new_run(capsys, tmp_path))
+    argv = ("schema", "--example", "--model", "plan", "--model", "stop-fit")
+
+    _, alone = _run(capsys, *argv)
+    code, recorded = _run(capsys, *argv, "--run", str(run.path))
+
+    assert code == EXIT_OK and recorded["data"] == alone["data"]
+    (call,) = [e for e in run.events() if e.get("command") == "schema"]
+    assert call["status"] == "ok" and call["args"]["model"] == ["plan", "stop-fit"]

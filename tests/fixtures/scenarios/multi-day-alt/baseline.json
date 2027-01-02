@@ -390,9 +390,10 @@
   [
    106,
    "propose-stages",
-   "ok",
+   "warning",
    [
-    "detour_exceeds_stop_time"
+    "detour_exceeds_stop_time",
+    "stop_without_minutes"
    ]
   ],
   [
@@ -505,11 +506,12 @@
   [
    129,
    "propose-stages",
-   "ok",
+   "warning",
    [
     "break_absorbed_by_rider_stop",
     "detour_exceeds_stop_time",
-    "food_time_below_model"
+    "food_time_below_model",
+    "stop_without_minutes"
    ]
   ],
   [

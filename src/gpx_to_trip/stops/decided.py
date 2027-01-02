@@ -15,9 +15,10 @@ from typing import Any
 
 from gpx_to_trip import hours
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
-from gpx_to_trip.hours import hours_sentence, shut_issue
+from gpx_to_trip.hours import shut_issue
 from gpx_to_trip.legs import riding_h_at_km
 from gpx_to_trip.models.stops import StopPlacement, StopWeight
+from gpx_to_trip.place_rules import sources_of
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.stops.match import detour_issue
 from gpx_to_trip.types.local_facts import LocalFacts
@@ -133,7 +134,7 @@ def place_decided(
     stop["derived"] = False
     stop["detour_min"] = round(detour, 1)
     stop["source_ids"] = sorted(
-        {*(stop.get("source_ids") or []), *discovered.source_ids.get(place.category, [])}
+        {*(stop.get("source_ids") or []), *sources_of(place, discovered.source_ids)}
     )
     if legs:
         after_h = riding_h_at_km(place.at_km, legs, leg_times)
@@ -148,26 +149,6 @@ def place_decided(
         researched=weighed,
         hours=reading,
     ).model_dump(mode="json")
-    reach = (
-        f"{place.offset_m:.0f} m off the track at km {place.at_km:.2f}, reached off the "
-        "bike: no detour counted, its time is its minutes"
-        if off_ride
-        else f"{place.offset_m:.0f} m off the track at km {place.at_km:.2f}: about "
-        f"{detour:.0f} minutes out and back at {speed_kmh:.0f} km/h, a straight-line lower "
-        "bound counted in the day beside its minutes"
-    )
-    note = (
-        f"Placed by a decision, not by the stop rule. {reach}"
-        + (
-            f"; weighted {weight.value:.2f} for being {', '.join(weight.components)}"
-            if weight.components
-            else "; no weight from its tags"
-        )
-        + ". The detour and the weight are reported here, not applied: the decision named "
-        "this place, and nothing was ranked against it."
-        + hours_sentence(reading, _research_ids(stop["source_ids"], discovered))
-    )
-    stop["notes"] = f"{stop['notes']} {note}" if stop.get("notes") else note
 
     issues: list[Issue] = []
     if not within:
@@ -242,9 +223,3 @@ def decided_place(stop: Mapping[str, Any], discovered: Discovered) -> Place | No
         if place.osm_key in references:
             return place
     return None
-
-
-def _research_ids(source_ids: Sequence[str], discovered: Discovered) -> list[str]:
-    """The stop's sources that are not a discovery pass's own register."""
-    mapped = {i for ids in discovered.source_ids.values() for i in ids}
-    return [i for i in source_ids if i not in mapped]

@@ -6,6 +6,8 @@ so each case reads as a rider's line and the pass it is matched against.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stop_candidates import (
     PlaceResolution,
@@ -14,10 +16,10 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import StopSpan, candidate_id
-from gpx_to_trip.resolve import (
+from gpx_to_trip.resolve.match import stop_window_km
+from gpx_to_trip.resolve.stops import (
     resolve_stops,
 )
-from gpx_to_trip.resolve_match import stop_window_km
 from gpx_to_trip.types.places import Place
 
 
@@ -424,6 +426,18 @@ def test_a_line_with_no_km_lists_fewer_and_counts_the_rest_by_stretch():
     assert "km 60-70: 20" in outcome.reason
 
 
+def test_a_reason_counting_a_long_tracks_stretches_stays_within_its_length():
+    """A recorded run: «Jasna Góra» on 189 km, its whole draft refused as misshapen."""
+    twins = [_place("Jasna Gora", 0.4 + n, osm_id=n) for n in (1, 2)]
+    sharing = [_place(f"Lysa Gora {n}", n * 10.0 + 5.0, osm_id=100 + n) for n in range(19)]
+    reading = _reading("Jasna Gora 10 min", name="Jasna Gora")
+
+    outcome = _one([reading], twins + sharing).candidates[0].outcome
+
+    assert isinstance(outcome, UnresolvedResolution)
+    assert outcome.considered_total == 21
+
+
 # --- a kilometre beside a town, and the order of a town's options (D-55) --------
 
 
@@ -526,3 +540,57 @@ def test_the_window_around_a_riders_kilometre_is_a_quarter_hour_at_their_speed()
 
     assert stop_window_km(stated) == 6.0
     assert stop_window_km(default) == 4.0  # A-05's 16 km/h
+
+
+# --- a town known from its places' addresses alone (D-83) -----------------------
+
+
+def _addressed(at_km: float, osm_id: int, city: str = "Kraków", category: str = "food") -> Place:
+    return replace(
+        _place(f"Bar {osm_id}", at_km, osm_id=osm_id, category=category),
+        contact={"addr:city": city},
+    )
+
+
+def test_a_line_naming_a_town_with_no_node_resolves_to_the_middle_of_its_addresses():
+    """Run `20261221T143734Z`: «No settlement in the pass is called 'Kraków'»."""
+    places = [_addressed(km, n) for n, km in enumerate((183.5, 188.0, 189.4), 1)]
+    line = "an hour in Krakow"
+
+    outcome = _one([_reading(line, settlement="Krakow")], places).candidates[0].outcome
+
+    assert isinstance(outcome, PositionResolution)
+    assert (outcome.at_km, outcome.settlement) == (188.0, "Kraków")
+
+
+def test_a_town_with_no_node_holds_a_kilometre_its_addresses_surround_and_no_other():
+    """Its addresses lie in two groups, the kilometre in the one without the middle."""
+    places = [_addressed(km, n) for n, km in enumerate((75.3, 75.5, 80.2, 80.3, 80.4), 1)]
+
+    inside = _one([_reading("a walk", settlement="Kraków", at_km=75.4)], places)
+    outside = _one([_reading("a walk", settlement="Kraków", at_km=60.0)], places)
+
+    assert inside.candidates[0].outcome.at_km == 75.4
+    assert isinstance(outside.candidates[0].outcome, UnresolvedResolution)
+    assert "its addresses around km 80.2" in outside.candidates[0].outcome.reason
+
+
+def test_one_address_is_no_town_to_resolve_to():
+    outcome = _one([_reading("a walk", settlement="Kraków")], [_addressed(5.0, 1)])
+
+    assert isinstance(outcome.candidates[0].outcome, UnresolvedResolution)
+
+
+def test_a_stretch_named_by_address_alone_adds_no_places_to_a_town_with_a_node():
+    """Nowy Targ: its node at km 5, and a stretch at km 0-1 its addresses name."""
+    places = [
+        _town("Nowy Targ", 5.0, 99),
+        _place("At the start", 0.5, osm_id=1, category="supplies"),
+        _place("In town", 5.1, osm_id=2, category="supplies"),
+    ]
+    windows = [_labelled("Nowy Targ", 0.0, 1.0), _labelled("Nowy Targ", 4.0, 6.0)]
+    reading = _reading("a shop in Nowy Targ", settlement="Nowy Targ", category="supplies")
+
+    outcome = _one([reading], places, windows=windows).candidates[0].outcome
+
+    assert [p.osm_id for p in outcome.considered] == [2]

@@ -1,0 +1,34 @@
+{
+  "name": "gpx-to-trip-web-client",
+  "private": true,
+  "version": "0.1.11",
+  "type": "module",
+  "engines": {
+    "node": ">=18.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "test": "vitest run",
+    "types": "uv run --package gpx-to-trip-web python -m gpx_to_trip_web.api.schema > openapi.json && openapi-typescript openapi.json -o src/api/schema.d.ts",
+    "types:check": "openapi-typescript openapi.json -o src/api/schema.d.ts --check"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/leaflet": "1.9",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "4.7",
+    "jsdom": "^26.1.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "5.9",
+    "vite": "6.4",
+    "vitest": "3.2"
+  }
+}

@@ -1,4 +1,4 @@
-"""Every scenario replayed under two versions of the package: what differs, and how long each took.
+"""Every scenario replayed under two versions of the package: what differs, or how long each took.
 
     uv run python scripts/testing/replay_versions.py [--ref REF] [--scenario ID ...]
         [--expect [DOC::]LINE ...] [--read-through KIND=MODULE:CLASS ...] [--repeat N] [--full]
@@ -8,13 +8,17 @@ For a change that must alter no output, such as a faster algorithm, or one
 whose every difference is named in advance (testing § 6, *Two versions*).
 Each scenario is replayed (`replay_scenario.py`) under `--ref`'s version
 (default `HEAD`) and under the working tree's, each in its own process so
-the two never share an interpreter. A version is its package *and* its
+the two never share an interpreter. Without `--repeat` several run at a time
+(`jobs`), which changes no answer; `--repeat` is for time and runs one after
+another. A version is its package *and* its
 fixtures: `--ref`'s `src/`, `tests/fixtures/` and `example/` are extracted
 with `git archive`, so a change that converts a fixture with the code replays
 each side on the inputs it reads. The harness is the working tree's in both.
 The version stamped in a run's manifest is the installed package's in both,
 since the package reads it from its metadata: a document's `tool_version`
-never tells the two apart. Then, per scenario:
+never tells the two apart. The report opens with one table over all
+scenarios, a row a key that changed, and gives the lists per scenario with
+`--full`; `--json` holds both. What is compared:
 
 - **documents**: each JSON document either replay wrote, compared as
   `replay_scenario.py --against` compares them (times, ids and the run's own
@@ -23,6 +27,10 @@ never tells the two apart. Then, per scenario:
   and the other does not. Two replays of one version differ in none, so any
   difference is the change's. A changed JSON value is cut at 80
   characters; `--full` keeps it whole;
+- **the table**: a row each key that changed, by the last key of its path,
+  with the kinds of document it is in (`<command> response` for a response),
+  its lines, its scenarios and one example; a text document's lines are one
+  row, and so are the documents and steps one side lacks;
 - **responses**: each step's whole response, as the command printed it,
   kept in `responses/<seq>-<command>.json` beside the run and compared the
   same way, step by step: what a command answers and no document holds
@@ -42,15 +50,15 @@ never tells the two apart. Then, per scenario:
 - **held**: whether each version's replay was as recorded, every property
   passing, and where it was not, the first step that failed: its command,
   the status recorded and the one returned, and the message;
-- **time**: per command, the summed `duration_ms` in each version, the code's
-  own time with no network; and each version's whole replay, its process's
-  wall and CPU time. With `--repeat N` each version is replayed N times, the
-  two alternating and the first to go swapped each round, so the machine's
-  drift (its clock under one power limit) falls on both; every figure is the
-  median of the N, the whole replay's with its range. The documents and
-  whether each version held are the first round's: two replays of one
-  version differ in none. One replay each (the default) is noise for a small
-  change; a speed-up the change was for shows.
+- **time**, with `--repeat N` alone, since times under load mislead: per
+  command, the summed `duration_ms` in each version, the code's own time with
+  no network; and each version's whole replay, its process's wall and CPU
+  time. Each version is replayed N times, the two alternating and the first
+  to go swapped each round, so the machine's drift (its clock under one power
+  limit) falls on both; every figure is the median of the N, the whole
+  replay's with its range. The documents and whether each version held are
+  the first round's: two replays of one version differ in none. One round is
+  noise for a small change; a speed-up the change was for shows.
 
 A scenario `--ref` does not hold is reported as new and compared with
 nothing.
@@ -66,9 +74,10 @@ import argparse
 import difflib
 import fnmatch
 import importlib
-import importlib.util
 import io
 import json
+import os
+import re
 import resource
 import statistics
 import subprocess
@@ -78,6 +87,7 @@ import tempfile
 import time
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -89,19 +99,12 @@ WORKTREE = "worktree"
 VERSIONED = ("src", "tests/fixtures", "example")
 # A text document's differing lines shown at most, per document.
 TEXT_LINES = 40
+# Replays at a time at most: past it the longest scenario alone is the bound.
+JOBS = 6
+# A table row's example is cut here.
+EXAMPLE = 140
 # Where a replay's responses are kept beside its run, one file a step.
 RESPONSES = "responses"
-
-
-def _script(path: str):
-    """Another script, by its path under `scripts/` without `.py`."""
-    name = path.rsplit("/", 1)[-1]
-    file = Path(__file__).resolve().parents[1] / f"{path}.py"
-    spec = importlib.util.spec_from_file_location(name, file)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules.setdefault(name, module)
-    spec.loader.exec_module(module)
-    return sys.modules[name]
 
 
 # --- one version, in its own process --------------------------------------------------
@@ -143,7 +146,10 @@ def worker(scenarios: list[Path], work: Path, root: Path = REPO) -> dict[str, An
     ``root`` is the folder a scenario's repository paths (its recordings, its
     track) are read from. A scenario ``root`` does not hold is ``absent``.
     """
-    replay_scenario = _script("testing/replay_scenario")
+    # Imported here, once `main` has put a version's package first: at the top it would
+    # bind this checkout's.
+    from gpx_to_trip_tools import replay_scenario
+
     replay_scenario.REPO = root
     grade_run = replay_scenario.grade_run
     out: dict[str, Any] = {}
@@ -235,12 +241,57 @@ def rounds(ref: str, names: list[str], scratch: Path, repeat: int) -> list[dict[
     return out
 
 
+def jobs() -> int:
+    """Replays at a time: ``JOBS``, and no more than half the machine's processors."""
+    return max(1, min(JOBS, (os.cpu_count() or 1) // 2))
+
+
+def _length(scenario: Path) -> int:
+    """How many steps a scenario's script has: its replay's length, near enough to order by."""
+    from gpx_to_trip_tools import grade_run, replay_scenario
+
+    definition = grade_run.load_scenario(scenario / "scenario.json")
+    return len(replay_scenario.steps_of(scenario / definition["script"]))
+
+
+def at_once(ref: str, names: list[str], scratch: Path) -> dict[str, dict[str, Any]]:
+    """Each side's worker rows, every scenario and version in a process of its own, ``jobs`` at a time.
+
+    The longest scenarios start first, so none is left to run alone at the
+    end. A worker that fails is its scenario's error on that side; the others
+    are still replayed. The two sides' work folders have names of one length,
+    as in ``rounds``: a brief's bytes count its path.
+    """
+    folders = {ref: scratch / "a", WORKTREE: scratch / "b"}
+    roots = {}
+    for side, folder in folders.items():
+        folder.mkdir()
+        roots[side] = _source(side, folder)
+
+    def one(task: tuple[str, str]) -> dict[str, Any]:
+        side, name = task
+        try:
+            rows, _ = run_version(roots[side], [name], folders[side] / "w0")
+        except (OSError, ValueError) as error:
+            return {name: {"run": None, "held": False, "error": str(error)}}
+        return rows
+
+    longest = sorted(names, key=lambda name: -_length(REPO / SCENARIOS / name))
+    tasks = [(side, name) for name in longest for side in folders]
+    out: dict[str, dict[str, Any]] = {side: {} for side in folders}
+    with ThreadPoolExecutor(jobs()) as pool:
+        for (side, _), rows in zip(tasks, pool.map(one, tasks), strict=True):
+            out[side].update(rows)
+    return out
+
+
 # --- the comparison -------------------------------------------------------------------
 
 
 def documents(run: Path) -> dict[str, str]:
     """The JSON and ``.md`` documents a run's rows list, by path to kind; no raw answers."""
-    grade_run = _script("testing/grade_run")
+    from gpx_to_trip_tools import grade_run
+
     rows = grade_run.Run(run).rows
     return {
         path: row["kind"]
@@ -293,7 +344,8 @@ def compare(
     are read through first; a JSON value is cut at ``width`` characters, None
     keeping it whole; ``places`` are paths normalised as the runs' names are.
     """
-    replay_scenario = _script("testing/replay_scenario")
+    from gpx_to_trip_tools import replay_scenario
+
     names = (before.name, after.name, *places)
     old, new = documents(before), documents(after)
     found: dict[str, list[str]] = {}
@@ -332,7 +384,8 @@ def compare_responses(
     ``names``: the runs' names, each side's root and work folder. A step only
     one side replayed is ``only before`` or ``only after``.
     """
-    replay_scenario = _script("testing/replay_scenario")
+    from gpx_to_trip_tools import replay_scenario
+
     old = {p.stem: p for p in before.glob("*.json")}
     new = {p.stem: p for p in after.glob("*.json")}
     found: dict[str, list[str]] = {}
@@ -394,6 +447,57 @@ def sift(
     return left, gone
 
 
+def changed_key(path: str, line: str) -> str:
+    """What a difference's line is grouped by: the last key of its path, list positions dropped.
+
+    A text document's lines are one group, and so are the documents and steps
+    one side lacks; a value with no key above it is ``(whole)``.
+    """
+    if line in ("only before", "only after"):
+        return f"({line})"
+    if path.endswith(".md"):
+        return "(text)"
+    where = re.sub(r"\[\d+\]", "", line.partition(": ")[0])
+    return where.rpartition("/")[2] or "(whole)"
+
+
+def grouped(
+    scenarios: Mapping[str, Mapping[str, Any]], kinds: Mapping[str, Mapping[str, str]]
+) -> list[dict[str, Any]]:
+    """The differences of every scenario by the key that changed, the most lines first.
+
+    ``kinds`` is each scenario's documents by path to kind; a response's kind
+    is its command's.
+    """
+    rows: dict[str, dict[str, Any]] = {}
+    for name, scenario in scenarios.items():
+        found = {**(scenario["documents"] or {}), **(scenario["responses"] or {})}
+        for path, lines in found.items():
+            if path.startswith(f"{RESPONSES}/"):
+                kind = f"{_step_order(path)[1]} response"
+            else:
+                kind = kinds[name][path]
+            for line in lines:
+                key = changed_key(path, line)
+                row = rows.setdefault(
+                    key,
+                    {
+                        "key": key,
+                        "kinds": set(),
+                        "lines": 0,
+                        "scenarios": set(),
+                        "example": f"{name} {path} {line}",
+                    },
+                )
+                row["kinds"].add(kind)
+                row["scenarios"].add(name)
+                row["lines"] += 1
+    return [
+        {**row, "kinds": sorted(row["kinds"]), "scenarios": sorted(row["scenarios"])}
+        for row in sorted(rows.values(), key=lambda row: (-row["lines"], row["key"]))
+    ]
+
+
 def times(run: Path) -> dict[str, float]:
     """Per command, the summed ``duration_ms`` of the run's calls."""
     out: dict[str, float] = defaultdict(float)
@@ -414,13 +518,15 @@ def report(
     repeated: Sequence[Mapping[str, Any]] = (),
     width: int | None = 80,
 ) -> dict[str, Any]:
-    """Per scenario what differs and whether each version held; per command the time in each.
+    """Per scenario what differs and whether each version held, and the differences by key.
 
     ``before`` and ``after`` are the first round's rows; ``repeated``, every
-    round as ``rounds`` returns them, gives the times their medians and the
-    whole replays' times. Without it the times are ``before``'s and ``after``'s.
+    round as ``rounds`` returns them, gives each command's median time and the
+    whole replays' times. Without it there are no times: replays run together
+    have none worth reading.
     """
     scenarios: dict[str, Any] = {}
+    kinds: dict[str, dict[str, str]] = {}
     hits = {pattern: 0 for pattern in expected}
     for name in sorted(set(before) | set(after)):
         a, b = before.get(name) or {}, after.get(name) or {}
@@ -442,6 +548,7 @@ def report(
         }
         if a.get("run") and b.get("run"):
             runs = Path(a["run"]), Path(b["run"])
+            kinds[name] = {**documents(runs[0]), **documents(runs[1])}
             places = [*(a.get("places") or []), *(b.get("places") or [])]
             found = compare(*runs, through, width, places)
             row["documents"], row["expected"] = sift(found, expected, hits)
@@ -454,8 +561,7 @@ def report(
                 row["expected"] += gone
         scenarios[name] = row
     sides = (ref, WORKTREE)
-    each = [(r[ref][0], r[WORKTREE][0]) for r in repeated] or [(before, after)]
-    per_round = [_command_times(a, b) for a, b in each]
+    per_round = [_command_times(r[ref][0], r[WORKTREE][0]) for r in repeated]
     commands = {command for totals in per_round for command in totals}
     medians = {
         command: [
@@ -466,10 +572,11 @@ def report(
     }
     return {
         "ref": ref,
+        "grouped": grouped(scenarios, kinds),
         "scenarios": scenarios,
         "expected": hits,
         "read_through": {kind: model.__name__ for kind, model in (through or {}).items()},
-        "repeat": len(each),
+        "repeat": len(repeated),
         "time_ms": {
             command: {ref: round(a, 1), WORKTREE: round(b, 1)}
             for command, (a, b) in sorted(medians.items(), key=lambda item: -item[1][0])
@@ -519,9 +626,24 @@ def _failing_line(side: str, step: Mapping[str, Any]) -> str:
     )
 
 
-def render(result: dict[str, Any]) -> str:
+def _table(rows: Sequence[Mapping[str, Any]]) -> list[str]:
+    """The differences by key as a table; nothing where there is none."""
+    if not rows:
+        return []
+    lines = ["| Changed | In | Lines | Scenarios | Example |", "|---|---|---:|---:|---|"]
+    for row in rows:
+        example = row["example"][:EXAMPLE].replace("|", "\\|").replace("`", "'")
+        lines.append(
+            f"| {row['key']} | {', '.join(row['kinds'])} | {row['lines']} | "
+            f"{len(row['scenarios'])} | `{example}` |"
+        )
+    return [*lines, ""]
+
+
+def render(result: dict[str, Any], full: bool = False) -> str:
+    """The report as text; ``full`` adds each scenario's own list of differences."""
     ref = result["ref"]
-    lines = [f"## The working tree against {ref}", ""]
+    lines = [f"## The working tree against {ref}", "", *_table(result["grouped"])]
     for name, row in result["scenarios"].items():
         held = ", ".join(
             f"{side} {'held' if ok else 'did not hold'}" for side, ok in row["held"].items()
@@ -546,7 +668,7 @@ def render(result: dict[str, Any]) -> str:
             lines.append(_failing_line(side, step))
         for side, failed in row["properties_failed"].items():
             lines.append(f"  - {side}: properties failed: {', '.join(failed)}")
-        for path, where in {**(docs or {}), **responses}.items():
+        for path, where in {**(docs or {}), **responses}.items() if full else ():
             shown = where[:TEXT_LINES] if path.endswith(".md") else where[:3]
             more = f" (+{len(where) - len(shown)})" if len(where) > len(shown) else ""
             if path.endswith(".md"):
@@ -561,17 +683,18 @@ def render(result: dict[str, Any]) -> str:
     if result["read_through"]:
         read = ", ".join(f"{kind} as {model}" for kind, model in result["read_through"].items())
         lines += ["", f"Read through the working tree's models: {read}."]
-    n = result.get("repeat", 1)
+    n = result["repeat"]
+    if not n:
+        return "\n".join([*lines, ""])
     if n > 1:
         lines += ["", f"Times are the median of {n} replays each, the two versions alternating."]
     for measure, label in (("wall_s", "wall"), ("cpu_s", "CPU")):
-        if result.get("process_s"):
-            shown = []
-            for side, row in result["process_s"].items():
-                values = row[measure]
-                spread = f" ({min(values):.1f}–{max(values):.1f})" if len(values) > 1 else ""
-                shown.append(f"{side} {statistics.median(values):.1f} s{spread}")
-            lines.append(f"- The whole replay, {label}: {'; '.join(shown)}")
+        shown = []
+        for side, row in result["process_s"].items():
+            values = row[measure]
+            spread = f" ({min(values):.1f}–{max(values):.1f})" if len(values) > 1 else ""
+            shown.append(f"{side} {statistics.median(values):.1f} s{spread}")
+        lines.append(f"- The whole replay, {label}: {'; '.join(shown)}")
     lines += ["", f"| Command | {ref} s | {WORKTREE} s |", "|---|---|---|"]
     for command, row in list(result["time_ms"].items())[:10]:
         lines.append(f"| {command} | {row[ref] / 1000:.2f} | {row[WORKTREE] / 1000:.2f} |")
@@ -601,14 +724,14 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--repeat",
         type=int,
-        default=1,
+        default=None,
         metavar="N",
-        help="Replay each version N times, alternating; times are the medians (default: 1).",
+        help="For time: each version N times, one after another; the times are the medians.",
     )
     parser.add_argument(
         "--full",
         action="store_true",
-        help="Each changed value whole, not cut at 80 characters.",
+        help="Each scenario's list of differences too, its values whole, not cut at 80 characters.",
     )
     parser.add_argument("--json", action="store_true", help="The whole report as JSON.")
     parser.add_argument("--worker", type=Path, default=None, help=argparse.SUPPRESS)
@@ -624,7 +747,7 @@ def main(argv: list[str]) -> int:
     names = args.scenario or sorted(
         p.parent.name for p in (REPO / SCENARIOS).glob("*/scenario.json")
     )
-    if args.repeat < 1:
+    if args.repeat is not None and args.repeat < 1:
         print("replay_versions: --repeat must be at least 1", file=sys.stderr)
         return 1
     missing = [name for name in names if not (REPO / SCENARIOS / name / "scenario.json").is_file()]
@@ -634,12 +757,16 @@ def main(argv: list[str]) -> int:
     try:
         through = dict(read_through(spec) for spec in args.read_through)
         with tempfile.TemporaryDirectory(prefix="replay-versions-") as scratch:
-            done = rounds(args.ref, names, Path(scratch), args.repeat)
-            first = done[0]
+            if args.repeat is None:
+                done = []
+                first = at_once(args.ref, names, Path(scratch))
+            else:
+                done = rounds(args.ref, names, Path(scratch), args.repeat)
+                first = {side: rows for side, (rows, _) in done[0].items()}
             result = report(
                 args.ref,
-                first[args.ref][0],
-                first[WORKTREE][0],
+                first[args.ref],
+                first[WORKTREE],
                 args.expect,
                 through,
                 done,
@@ -654,7 +781,8 @@ def main(argv: list[str]) -> int:
     ) as error:
         print(f"replay_versions: {error}", file=sys.stderr)
         return 1
-    print(json.dumps(result, ensure_ascii=False, indent=1) if args.json else render(result))
+    text = json.dumps(result, ensure_ascii=False, indent=1) if args.json else None
+    print(text or render(result, full=args.full))
     return 0 if passed(result) else 3
 
 

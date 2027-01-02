@@ -1,7 +1,7 @@
 """A report's map drawn as SVG, from ``types.report.MapContent``: the layout, no position computed.
 
 A flat projection scaled at the map's middle latitude, 800 px wide; on a
-blank ground the track, each day in its own colour on a map of several,
+blank ground the track, each day in one colour on every map that shows it,
 the stops numbered as their day's timeline numbers them, markers closer
 than a marker's width merged into one («3–5»), each day's end, the towns
 named, and the attribution. Text is XML-escaped: names come from the map.
@@ -40,9 +40,7 @@ def map_svg(content: MapContent, title: str) -> str:
         f'<rect width="{_WIDTH}" height="{height}" fill="#ffffff"/>',
     ]
     for day, line in content.lines:
-        colour = (
-            MAP_DAY_COLOURS[(day - 1) % len(MAP_DAY_COLOURS)] if content.day is None else "#c0392b"
-        )
+        colour = MAP_DAY_COLOURS[(day - 1) % len(MAP_DAY_COLOURS)]
         path = " ".join(f"{x:.1f},{y:.1f}" for x, y in (project(lat, lon) for lat, lon in line))
         out.append(
             f'<polyline points="{path}" fill="none" stroke="{colour}" stroke-width="3" '

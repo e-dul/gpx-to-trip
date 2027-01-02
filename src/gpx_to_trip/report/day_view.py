@@ -52,12 +52,14 @@ def _stop_name(row: StopRow) -> str:
         at_km=row.at_km,
         what=row.what,
         area_km=area,
+        called=row.called,
     )
 
 
 def _research(row: StopRow) -> str | None:
     if row.verdict is None:
-        return None
+        # A position makes no claim; what it holds is researched place by place.
+        return "per place" if row.inside_count else None
     cited = sorted({SOURCE_TIER_TEXT[tier] for tier in row.tiers})
     return _RESEARCH_TEXT[row.verdict] + (f" ({', '.join(cited)})" if cited else "")
 
@@ -116,7 +118,10 @@ def timeline_lines(
 
 
 def _stop_cells(number: int, stop: StopRow) -> dict[str, str]:
-    name = inline(_stop_name(stop)) + _RIDING_TEXT[stop.riding]
+    count = stop.inside_count
+    # A mark, as the part of the day is: no part of the name a checklist item gives.
+    inside = f" *({count} place{'s' if count > 1 else ''})*" if count else ""
+    name = inline(_stop_name(stop)) + inside + _RIDING_TEXT[stop.riding]
     mark = _MINUTES_TEXT.get(stop.minutes_origin or "", "origin unknown")
     return {
         "#": str(number),
@@ -199,5 +204,6 @@ def _night_text(night: OvernightRow) -> str:
             else f"{night.offset_m / 1000:.1f} km off the route, ridden out and back"
         )
     if night.candidates is not None:
-        parts.append(f"{night.candidates} places to stay mapped, none booked")
+        places = "place" if night.candidates == 1 else "places"
+        parts.append(f"{night.candidates} {places} to stay mapped, none booked")
     return ", ".join(parts)

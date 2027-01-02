@@ -19,20 +19,7 @@ from gpx_to_trip.assemble import (
     settles_not_carried,
 )
 from gpx_to_trip.cli.parsing import add_command
-from gpx_to_trip.cli.support import (
-    call_parameters,
-    current_variant,
-    inside_the_run,
-    outside_run_issues,
-    plan_pass,
-    plan_versions,
-    read_model,
-    read_selected,
-    research_plans,
-    revision_unchanged,
-    run_sources,
-    worker_result_paths,
-)
+from gpx_to_trip.cli.support import call_parameters
 from gpx_to_trip.constants.pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.models.plan import DayJudgement, Plan
@@ -47,6 +34,19 @@ from gpx_to_trip.request.review import plan_input_issues, spare_time_issues
 from gpx_to_trip.research.merge import researched, unanswered_topics
 from gpx_to_trip.run_inputs import document_read, inputs_outside, superseded_inputs
 from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.steps.reading import (
+    current_variant,
+    inside_the_run,
+    outside_run_issues,
+    plan_pass,
+    plan_versions,
+    read_model,
+    read_selected,
+    research_plans,
+    revision_unchanged,
+    run_sources,
+    worker_result_paths,
+)
 from gpx_to_trip.types.check_result import ValidationReport
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead

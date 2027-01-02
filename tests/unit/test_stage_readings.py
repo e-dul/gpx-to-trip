@@ -545,7 +545,7 @@ def test_a_place_the_rider_picked_for_research_that_no_stop_takes_is_read_with_i
     from types import SimpleNamespace
 
     from gpx_to_trip.models.plan import DayPlan
-    from gpx_to_trip.models.stops import PlannedStop, StopPlacement
+    from gpx_to_trip.models.stops import PlaceInside, PlannedStop, StopPlacement
     from gpx_to_trip.variants import research_pick_readings
 
     palace = _place(12.0, "attraction", 1, name="Pałac", offset_m=300.0)
@@ -577,6 +577,9 @@ def test_a_place_the_rider_picked_for_research_that_no_stop_takes_is_read_with_i
         variant, PACING, Discovered([palace], 500.0, {}), {"node/1": None}
     )
     assert unpriced[0]["minutes"] is None
+    # One listed to see during a stop has its stop (D-83).
+    stop.places = [PlaceInside(ref="node/1", called="The palace")]
+    assert not research_pick_readings(variant, PACING, Discovered([palace], 500.0, {}), picks)
 
 
 def test_a_days_values_beyond_a_split_are_named_with_the_counts_without_it():

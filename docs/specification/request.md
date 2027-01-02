@@ -59,6 +59,18 @@ places, deduplicated. A category's first group is named after it, any other
 `<category>-<what it adds>`, and that name is what the group's evidence files
 and source ids carry.
 
+**How a pass is asked** (owner, 2027-01-01). *Exact* is the rule above. *Broad*
+asks a group of the first pass (D-84) in one request per chunk: a key two or more of its filters share is asked with any value, and
+each category takes its own from the answer, by the same filters. `natural`
+and `highway` are never asked so, since any value returns every tree and road.
+A chunk spans what the group's exact filters would allow. A broad request the
+server does not finish is asked again exactly, category by category; one it
+refuses is not. On two whole tracks' recorded answers broad lost no place.
+*Mixed*, the default, asks the first group broadly and every other category
+exactly: on three whole tracks the first group took 0.56 of exact's time so,
+and the second 1.31. A category asked alone is asked exactly in any form. A
+pass's row names its form, none meaning exact.
+
 ### D-42 — A request is drafted from the rider's words, and every value says whose it is
 
 **Rule.** The request a run plans from is drafted from the rider's words
@@ -67,12 +79,11 @@ is the boundary that turns the draft into an input: it validates a
 `RequestRecord` — the `TripRequest` plus `stated`, the rider's own words per
 field, `derived` (D-69), `assumed`, why anything else was supplied, and
 `open_questions` — and writes `input/request-record-v<N>.json`, one version per
-correction. Each is a revision with a row naming the version it
-supersedes (D-44, D-45), and a consumer reads the newest through the run. Only
-`save-request` writes one, so a record named from outside the run is refused
-(D-30's severity rule). A request field carrying a value that neither `stated`,
-`derived` nor `assumed` accounts for is refused
-(`request_field_without_provenance`).
+correction, a revision of the one before (D-44, D-45). Only `save-request`
+writes one. A value no account names is refused
+(`request_field_without_provenance`), and so is an assumed value standing where
+the rider gave one (`request_assumption_over_rider`); the rider's words for an
+assumed value replace the assumption.
 
 **Why.** §1 takes the rider's own words, so the request a run plans from is
 normally one the agent drafted for them: a rider arrives with a track and a
@@ -86,29 +97,32 @@ in a `TripRequest`, and §1's whole instruction is not to plan around a silence
 invent a limit" is a promise rather than a check. A decision only the rider
 can make recorded as an assumption would be an invented interest, a request
 the rider never made, and a supposed preference plans a trip nobody asked for.
+An assumption fills a silence, so where the rider has spoken it has nothing to
+fill: a stated 25 min buffer was replaced by an assumed 10 with no issue.
 
 The track check is there to stop a failure rather than to report one. A path
 that resolves to nothing fails at §2, at §3, at every day placed on it and at
 the export, and the cheapest place to catch it is before the run has spent a
 query or a retrieval.
 
-Measured: runs that each started from a hand-written request file never
-exercised §1 from prose, and the first human-driven attempt hit it
-immediately — the skill demanded a JSON file the procedure never asked for.
-
 A recorded run made each correction by editing the previous record, and a
 sentence the correction made false had to be scrubbed by hand.
 
-**Rejected.** For now, a per-value field naming the step a value arrived at,
+**Rejected.** Dropping a day's assumed value by itself once the rider states the
+trip's: the plan would change with no one told. For now, a per-value field naming the step a value arrived at,
 because nothing reads it — a report or a check that needs it can compare
 versions, and the field is added when one does.
 
 **Rests on.** R-03, D-30, D-44, D-45.
 
-**Detail.** **Input after §1 is another version too** (procedure, *Reading
+**Detail.** Each version's row names the version it supersedes, and a consumer
+reads the newest through the run; a record named from outside the run is
+refused (D-30's severity rule).
+
+**Input after §1 is another version too** (procedure, *Reading
 user input*). An answer that completes the request is quoted into `stated`; a
-confirmed assumption moves from `assumed` to `stated`; a change is a
-correction. **The version is the mark of having arrived later**: a value first
+confirmed assumption moves from `assumed` to `stated`, by an amendment giving
+the words alone, the value not repeated; a change is a correction. **The version is the mark of having arrived later**: a value first
 present in a later version arrived after §1, and nothing else records it.
 
 **What it refuses**, besides a field without provenance: a field recorded as
@@ -120,6 +134,12 @@ does not resolve to a readable file. Nobody having checked the track is
 reported as unknown rather than passed over (D-04). The rider's own spelling
 of the path is kept — §1 records what they gave — and the resolved path is
 reported beside it for later calls to use.
+
+**Where the rider gave a value** is read by the longest key naming it, against
+the version before and, for a day's value, against the trip's in the same
+version (D-105). An unchanged value is refused as a changed one is, since the
+rider's words would be lost. A choice the rider leaves to the planner ("you
+pick") is their words, so `derived`. A value they cleared may be assumed.
 
 An assumption recorded here is **not** discharged: it has to reach the plan's
 own `assumptions`, where a reader meets it (R-03, A-11, D-05). An open question
@@ -344,7 +364,7 @@ day's start with the clock time — `max_finish_exceeded` an error,
 the next day's. A margin the rider keeps before a fixed point is their buffer,
 `buffer_minutes`: the deadline is the fixed point, less only real time after
 the ride (the ride to the station), and is never lowered by the margin, nor
-offered lowered, a question on whether to lower it included.
+offered lowered. The planner's own buffer goes in the same field, `assumed`.
 
 **Why.** Route 2's run derived `max_day_duration_h` 6.67 from "finish 15:00"
 and a riding start of 08:20, the riding day D-39 bounds, while D-68 read the
@@ -372,7 +392,9 @@ planner trial on that rule, one reply of three recorded 16:40 and 20, then
 asked «If you instead mean "leave Świdnica by 16:20 …", the deadline would move
 earlier» (2026-12-11).
 
-**Rejected.** Amending D-68 to count from the riding start — an after-ride
+**Rejected.** A flag of the proposal's for the planner's own buffer: a second
+place for one figure, which a later call that leaves it out loses. Amending
+D-68 to count from the riding start — an after-ride
 walk would then stop counting against a train it can miss; a duration worked
 out by the agent, which is the arithmetic that was wrong. The deadline lowered
 by the margin with a buffer of 0, the rider's buffer not where they said it (a
@@ -385,7 +407,8 @@ rider model answered «Buffer 0 is wrong»). Refined later if a case needs it
 
 - **Examples**: "Finish 15:00 at latest" is `max_finish_time: "15:00"` under
   `stated`; "train at 17:00" is a finish the agent works out, under `derived`
-  (D-69).
+  (D-69); "Train at 17:00, with 20 min buffer" is `max_finish_time` 17:00 and
+  `buffer_minutes` 20, and the day's end with its buffer is then by 16:40.
 - **The check reads the whole day** (owner, 2026-11-22). The stops' detours
   count as riding (D-86). A missing buffer is not zero: past a hard time limit
   without it the day fails, and inside one the limit is unverifiable, a warning
@@ -402,19 +425,16 @@ rider model answered «Buffer 0 is wrong»). Refined later if a case needs it
   «arrives 14:28» after «Riding ends 14:29», the same day's run). A finish miss is one
   `no_variant_meets_hard_limits` names as the closest, measured in hours from
   the day's start against the finish's window.
-- **A buffer the rider states is theirs** (owner, 2026-12-01):
-  `limits.buffer_minutes`, quoted, a stated 0 a known zero; a day's own in its
-  `day_terms` entry (D-105). Set, `propose-stages` reads it and its pacing names
-  it `request`; `--buffer-minutes` fills only the days stating none, the trip's
-  or their own, and is refused where the trip states one or every day of a
-  stated count does (`buffer_stated_by_rider`); with neither, the flag is the
-  agent's figure, in minutes as the field is, else the default. "Use 30 min of
-  the buffer for stops" is one request version: the buffer lowered and a
-  `spare_time_taken` entry on the day (D-68). A day's own buffer is that day's
-  alone (D-105).
-- **A margin the rider keeps before a fixed point is their buffer** (owner,
-  2026-12-11): "Train at 17:00, with 20 min buffer" is `max_finish_time` 17:00
-  and `buffer_minutes` 20; the day's end with its buffer is then by 16:40.
+- **A buffer lives in the request** (owner, 2026-12-30), whoever's it is:
+  `limits.buffer_minutes`, or a day's own in its `day_terms` entry (D-105). The
+  rider's is quoted, a stated 0 a known zero; the planner's is `assumed`, with
+  its reason, and never replaces the rider's (D-42). A day's own comes first,
+  then the trip's, then the project's default. The proposal's pacing says whose
+  the trip's is, `request`, `assumed` or `default`, and names each day whose
+  own is assumed (`assumed_buffer_days`); a run from before reads its `flag`
+  (D-48). A buffer bounds no day, so a request holding only one still warns
+  that it states no limit. "Use 30 min of the buffer for stops" is one request
+  version: the buffer lowered and a `spare_time_taken` entry on the day (D-68).
 - **The deadline `spare_time` reads** (D-68): the nearest of the preferred
   finish, the maximum finish and the duration limit.
 - **The split and the fewest days** read day 1's start against
@@ -507,12 +527,13 @@ and the days changed.
 
 ### D-98 — The rider's turn comes before what it decides
 
-**Rule.** Five rules, each the planner's judgement, with one test on the record
+**Rule.** Six rules, each the planner's judgement, with one test on the record
 afterwards. The last saved plan is accepted before the close. A rider's
 question about a proposal ends the turn. An open choice is offered, not taken.
-What does not depend on research is asked while sights research runs. An answer
-that changes a stop is a request version before the close, and an unclear one
-is asked about rather than read one way.
+What does not depend on research is asked while sights research runs. A result
+that returns while a question is open waits for the answer. An answer that
+changes a stop is a request version before the close, and an unclear one is
+asked about rather than read one way.
 
 **Why.** In three recorded runs a run was closed on a version the rider had
 not seen («why run was closed with changes I didn't approve?»), a challenge
@@ -551,6 +572,16 @@ which no record can check (owner, 2026-11-27).
 - **What does not depend on research is asked while sights research runs**,
   with §4.1's second round: a fallback length for a visit no source may state,
   how the stops are spread over the day, the choices the rider left open.
+- **A result that returns while a question is open waits** (owner, 2026-12-30,
+  for another day's; 2026-12-31, for any): it is saved, and merged where its
+  day allows, and its finding opens the planner's next message. The turn ends
+  with one line that points back to the open question and tells no finding:
+  Claude Code accepts no turn without a message, and asked for one in two of
+  three smoke runs (2026-12-31) whose planner had stayed silent, a turn lost
+  each time. In a recorded run (2026-12-30) all four results that came back to
+  an open question were each told in a message of their own. The cost is a
+  finding that matters told one answer later. With nothing open it is told at
+  once. Nothing checks it.
 - **An answer that changes a stop is a request version before the close**, and
   an unclear one is asked about rather than read one way.
 
@@ -599,7 +630,8 @@ day. A day's own values are one entry per day, keyed by its number
 The entry holds only what the rider stated for that day; a field it leaves
 unset is the trip's, for every field present and future, and every reader
 takes a day's values resolved that way, never the entry itself. A day's words
-are quoted at its path (`day_terms.2.limits.max_finish_time`).
+are quoted at its path (`day_terms.2.limits.max_finish_time`). A day's assumed
+value never overrides a trip's value the rider gave (D-42).
 
 **Why.** The start time was the one limit with a value per day, which is why
 "start Day 2 at 10:00" works; a buffer the rider spent on one day's stops
@@ -618,6 +650,10 @@ shapes the outline the rider pins from (D-104).
 naming the old fields is refused, so one spelling lives on. "No limit on this
 day" against a trip limit has no value yet (a later version's): the rider's
 value goes on every other day instead.
+
+An assumed day's value is refused beside the rider's trip value whichever came
+first, and where the two are equal, since it would hold when the rider next
+changes the trip's. The day is given null, or the rider's words for it.
 
 A request version that changes a count the previous one held reads back each
 day's entry it carries, kept in the rider's words at `day_terms.<day>` or

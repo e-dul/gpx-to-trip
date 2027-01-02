@@ -32,12 +32,14 @@ interchangeable:
   candidates (§3.1, D-55).
 - It **confirms** a labelled assumption. The item stops being an assumption and
   becomes user-provided, which is a change of provenance, not of plan: a report
-  must no longer present it as something the agent supposed.
+  must no longer present it as something the agent supposed. It never goes the
+  other way: an assumption does not take the place of a value the user gave,
+  nor a day's assumption that of the trip's (D-42, D-105).
 - It **changes** what the user wants: a different limit, a new mandatory stop,
   another start time. This is a correction (§10). It creates a new plan version
   against an amended request, and the previous version is retained (R-06).
 
-Only the third creates a version. The first two leave the plan's decisions
+Only the third creates a plan version. The first two leave the plan's decisions
 standing and make the record of them more complete.
 
 None of the three overwrites what it revises. A refined request keeps its
@@ -49,8 +51,7 @@ Whichever it is, a constraint the plan has to respect reaches the request
 record, not only the conversation. The deterministic checks read the request
 the plan was built from; a hard limit or a locked decision that exists only in
 the chat is honoured by the agent and verified by nobody. It reaches it as
-another version of the record (D-42); where a constraint applies along the
-route is still open — see docs/specification/index.md §6.
+another version of the record (D-42).
 
 ## A stop line from an answer
 
@@ -78,6 +79,11 @@ an option against what the rider has just asked to keep — a night they kept �
 is offered last and said to be against their words, never left out. An answer that changes a stop
 reaches the request as a new version before the run closes, and an answer that
 could be read two ways is asked about rather than read one way.
+
+A result that arrives while a question is open with the rider waits for their
+answer, whichever day it is about: it is recorded at once and told at the head
+of the next message, so no finding comes between a question and its answer. With
+no question open it is told as it arrives.
 
 ## When to ask
 

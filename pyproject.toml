@@ -1,6 +1,6 @@
 [project]
 name = "gpx-to-trip"
-version = "1.0.0"
+version = "1.11.2"
 description = "Turn a GPX track into a researched cycling trip plan."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -17,6 +17,8 @@ gpx-to-trip = "gpx_to_trip.cli:main"
 
 [dependency-groups]
 dev = [
+    # What the scripts share, and the launcher and the skill run (D-111).
+    "gpx-to-trip-tools",
     "pytest>=8.3",
     "pytest-xdist>=3.9.0",
     "ruff>=0.7",
@@ -31,6 +33,15 @@ trials = [
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
+
+# Packages of their own (D-111). `tools` is in the dev group, so `uv sync` installs
+# it; the web UI's server is left out, and `uv run --package gpx-to-trip-web ...`
+# brings it in.
+[tool.uv.workspace]
+members = ["tools", "web/server"]
+
+[tool.uv.sources]
+gpx-to-trip-tools = { workspace = true }
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -58,6 +69,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
+src = [".", "src", "tools/src", "web/server/src"]
 
 [tool.ruff.lint]
 extend-select = ["TID252"]

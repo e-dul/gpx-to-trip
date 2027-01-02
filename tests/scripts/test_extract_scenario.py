@@ -7,25 +7,10 @@ scrub, and the runner's authored expectations.
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 
-from helpers.paths import REPO_ROOT
-
-
-def _load(name):
-    spec = importlib.util.spec_from_file_location(
-        name, REPO_ROOT / "scripts" / "testing" / f"{name}.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-extract = _load("extract_scenario")
-replay = _load("replay_scenario")
+from gpx_to_trip_tools import extract_scenario as extract
+from gpx_to_trip_tools import replay_scenario as replay
 
 
 def test_an_amendment_holds_only_what_changed_between_two_versions():
@@ -48,6 +33,18 @@ def test_an_amendment_holds_only_what_changed_between_two_versions():
         "stated": {"rider.avg_speed_kmh": "19 km/h"},
         "quotes": {"mandatory_stops": {"b": ["also b"]}},
         "source": "conversation",
+    }
+
+
+def test_an_amendment_keeps_an_account_in_the_same_words_where_its_value_changed():
+    def version(minutes):
+        return {
+            "request": {"limits": {"buffer_minutes": minutes}, "days": 1},
+            "assumed": {"limits.buffer_minutes": "My own figure.", "days": "One."},
+        }
+
+    assert extract.amendment(version(15), version(10))["assumed"] == {
+        "limits.buffer_minutes": "My own figure."
     }
 
 
@@ -256,6 +253,20 @@ def test_a_busy_search_stands_in_with_the_services_own_message():
     (attempt,) = extract._geosearch_stand_in(record)
 
     assert json.loads(attempt["body"])["error"]["info"] == busy
+
+
+def test_a_geosearch_the_cache_answered_stands_in_as_one_answer():
+    """A replay runs with the cache off (D-100), so it asks what the run did not."""
+    record = {
+        "attempts": [],
+        "cached_at": "2026-12-23T09:00:00Z",
+        "articles": [{"title": "Zamek", "dist_m": 2.0}],
+    }
+
+    (answer,) = extract._geosearch_stand_in(record)
+
+    assert (answer["status"], answer["fetched_at"]) == (200, "2026-12-23T09:00:00Z")
+    assert json.loads(answer["body"])["query"]["geosearch"] == [{"title": "Zamek", "dist": 2.0}]
 
 
 def test_a_url_two_calls_asked_serves_each_call_its_own_answers(tmp_path):

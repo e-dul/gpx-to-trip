@@ -12,7 +12,8 @@ topic that defines a name (D-102). The imports among the topics run one way:
 ``country_facts``; ``request_record`` adds ``request``; ``stop_candidates`` and
 ``ranking`` add ``stops``; ``prefetch`` adds ``sources``, and ``research``
 ``sources`` and ``stops``; ``plan`` imports ``request``, ``sources`` and
-``stops``; ``stages`` imports ``plan`` and ``stops``. No submodule imports this
+``stops``; ``stages`` imports ``plan`` and ``stops``; ``request_change`` imports
+``request_record``, ``stop_candidates`` and ``stages``. No submodule imports this
 package, which would be a cycle through it.
 """
 
@@ -25,6 +26,7 @@ from gpx_to_trip.models.plan import DayJudgement, DayPlan, OvernightArea, Plan
 from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.request import DailyLimits, TripRequest
+from gpx_to_trip.models.request_change import RequestChange
 from gpx_to_trip.models.request_record import RequestAmendment, RequestRecord
 from gpx_to_trip.models.research import (
     Candidate,
@@ -81,6 +83,8 @@ MODELS: dict[str, type[StrictModel]] = {
     "manifest": RunManifest,
     "manifest-document": ManifestDocument,
     "request-amendment": RequestAmendment,
+    # A rider's answer, whole, for apply-change (D-122).
+    "request-change": RequestChange,
     "request-record": RequestRecord,
     "report-prose": ReportProse,
     "research-plan": ResearchPlan,

@@ -94,7 +94,7 @@ finding, and a router is the only thing that could do better. A cost every
 tool can derive from what a run already holds is worth more than a correct
 cost that needs a service, a key and a network call at the one step that must
 stay cheap. Revisiting it means introducing routing, which is a V2+ question
-and is noted as one in docs/plan/future/v4.md § *A routed detour*.
+and is noted as one in docs/plan/future/v3.md § *A routed detour*.
 
 **Rests on.** R-01, D-04.
 
@@ -188,16 +188,14 @@ proposal's pacing.
   of the two days it borders (D-49). Its `schedule` carries the violations;
   `day_characteristics` the figures a day is compared by; its climbing is
   the profile's, flat where elevation is missing (D-09).
-- **A split breaking a hard limit is returned flagged**, never moved or
-  withheld: `meets_hard_limits` False with the figures, a warning where some
-  break one, an error (exit 3) where none meets them — no variant, or no
-  outline line — naming the closest miss. A plan is built on a violating
-  split only on the rider's decision: a changed limit or day count is a new
-  request version; keeping the split is the rider's words quoted in the
-  selection (`over_limit_accepted`), which `select-variant` otherwise refuses
-  and with them saves, warning. The plan built on it fails
-  `hard_limits_respected`, and the report's header names it a partial result,
-  each day and limit it breaks.
+- **A flagged split** has `meets_hard_limits` False with the figures: a warning
+  where some break one, an error (exit 3) where none meets them, naming the
+  closest miss. A plan is built on a violating split only on the rider's
+  decision: a changed limit or day count is a new request version; keeping the
+  split is the rider's words quoted in the selection (`over_limit_accepted`),
+  which `select-variant` otherwise refuses and with them saves, warning. The
+  plan built on it fails `hard_limits_respected`, and the report's header names
+  it a partial result, each day and limit it breaks.
 
 ### D-58 — A variant's days carry their stops, and one variant commits to stretches
 
@@ -224,7 +222,7 @@ choosing between place and area per stop by how many candidates are in
 reach (a second rule beside the variant that already makes that choice);
 density at several core factors as a parameter, which hands the agent a
 setting to pick rather than a figure to read; and a window's time budget,
-which comes from the rider only (D-83).
+which comes from the rider only (D-83b).
 
 **Rests on.** D-15, D-27, D-40, D-57, A-16, A-18.
 
@@ -273,7 +271,9 @@ no days in the draft builds the plan from the selection.
 so it cannot wait for `save-plan`; and since one proposal holds every variant,
 naming a document no longer names a variant. The split is the rider's
 (D-103), so what is left to choose is how its days are filled. The reason rule
-(R-07) was prose nothing checked.
+(R-07) was prose nothing checked. In six recorded runs every later selection
+repeated the first, its reason written anew; the one case to stop for was a
+meal grown from 31 to 34 min by a change elsewhere.
 
 **Rejected.** `save-plan --variant`, which records the choice after the steps
 that need it; a `stages` field on the selection or a variant field on `Plan`,
@@ -281,10 +281,15 @@ second sources for what a row states; exempting the last day from the reason
 check, a second rule to follow; and reading the tolerance from the stages
 document, which a plan on the rider's own boundaries does not have.
 
-**Rests on.** R-07, D-13, D-15, D-57, D-103.
+**Rests on.** R-07, D-13, D-15, D-57, D-89, D-103.
 
 **Detail.**
 
+- **The choice on a later proposal** is taken again without the agent, by the
+  call of D-122, only where it is the same choice: the proposal holds the
+  variant, its days end at the same kilometres, it is inside every hard limit,
+  and no planned stop has other minutes, which the rider is asked before a
+  selection (D-89). Otherwise, and the first time, the agent chooses.
 - **The plan from the selection** is the variant's `DayPlan`s, from the
   proposal the selection names, with an optional day judgement laid over each,
   in riding order. A judgement names the overnight area for the rider, gives
@@ -351,8 +356,7 @@ moving a boundary here.
   later proposal's breaks — and an adjustment naming a break the variant does
   not hold is refused (`break_not_found`), so one written for a break a later
   proposal absorbed or re-placed never lands on another.
-- **decline** a place: it leaves that day's candidates and the break is placed
-  again without it, at its own minutes.
+- **decline**: the place leaves that day's candidates, the break placed again.
 - **settle** a break — a place or an area — to a chosen discovered place
   within A-18's reach of its mark, as a move: the break takes it at its own
   minutes, and its placement is a decision (D-40), the cost and weight
@@ -376,9 +380,8 @@ moving a boundary here.
   approved it is a request line with its minutes, which §3.1 resolves and
   `propose-stages` counts in the day's load — so D-38's additions beside the
   budget arrive from the request, and a visit's minutes have one way in.
-- **Rider facts**: speed, stop pattern and a buffer the rider states (D-54,
-  D-74); a change is a request version and a new proposal, not an adjustment.
-  Re-staging is another selection, or a new proposal.
+- **A rider fact that changes** (D-54, D-74) is a request version and a new
+  proposal, not an adjustment; re-staging is another selection or proposal.
 
 ### D-61 — One chain builds a plan, and the day-level commands are retired
 
@@ -397,7 +400,7 @@ counted a visit twice (D-60). Everything a rider sees now comes from a variant
 the agent chose and recorded.
 
 **Rejected.** Keeping the flags those commands took — a target is a project
-default, a date the request's, an allowance a time nobody gave (D-83), a core
+default, a date the request's, an allowance a time nobody gave (D-83b), a core
 factor became `peak_ratio` (D-58), and a speed or stop-time flag is a rider
 fact (D-54); migrating old runs (D-48); and a duplicate-stop check in
 `validate-plan` against a mechanism that no longer exists.
@@ -624,16 +627,15 @@ pinned variant" (owner, 2026-12-11); a day count as a limit.
   review that finds the trip badly spread (§7), a check failing on a day
   (§8). The ways out inside the day come first, and another split among them;
   a night the rider has just asked to keep is offered last, said as such.
-- **Restaging is proposed, never applied.** A change of split §7 or §8 finds
-  is the agent's proposal (the skill's §7 and §8); the rider's yes enters as a
-  correction (§10): the old pin released in their words, the new one locked,
-  the days it moves recomputed, the others kept with their research. What a
-  revision leaves to record is, per stop, the date and plan version its
-  research was done for (D-109).
+- **Restaging is proposed, never applied.** A change of split §7 or §8 finds is
+  the agent's proposal (the skill's §7 and §8); the rider's yes enters as a
+  correction (§10): the old pin released in their words, the new one locked, the
+  days it moves recomputed, the others kept with their research. What a revision
+  leaves to record is, per stop, the date its research was done for (D-109).
 - **A change after the pin keeps the pins** and reaches what its kind reaches:
   one day's change, that day; a change of the trip's pace (speed, buffer),
-  every day under the pins, told, with another split offered where a day
-  breaks a limit or the days become clearly uneven; a change of the trip's
+  every day under the pins, the buffer's each day without its own, told, with
+  another split offered where a day breaks a limit or the days become clearly uneven; a change of the trip's
   frame (the day count, the track), the outline again. `propose-stages` says
   what a change reached: the request compared with the one the previous
   proposal answered by this table, a stop's day read by D-107's scope, each

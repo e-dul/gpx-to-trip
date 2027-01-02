@@ -18,11 +18,12 @@ from typing import Any
 from gpx_to_trip import survey
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.constants.research import FUNNELS
 from gpx_to_trip.constants.runs import SCHEDULE_ONLY_STOP_FIELDS
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
 from gpx_to_trip.day.load import check_distance_and_ascent, evaluate_day
 from gpx_to_trip.legs import ride_position
-from gpx_to_trip.models.base import OFF_RIDE_PARTS, place_ref
+from gpx_to_trip.models.base import OFF_RIDE_PARTS, PlaceRef, place_ref
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, StageArea
 from gpx_to_trip.models.stop_candidates import (
@@ -33,7 +34,8 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import PlannedStop, StretchBackups
-from gpx_to_trip.settlements import empty_reading, label_point, label_span, near_point, near_span
+from gpx_to_trip.reach import detour_min
+from gpx_to_trip.settlements import label_point, label_span, near_point, near_span, town_sources
 from gpx_to_trip.stops.backups import day_backups, only_service_removed
 from gpx_to_trip.stops.placement import place_day_stops
 from gpx_to_trip.stops.plan import derive_stop_plan
@@ -49,7 +51,8 @@ def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[Pl
     """Each stop with its settlement label and what is around it (D-83).
 
     An area break is labelled by span membership, a point stop by the nearest
-    node within the settlement radius; a stop with no position stays
+    node within the settlement radius, either by its addresses where it has no
+    node; a stop with no position stays
     unlabelled. The label is None where the pass did not search settlements,
     so it never reads as no town.
     """
@@ -68,13 +71,7 @@ def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[Pl
             labelled.append(stop)
             continue
         settlements = names if searched else None
-        reading = empty_reading(settlements, near)
-        notes = stop.notes
-        if reading is not None:
-            notes = f"{notes} {reading}" if notes else reading
-        labelled.append(
-            stop.model_copy(update={"settlements": settlements, "near": near, "notes": notes})
-        )
+        labelled.append(stop.model_copy(update={"settlements": settlements, "near": near}))
     return labelled
 
 
@@ -112,11 +109,15 @@ def _stop_name(candidate: StopCandidate, places: Places | None = None) -> str:
     as every other stop calls it, by what its tags say it is and its OSM
     reference (``survey.place_label``), never by the line, whose text holds the
     minutes and the rider's notes (D-83). Its category and kilometre only where
-    the pass's places are not at hand. A position in a town is called by the
+    the pass's places are not at hand. Where the reading holds the rider's own
+    word (``called``), the name is the map's, shown beside it; a place mapped
+    without one is named by the word. A position in a town is called by the
     town (D-83); any other position has no place, and the line is all there is
     to call it by.
     """
     reading, outcome = candidate.reading, candidate.outcome
+    if isinstance(outcome, PlaceResolution) and reading.called:
+        return outcome.name or reading.called
     if isinstance(outcome, PlaceResolution) and outcome.name:
         mapped = (places or {}).get(outcome.osm_key)
         if mapped is not None and mapped.name and outcome.name != mapped.name:
@@ -413,7 +414,8 @@ def _decided(
     against the place (D-40); a position outcome has no place and keeps the
     rider's kilometre, its figures unknown. A position in a town cites the
     discovery source its node came from, which is what established the town is
-    there (D-83). The minutes and purposes are the day's load's own, after the
+    there (D-83); one in a dense area cites the searches its sights came from
+    and costs the ride out to the nearest of them. The minutes and purposes are the day's load's own, after the
     merge of marks (``merged``, the schedule's additions): the line's length
     (``_line_length``), or a folded mark's where D-85 has it win.
     """
@@ -428,13 +430,10 @@ def _decided(
         ours, part = stop_on_day(at_km, reading, number, span.from_km, span.to_km, last)
         if not ours:
             continue
-        minutes, origin, basis = _line_length(reading, pacing)
+        minutes, origin, _ = _line_length(reading, pacing)
         load = by_ref.get(candidate.candidate_id) or {}
         duration = float(load.get("minutes", minutes))
         purposes = list(load.get("purposes") or [reading.kind])
-        # A meal line with no figure is sized by the merge, not kept from a mark.
-        sized = reading.kind == "meal" and reading.minutes is None
-        mark_kept = duration > minutes and not sized
         stop: dict[str, Any] = {
             "name": _stop_name(candidate, places),
             "kind": reading.kind,
@@ -447,22 +446,33 @@ def _decided(
             "candidate_id": candidate.candidate_id,
             "resolution": outcome.resolution,
             "purposes": purposes,
-            "notes": f"The rider's line {reading.line!r}"
-            + (f"{basis}, {duration:.0f} minutes" if sized else "" if mark_kept else basis)
-            + (
-                f"; it also serves the {' and '.join(purposes[1:])} mark that folded into it"
-                if len(purposes) > 1
-                else ""
-            )
-            + (f", whose {duration:.0f} minutes it keeps." if mark_kept else "."),
         }
+        if reading.places:
+            stop["places"] = [inside.model_dump(mode="json") for inside in reading.places]
+        if reading.called and (isinstance(outcome, PlaceResolution) or reading.name):
+            stop["called"] = reading.called
         # The sources a sourced figure was read from are the stop's (D-90).
         stop["source_ids"] = list(reading.minutes_source_ids)
         if isinstance(outcome, PlaceResolution):
             stop["osm_type"] = outcome.osm_type
             stop["osm_id"] = outcome.osm_id
+        elif isinstance(outcome, PositionResolution) and outcome.area is not None:
+            area = outcome.area
+            stop["dense_area"] = area.model_dump(mode="json")
+            # The searches its sights were counted in established it (D-83).
+            counted = next(f.categories for f in FUNNELS.values() if f.clusters)
+            stop["source_ids"] += [i for c in counted for i in discovered.source_ids.get(c, ())]
+            if area.settlement and not reading.name:
+                stop["town"] = area.settlement
+            # Ridden to as its nearest sight is, out and back (D-86).
+            ref = PlaceRef.parse(area.ref)
+            nearest = places.get(ref.osm_key) if ref is not None else None
+            if nearest is not None:
+                stop["detour_min"] = detour_min(nearest, pacing.speed.detour_speed_kmh)
         elif isinstance(outcome, PositionResolution) and outcome.settlement:
-            stop["source_ids"] += list(discovered.source_ids.get("settlement", []))
+            stop["source_ids"] += town_sources(
+                discovered.places, discovered.source_ids, outcome.settlement
+            )
             if not reading.name:
                 stop["town"] = outcome.settlement
             # Over a settlement the stop is on the route: no detour (D-83, D-86).

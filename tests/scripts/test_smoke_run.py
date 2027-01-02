@@ -14,10 +14,13 @@ import importlib.util
 import json
 import shutil
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
+
+from gpx_to_trip_tools import replay_scenario
 
 _spec = importlib.util.spec_from_file_location(
     "smoke_run", REPO_ROOT / "scripts" / "testing" / "smoke_run.py"
@@ -25,7 +28,6 @@ _spec = importlib.util.spec_from_file_location(
 smoke_run = importlib.util.module_from_spec(_spec)
 sys.modules["smoke_run"] = smoke_run
 _spec.loader.exec_module(smoke_run)
-replay_scenario = smoke_run.planner_trial.replay_scenario
 
 SMOKE = FIXTURES / "smoke"
 DRAFTS = ("route-1-baseline", "route-1-lake-edit")
@@ -537,3 +539,92 @@ def test_the_live_probes_are_waited_out_for_the_queries_declared_timeout():
     slept: list[float] = []
     assert smoke_run.wait_out_probes(sleep=slept.append) == DEFAULT_QUERY_TIMEOUT_S
     assert slept == [DEFAULT_QUERY_TIMEOUT_S]
+
+
+def test_the_conversation_over_the_sdk_waits_for_a_background_turn(tmp_path, monkeypatch):
+    """The way with no server: a reply that asks nothing waits for the worker's own turn."""
+    import asyncio
+    import types
+
+    said = {"parent_tool_use_id": None}
+    replies = [
+        [
+            _message("TaskStartedMessage", task_id="t"),
+            _message("AssistantMessage", content=[_Block("Research is running.")], **said),
+            _message("ResultMessage", result="", usage={"output_tokens": 5}),
+        ],
+        [
+            _message("TaskNotificationMessage", task_id="t"),
+            _message("AssistantMessage", content=[_Block("Lunch where?")], **said),
+            _message("ResultMessage", result="", usage={"output_tokens": 5}),
+        ],
+        [
+            _message("AssistantMessage", content=[_Block("Done.")], **said),
+            _message("ResultMessage", result="", usage={"output_tokens": 5}),
+        ],
+    ]
+    heard: list[str] = []
+
+    class Client:
+        def __init__(self, options):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *problem):
+            heard.append("left")
+
+        async def query(self, text):
+            heard.append(text)
+            if text == "At noon":
+                (tmp_path / "runs" / "r").mkdir(parents=True)
+                (tmp_path / "runs" / "r" / "manifest.json").write_text('{"status": "complete"}')
+
+        async def receive_response(self):
+            for message in replies.pop(0):
+                yield message
+
+    async def rider(brief, dialogue, cwd, **_):
+        assert dialogue[-1]["text"] == "Lunch where?"
+        return {"reply": "At noon"}
+
+    fake = types.ModuleType("claude_agent_sdk")
+    fake.ClaudeSDKClient = Client
+    monkeypatch.setitem(sys.modules, "claude_agent_sdk", fake)
+    # As the SDK, `anyio` comes with the trials' group alone; no turn here runs out of time.
+    in_time = types.SimpleNamespace(cancelled_caught=False)
+    anyio = types.SimpleNamespace(
+        fail_after=lambda _: nullcontext(), move_on_after=lambda _: nullcontext(in_time)
+    )
+    monkeypatch.setitem(sys.modules, "anyio", anyio)
+    monkeypatch.setattr(smoke_run.rider_model, "rider_turn", rider)
+    recorder = smoke_run.Recorder()
+    scenario = {
+        "opening": "/plan-trip",
+        "rider": [],
+        "stop": {"rider_messages": 9, "output_tokens": 999, "wall_s": 99},
+    }
+    talk = smoke_run.SdkTalk(None, recorder)
+    outcome = asyncio.run(smoke_run.converse(scenario, talk, recorder, tmp_path, tmp_path, "none"))
+    assert (outcome["stop"], heard) == ("closed", ["/plan-trip", "At noon", "left"])
+    assert [m["kind"] for m in recorder.messages] == ["opening", "continued", "rider"]
+
+
+def test_recorded_delays_reach_the_session_and_need_every_answer_timed(tmp_path):
+    for delays in (True, False):
+        env = smoke_run.session_env(tmp_path, "recorded", {}, True, delays)
+        assert env.get("GPX_TO_TRIP_RECORDED_DELAYS") == ("on" if delays else None)
+
+    committed, own = tmp_path / "committed", tmp_path / "own"
+    for folder, attempt in ((committed, {"status": 200}), (own, {"status": 200, "took_s": 4.0})):
+        folder.mkdir()
+        (folder / "overpass-a.json").write_text(json.dumps({"attempts": [attempt]}))
+    assert smoke_run.untimed_recordings((committed,)) == ["overpass-a.json"]
+    assert smoke_run.untimed_recordings((committed, own)) == []
+
+
+def test_recorded_delays_are_refused_on_a_live_network(capsys):
+    with pytest.raises(SystemExit):
+        smoke_run.main(["tests/fixtures/smoke/multi-day-short", "--recorded-delays"])
+    assert "needs --network recorded" in capsys.readouterr().err

@@ -7,20 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_run_option
-from gpx_to_trip.cli.support import (
-    apply_adjustments,
-    apply_adjustments_to_day,
-    call_parameters,
-    current_variant,
-    newest_adjustment,
-    pick_minutes,
-    read_model,
-    read_selected,
-    research_plans,
-    revision_unchanged,
-    rider_picks,
-    worker_result_paths,
-)
+from gpx_to_trip.cli.support import call_parameters
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.models.research import MergedCandidates, WorkerResult
@@ -37,6 +24,20 @@ from gpx_to_trip.stage.selected import (
     days_adjusted,
     research_not_merged,
     unapplied,
+)
+from gpx_to_trip.steps.reading import (
+    apply_adjustments,
+    apply_adjustments_to_day,
+    current_variant,
+    newest_adjustment,
+    pick_minutes,
+    read_model,
+    read_selected,
+    research_plans,
+    researched_sources,
+    revision_unchanged,
+    rider_picks,
+    worker_result_paths,
 )
 from gpx_to_trip.stops.fit import drafted_candidates, price_stops
 from gpx_to_trip.types.local_facts import LocalFacts
@@ -207,7 +208,8 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
     variant, adjustment = current_variant(run, selected)
     source = adjustment or str(selected.selection_read.row["path"])
     day, stop, kind, at_km, placement = break_at(variant, args.break_id)
-    researched = _researched(run)
+    # What the newest merge settled something about (D-87).
+    researched = set(researched_sources(document_read(run, MERGED_CANDIDATES).path))
     # The places the rider picked for research weigh as their interest (D-67).
     held = [*(placement.get("priority") or ()), *rider_picks(run)]
     placement = {**placement, "priority": list(dict.fromkeys(held))}
@@ -256,20 +258,6 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
         "places": [_in_reach_row(entry, taken, minutes) for entry in listed],
     }
     return Result.from_issues(QUERY_BREAK, message, data, [])
-
-
-def _researched(run: Run) -> set[tuple[str, int]]:
-    """The OSM references the run's newest research merge settled something about (D-87)."""
-    path = document_read(run, MERGED_CANDIDATES).path
-    if path is None:
-        return set()
-    try:
-        merged = MergedCandidates.model_validate_json(path.read_text(encoding="utf-8"))
-        return set(merge.researched(merged).source_ids)
-    except (OSError, ValueError) as exc:
-        raise Refusal(
-            "research_unreadable", f"Could not read the run's research from {path}: {exc}."
-        ) from exc
 
 
 def _in_reach_row(

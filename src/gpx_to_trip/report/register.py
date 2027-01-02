@@ -15,7 +15,7 @@ source.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.sources import Source
@@ -34,12 +34,15 @@ def source_register(
     retrievals: Sequence[tuple[SourceOrigin, Source]] | None,
     not_searched: tuple[tuple[str, str], ...] | None,
     failed: tuple[tuple[str, str], ...],
+    shown: Collection[str] = (),
 ) -> Register:
     """The register for ``plan``, over ``retrievals``, every record the run holds with its origin.
 
     ``retrievals`` None is a run whose records were not read: the register
     then holds the plan's cited rows and counts nothing else. A record only
-    the plan holds counts as the plan's.
+    the plan holds counts as the plan's. ``shown`` are the sources of what the
+    report tells of the places inside a stop, which the plan does not cite:
+    the report reads them from the research (D-16), and each has its row.
     """
     recorded = list(retrievals or ())
     held = {source.id for _, source in recorded}
@@ -56,8 +59,10 @@ def source_register(
 
     cited: list[CitedSource] = []
     cited_keys: set[tuple[str, str]] = set()
-    for source in plan_sources:
-        if source.id in cited_ids and _key(source) not in cited_keys:
+    rows = [s for s in plan_sources if s.id in cited_ids]
+    rows += [s for _, s in recorded if s.id in shown]
+    for source in rows:
+        if _key(source) not in cited_keys:
             cited_keys.add(_key(source))
             cited.append(CitedSource(source, tuple(sorted(times.get(_key(source), ())))))
 
@@ -88,5 +93,8 @@ def source_register(
         failed=failed,
         uncited=None if retrievals is None else tuple(uncited),
         inconclusive=inconclusive if retrievals is not None else 0,
-        wikipedia=any("wikipedia" in (s.publisher or "").lower() for s in plan_sources),
+        wikipedia=any(
+            "wikipedia" in (s.publisher or "").lower()
+            for s in (*plan_sources, *(row.source for row in cited))
+        ),
     )

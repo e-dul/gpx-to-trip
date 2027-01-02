@@ -4,28 +4,30 @@ What research gets: the ranking of a day's candidates, the names it
 searches, and the prefetch code runs before any worker. The requirements and assumptions every
 topic reads, and the index of decisions, are in [index.md](index.md).
 
-### D-19 — Research searches OSM-derived names only, for now
+### D-19 — What the rider wrote is not sent, except the name of a place looked up
 
-**Rule.** A research brief may carry only candidate names that came from place
-discovery, which is OpenStreetMap data and already public. Text the rider
-wrote — a mandatory stop, an interest, a name in the notes — is not searched
-in this version, even when it is plainly the thing worth researching. A worker
-that cannot research a candidate for this reason records it in
-`failed_research` naming the constraint, so the gap does not read as a search
-that found nothing.
+**Rule.** No request the package sends, and no research brief, carries the
+rider's own words: an interest, a note, a sentence about a stop. One thing of
+theirs may be sent: the name of a place they want to visit, alone, where the
+discovery pass lacks it (D-123). A brief carries only places the run holds,
+each from OpenStreetMap or Wikipedia, which are public. A worker that cannot
+research a candidate for this reason records it in `failed_research` naming
+the constraint, so the gap does not read as a search that found nothing.
 
 **Why.** Searching a rider's own words sends a place out of their actual trip
 to a third party. On a private track that is a personal-data transfer, and
-AGENTS.md does not permit enabling one without authorisation. Starting with
-public data keeps the capability useful while the question is still open.
+AGENTS.md does not permit enabling one without authorisation. The owner
+authorised the name (2026-12-31): without it a must-see the pass lacks was a
+bare position no worker could research.
+
+**Rejected.** Sending the line as the rider wrote it: it can hold a date, a
+person or a private address, and no search needs more than the name.
 
 **Rests on.** D-11.
 
-**Detail.** The constraint is the current decision, not the intended end
-state. A later iteration lifts it, and what that needs is recorded in
-docs/plan/future/v2.md § *Better scheduling and fallback options* — the
-rider's agreement, disclosure in the report of what was sent where, and
-escaping for any user string that reaches a query language.
+**Detail.** The planner takes the name out of the line, so that nothing else
+goes is its instruction; the code sends only letters and digits of what it is
+given. README says what each service receives.
 
 ### D-78 — Code ranks a day's candidates by the rider's stops, priority, a starting point and spread, and the plan cites the ranking
 
@@ -47,9 +49,7 @@ one: it is a band, not a sum; the order without it put the rider's fortress
 100th, and the starting point as a tie-break inside a span left a span's lone
 linkless place at rank 2); dropping cut places from the document (the pass-by
 list and a rider's interest both read them); a request field restoring a minor
-kind (reversed 2026-12-03: D-84's request names them); density over every
-place the corridor holds (off-track hills raised route 1's median to 9.5, made
-a pass a cluster and left the fortress out at every factor).
+kind (reversed 2026-12-03: D-84's request names them).
 
 **Rests on.** D-22, D-53, D-109.
 
@@ -79,10 +79,12 @@ The funnel's five steps, by name:
   - *The rider's stops head each topic*, in route order, with trigger `rider`:
     a stop of the selected day a request line asked for (`candidate_id`),
     resolved to a place lifts that place as its own entry, a cluster's member
-    included; resolved to a position inside a cluster's span it lifts the
-    cluster, by its representative; a position outside every cluster lifts
-    nothing. A place the cut keeps out stays cut, and a declined one is never a
-    stop. A break is one of them, one rule.
+    included; resolved to a position in reach of a cluster it lifts the
+    cluster, by its representative (D-78a); a position out of reach of every
+    cluster lifts nothing. The places to see during a stop (D-83b) are lifted each
+    as its own entry, and then no cluster is; time in a dense area with none of
+    them picked lifts that area's own. A place the cut keeps out stays cut, and a
+    declined one is never a stop. A break is one of them, one rule.
   - *The rest* is spread in rounds, one per group in this order: the rider's
     interest (D-53, a category, a class inside `attraction` or a minor kind),
     then a starting point, a `wikipedia` or `wikidata` tag, a page the prefetch
@@ -96,44 +98,61 @@ The funnel's five steps, by name:
 
 ### D-78a — A cluster is one ranking entry, and a funnel of its own
 
-**Rule.** A cluster is a run of consecutive 1 km bins each holding at least
-`CLUSTER_FACTOR` (3) times the day's median per occupied kilometre, **counted
-in reach** (cut by name or not), when the cut kept at least two of its places:
-one ranking entry with its span, its members and a representative, which
-carries its rank and is the member the order puts first. A cluster is a funnel
-of its own, its members in the order's key. Tier 1, the representative, is
-researched. Tier 2, the next `_SUMMARY_TIER_SIZE` (10, monitored) members
-carrying a `wikipedia` or `wikidata` tag, gets the prefetched summary and
-first line and no research. Tier 3, the rest, is the name alone, counted at
-§4.1 (`name_only`). A member the rider named is its own entry, in no tier.
+**Rule.** A cluster is a dense core of the sights the cut kept, on the ground.
+A sight is core when at least `CLUSTER_CORE_SIGHTS` (6) of them, itself
+included, are within `CLUSTER_REACH_M` (700 m) of it. Core sights within that
+reach of each other are one cluster, with no limit on its width; a sight within
+reach of a core one is its edge, which extends it no further. A cluster is one
+ranking entry, by its representative. The rider is shown its first
+`_CLUSTER_SHOWN` (10) places in ranked order and the count of the rest, none
+marked as a pick, and is asked which interest them, or whether to spend time
+there (D-83b): those picked are researched, the representative only where it is
+among them or the rider does not say. «None of these» leaves the cluster out of
+the day's research and declines no place. A place the rider named before is its
+own entry, neither shown nor counted.
 
-**Why.** The cluster factor was a starting figure. **Kept after two runs on
-route 2** (2026-11-18), unfitted, because two runs on one route can fit
-nothing: `CLUSTER_FACTOR`, 3. Both runs gave km 0–2, km 24–25 and km 56–57,
-the three centres expected. The km 24 cluster stood for its museum rather than
-its viewpoint, a choice of representative, not of factor. Ten, not five: five
-cut a town's tagged members after its fifth, a church sixth before the
-`heritage=1` key, and ten costs 2 summaries more on route 1 and none on
-route 2.
+**Why.** A cluster is offered as one place to spend time in, so its sights are
+near each other and can be offered (owner, 2027-01-01). Runs of dense
+kilometres, the rule until 1.7.2, put places up to 8.9 km apart in one, distance
+to either side of the track not counting, and counted unnamed shrines that no
+one is offered. Six sights fill an hour (D-27). 700 m is a starting figure:
+over 17 recorded days, 400 to 700 m with 5 to 8 sights cover 69 to 72 of the
+riders' 91 sights, where the kilometres covered 71, and below 700 m Częstochowa
+splits and Jasna Góra leaves the picks in two runs of three (owner, 2027-01-01).
+A large historic centre is one cluster, Kraków's 4.7 km wide. The places are
+shown as equals because no order is objective where preferences decide: by the
+order, a chapel stood for Zamek Ogrodzieniec, 107 m nearer the track. Ten, not
+five: five cut a church sixth in its town.
 
-**Rejected.** Two members researched by default (route 1's three clusters take
-three of the sights' 12 slots); ordering tier 2 by sitelinks or page views (a
-call, and a notability measure: V2); geosearching linkless members.
+**Rejected.** A circle of 750 m or 1 km around the fullest place (it cuts a
+city into several clusters, of which the day's spread takes one, and covers
+66); a limit on a core's width, for the same reason; a cluster needing linked
+places (fewer picks kept, and a small town's centre missed); clusters before
+single places, or by their number of links (fewer picks kept); two members
+researched by default (route 1's three clusters take three of the sights' 12
+slots); ordering the places by sitelinks or page views (a call, and a notability
+measure: V2); geosearching linkless members; showing only the linked ones.
 
 **Rests on.** D-78.
 
 **Detail.**
 
+- **A place is in one cluster at most**: an edge two cores reach is the nearest
+  core's, and a core left with fewer than six sights so is no cluster.
 - **The representative** is the member the order puts first, by the same key
   (priority, starting point, name, `heritage=1`, the nearer): under an
   attraction priority a peak with a Wikidata tag no longer stands for a cluster
   of attractions, and a UNESCO church 630 m off stands for its cluster, where
   by distance it came 7th of 37 (owner, 2026-12-05). `heritage=2`, a regional
   register, is not read; notability otherwise is V2's (sitelinks, page views).
-  The ranking reports the dense and near-miss bins, so the factor is fitted
-  from it.
-- The rider may add a second member at §4.1, a request line taking a slot of
-  the quota.
+- **A position the rider names** is a kilometre, with no point on the ground. It
+  is in reach of a cluster where the track passes one of its members within
+  `CLUSTER_REACH_M` of it; of several, the one whose member is nearest to get
+  to, along the track and then out to it. Two clusters can share their
+  kilometres.
+- **What is fetched for the places shown** is the summary of each one tagged
+  `wikipedia` or `wikidata`; nothing for a place past the ten. Each one the
+  rider picks takes a slot of the quota.
 
 ### D-78b — The sight picks carry an alternative, and the research plan reads the ranking
 
@@ -195,12 +214,12 @@ of $2.52. The user agent names a contact because Wikimedia refused six of
 one call's summaries to a client with none (2026-12-05), and none with it.
 The contact is the user's, set in `GPX_TO_TRIP_CONTACT`, never a value in the
 code: a user of the package sends no one else's address (owner, 2026-12-23).
-What it fetches is what OpenStreetMap holds, or a geosearch sent only a
-coordinate, so D-19 is not in play.
+What it fetches is the place's own reference, or a geosearch sent only a
+coordinate: no word of the rider's (D-19).
 
 **Rejected.** A limit of 20 ranked places across both topics (the shops'
 websites filled 13–14 of 20 fetches; a figure nothing measured); a limit per
-topic (the same); a cache across runs (D-06d); the 20 kept and a top-up beside
+topic (the same); a cache of pages across runs (D-06d); the 20 kept and a top-up beside
 them (a second path); a failed fetch carried for the run (one bad moment loses
 the page for the run); a re-order from a page's words (a judgement in code,
 D-11); an MCP server (the run sees no call, no response and no source until a
@@ -214,8 +233,8 @@ counting the prefetch against A-17 (the cap is the agents').
 
 - **What is fetched**: the sights' picks (its first ranks, as many as the
   quota) and the services' trigger entries (`rider`, `sole_backup`),
-  then each pick's alternative and each picked cluster's tier 2, its summary
-  only.
+  then each pick's alternative and the places each picked cluster is shown by
+  (D-78a), their summaries only.
 - **The record**: a `Source` per fetch (Wikipedia `crowd_sourced`, a website
   `unknown`), and what was fetched, each first line, what failed and the time.
   A first line is the summary's whole extract, or its first 300 characters
@@ -227,9 +246,11 @@ counting the prefetch against A-17 (the cap is the agents').
   no worker's spend.
 - **The bounds**, as discovery's are: one user agent, a 10 s timeout per
   fetch, the pace D-80b sets. The user agent names the project, its version
-  and the contact `GPX_TO_TRIP_CONTACT` sets, read at each request; unset or
-  blank, no contact, and no issue in a response (a throttled fetch reports as
-  a failed one). Discovery's requests carry the same user agent (D-11).
+  and the contact `GPX_TO_TRIP_CONTACT` sets, read at each request. Unset or
+  blank, no contact is sent, and the first call of the run that asks a server
+  warns of it (`contact_missing`), once a run; a replay or a cached answer asks
+  none (owner, 2026-12-31). Discovery's requests carry the same user agent
+  (D-11).
 
 ### D-80a — What the prefetch carries across a run, settles, and keeps as text
 
@@ -277,28 +298,58 @@ another store's worker as a wrong mapping.
   length. Nothing is extracted or judged: what the page says stays the
   worker's to read and settle (D-11). The brief names the file, and reading it
   is no retrieval.
-- A cache across runs is V2 (D-06d).
+- A cache of pages across runs is V2 (D-06d); a geosearch's answer has one
+  (D-80c).
 
 ### D-80b — The prefetch's pace
 
 **Rule.** Every request to a Wikipedia or to Wikidata draws on one budget
-(`prefetch.pace`), at most three in flight and 200 a minute. Summaries and
-Wikidata entities go without a fixed pause, geosearches one at a time 1 s
-apart. Every other server is asked one request at a time, 1 s apart, beside
-Wikimedia's. A refused Wikimedia request (a 429, a 503, the search service's
-busy error) waits the server's `Retry-After` up to 15 s and is tried once
-more; asking more, it is not retried and the fetch fails; with no header, 5 s
-(owner, 2026-12-05: "server asking for 10s is still ok, but 30 is not worth
-it"). A website is never retried.
+(`prefetch.pace`), which every command beside the runs shares: at most three in
+flight and 200 a minute. Summaries and Wikidata entities go without a fixed
+pause, geosearches one at a time 1 s apart. Every other server is asked one
+request at a time, 1 s apart, beside Wikimedia's. A refused Wikimedia request
+(a 429, a 503, the search service's busy error) waits the server's
+`Retry-After` up to 15 s and is tried once more; asking more, it is not retried
+and the fetch fails; with no header, 5 s (owner, 2026-12-05: "server asking for
+10s is still ok, but 30 is not worth it"). The wait holds every request to
+Wikimedia. A website is never retried.
 
 **Why.** The figures are Wikimedia's guidance, *Wikimedia APIs/Rate limits*:
 its limits are per client across its sites, the three a best practice of
 unstated scope, read safely. Source ids follow the order the fetches were
 planned in, not the order they finish, so a replay numbers sources as the run
 did. Each fetch's times and refusals are recorded, so the pace is read from
-the run.
+the run. Commands overlap: in December's runs 8 of 48 calls with searches did.
+The sharing keeps to the guidance and promises no fewer refusals: 17 of 54
+attempts were refused beside another command's, 95 of 260 alone.
+
+**Rejected.** One process that sends every request from a queue: it would have
+to be started, watched and restarted for some 18 searches a run
+(docs/plan/future/v3.md § *One process for the requests to open services*).
 
 **Rests on.** D-80.
+
+**Detail.**
+
+- *The shared wait* (owner, 2026-12-31): a request that would be held more than
+  15 s is not sent and its fetch fails, saying so. The search service's busy
+  error, which is no refusal of the service, holds the searches alone.
+- *Among commands* (owner, 2027-01-01): the turns are locks and a small file in
+  `.cache/wikimedia/` beside the run directories (`shared_pace`). A search the
+  planner waits for goes before one in the background; one already sent is
+  not interrupted. In the background is the prefetch's part for the
+  alternatives (D-80c). A command looks in the cache again once it has its turn
+  (D-80c), so a place two commands want is sent once. A command that dies
+  releases its turn. Where the folder cannot be written, or the system has no
+  such locks (Windows), a command keeps its own pace and warns of it
+  (`pace_not_shared`), once a run. A replay shares none (D-100).
+- *Timeouts*: a website is given up on after 5 s, Wikimedia after 10.
+- *Development scripts* ask through the package's two network modules, at one
+  such pace for the whole call, and end at the second refusal (a 429, a 5xx, a
+  lost connection, a busy search): on 2026-12-30 a script of ours that went on
+  after them was followed by the owner losing access to Wikipedia. No cap on
+  requests, since a chosen figure would mostly be wrong (owner, 2026-12-31).
+  `tests/repo/test_connections.py` fails on a script that opens its own.
 
 ### D-80c — A linkless sight is geosearched, and matched by a name rule
 
@@ -310,7 +361,8 @@ parish's or a settlement's article is never taken. The summary is recorded as
 any Wikipedia summary, `crowd_sourced`, its source saying OpenStreetMap names
 no article for the place. It answers no claim and does not move the place's
 rank. The reach is the sights' picks, and a plan's linkless sight at the
-top-up; never a service.
+top-up; never a service. An answer is kept seven days for every run beside
+it, as Wikipedia gave it, and the name rule judges it at each reading.
 
 **Why.** A linkless candidate reached the worker with no page, and its name
 search returned a village, the town and a railway line on Polish inflection. A
@@ -323,12 +375,15 @@ calls, so geosearch is accepted as intermediate: the record is what its review
 reads.
 
 **Rejected.** The nearest article within 50 m (a wrong page reaches the worker
-as the place's own); one to three nearby articles as leads (past 50 m they
-were villages and parishes); geosearch reaching as far as the limit's last
-pick (on a route with few tagged places, shops' websites pushed it to rank 38
-and 40 geosearches a call); every linkless sight (about 200 calls a run).
+as the place's own); one to three nearby articles as leads (past 50 m they were
+villages and parishes); geosearch reaching as far as the limit's last pick (on a
+route with few tagged places, shops' websites pushed it to rank 38 and 40
+geosearches a call); every linkless sight (about 200 calls a run); the match
+kept in place of the answer (a better name rule would mend no match already
+kept); leaving ponds out (3 of 58 searches for water found an article, 2 of 89
+for the rest).
 
-**Rests on.** D-19, D-80, D-80b.
+**Rests on.** D-19, D-20, D-80, D-80b.
 
 **Detail.**
 
@@ -342,6 +397,32 @@ and 40 geosearches a call); every linkless sight (about 200 calls a run).
 - *A refused geosearch* is retried as D-80b says, then recorded as a failed
   fetch (a lost connection too): the candidate stays without a page, unknown,
   not "no article".
+- *The picks first* (owner, 2027-01-01): the prefetch of a day is asked in two
+  parts that run beside each other. The one the planner waits for is all but the
+  alternatives to be geosearched; those are the other, whose searches give way
+  (D-80b). In December's runs 14 of a run's 18 searches were for alternatives
+  and 20 of 229 alternatives were researched. The ranking is read again before
+  the sights are suggested, the second part ended, and says of each place how
+  its search ended: an article found, none, or failed.
+- *The early search* (owner, 2027-01-01): before a day is chosen, in the
+  background and giving way (D-80b), the sights day 1 is likely to geosearch are
+  asked for, the picks' first: of the whole route on a single day, else of day 1
+  of the outline's first line that meets the hard limits and misses no preference
+  (owner, 2027-01-02; with none, the first that meets the limits). In the five recorded
+  runs that offered several day counts it is the one the rider took; the first that
+  meets the limits was in two. It fills the kept
+  answers and writes nothing in the run. It waits for the whole map search:
+  over nine of December's runs the first part alone gave more searches and fewer
+  a day used. On the first outline shown it found 37 of day 1's 48, on the one
+  the rider settled 48 of 48, and on a single day 18 of 18. One that is refused
+  is the prefetch's to ask again. A replay makes none (D-100).
 - *Every geosearch is recorded whole*: each attempt, each article returned
   with the rule's verdict on it, and the outcome, so the service's stability
   and the rule's accuracy are read afterwards with no new call.
+- *The kept answer* (owner, 2027-01-01) is in `.cache/wikipedia/` beside the run
+  directories, by D-20's rules but for the age: seven days whatever it found.
+  A failure is never kept, a damaged entry is a miss, and a cache that cannot
+  be written fails no search. The run holds its own copy and when Wikipedia
+  gave it (`cached_at`), so nothing in the run rests on another (D-06d). In
+  December's runs 234 searches would have been 179. A summary is fetched in
+  each run, and is its source's date.

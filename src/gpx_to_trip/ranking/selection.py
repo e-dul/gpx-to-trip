@@ -17,7 +17,7 @@ from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
 from gpx_to_trip.models.research_plan import ResearchPlan, ResearchTopic
 from gpx_to_trip.models.stages import StageArea, StageVariant
-from gpx_to_trip.ranking.order import name_only
+from gpx_to_trip.ranking.order import cluster_places, dense_area
 from gpx_to_trip.research.plan_review import declined_issues, review_research_plan
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.research import RankingQuery, ResearchPlanReview
@@ -53,6 +53,7 @@ def _ranking_row(topic: TopicRanking, place: RankedPlace) -> dict[str, Any]:
         if cluster is not None and cluster.representative not in (None, place.ref)
         else None
     )
+    shown, more = cluster_places(held, topic) if held is not None else (None, None)
     return {
         "ref": place.ref,
         "name": place.name,
@@ -69,13 +70,13 @@ def _ranking_row(topic: TopicRanking, place: RankedPlace) -> dict[str, Any]:
             else None
         ),
         "trigger": place.trigger,
-        # Beside a sight pick (D-78): its alternative, and a representative's
-        # tier 2 with the count of tier 3. Null where it has none.
+        # Beside a sight pick (D-78): its alternative, and the places of the
+        # cluster it stands for, with how many more. Null where it has none.
         "alternative": _brief(topic.place(place.alternative)) if place.alternative else None,
-        "summary_tier": [_brief(topic.place(r)) for r in held.summary_tier]
-        if held is not None
-        else None,
-        "name_only": name_only(held, topic) if held is not None else None,
+        "cluster_places": [_brief(p) for p in shown] if shown is not None else None,
+        "cluster_more": more,
+        # The cluster as an area to spend time in (D-83).
+        "cluster_area": dense_area(held, topic.places).model_dump() if held is not None else None,
     }
 
 
@@ -170,6 +171,14 @@ def apply_ranking(
         within = lifted + sum(
             1 for c in planner if c.place_ref in order and order[c.place_ref].trigger != "rider"
         )
+        # A cluster the rider picked from is taken, though not by the sight it is ranked by.
+        listed = {c.place_ref for c in topic.candidates}
+        asked = {
+            held.cluster
+            for c in topic.candidates
+            if c.selected_by == "rider" and ranked and (held := ranked.place(c.place_ref))
+        } - {None}
+        within += sum(1 for p in order.values() if p.cluster in asked and p.ref not in listed)
         candidates = []
         for candidate in topic.candidates:
             entry = order.get(candidate.place_ref)

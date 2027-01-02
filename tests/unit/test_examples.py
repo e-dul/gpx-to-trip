@@ -50,12 +50,16 @@ def test_the_readings_example_shows_a_name_a_kilometre_and_a_settlement():
     assert any("name" in r for r in readings)
     assert any("at_km" in r and "name" not in r for r in readings)
     assert any("settlement" in r for r in readings)
+    # The rider's word for a place, and places to see with a reference and with none (D-83).
+    assert any("called" in r for r in readings)
+    (places,) = [r["places"] for r in readings if "places" in r]
+    assert [p["ref"] for p in places] == ["way/12", None]
 
 
 def test_the_readings_example_names_its_lines_by_the_ids_a_request_gives_them():
     from gpx_to_trip.models.request import TripRequest
     from gpx_to_trip.models.stop_candidates import StopReadings
-    from gpx_to_trip.resolve import read_lines
+    from gpx_to_trip.resolve.lines import read_lines
 
     request = TripRequest.model_validate(
         {

@@ -16,7 +16,7 @@ needs and the table of steps.
   outcome: which candidates were considered, how far each was from the position
   implied, and why none was taken. A match either holds by the rule
   D-55 states or it does not; code never settles a doubtful
-  one.
+  one. Looking up a named place the pass lacks.
 - **Agent owns:** reading each constraint the rider stated into what it names —
   a place, a position along the route, a kind of place, and what the stop is
   for — with the rider's words kept beside the reading, and never a position
@@ -55,11 +55,32 @@ A reading's minutes are the line's own figure; a line taking a figure a source
 gave, after the rider's yes, names that source. With no figure a meal takes
 the day's meal length — a meal rhythm's minutes, else its share of the day's
 food — and any other line, a snack included, takes the length of a rule's
-stop it holds or is ridden past at zero (D-85, D-90). A stop the rider
+stop it holds or counts as zero until the rider gives one, which §4.1 asks
+(D-85, D-90). A stop the rider
 lengthens to be the meal is a meal line, so the meal stays there when the day
 is re-planned (D-85); a snack stop is not the meal, and holds a break. A meal
 length the rider gives with no place stays in their words until §4.1 makes
 it a line (D-90).
+
+Where the rider's line, or what they agreed, names places to see during a stop,
+the reading lists them (D-83b): each by its reference in the discovery pass, or by
+none where the map does not hold it, and by what the rider calls it, in the
+language they write in. A stop that is itself a place keeps the rider's word for
+it beside the map's name in the same way; a shop or a restaurant, whose name needs
+no translating, has the one name. The places share the stop's time: none has
+minutes of its own, and a visit research finds longer than the stop is said to the
+rider, never added. Where the rider wants time for sights in a town and names
+none, the town's group of sights is offered with the day, its first places named
+and none marked as the pick; none picked is an answer, and the report then tells
+the first ones as the map's (D-83b).
+
+A named place the pass lacks is looked up before the rider is asked about it
+(D-123), once the whole pass is in: a search by kind misses a place of another
+kind or a little farther off. Only the place's name is sent, never the rider's
+sentence, and never what is private: a home, a person, an address (D-19). One
+place of the whole name joins the run's places and is matched as any other;
+where several could be meant, the rider says which. One known only by an article
+is a place too, and research checks what the map calls it.
 
 A name nothing matches stays unresolved: ask the rider where it is, or carry it
 as an unresolved constraint and report it. Never estimate a position for a place
@@ -154,9 +175,10 @@ morning after a night — and the tool places the stop there whatever its
 kilometre; a stop with no part read is on the ride, its day the one whose
 riding passes its kilometre. A stop tied to climbs ("after bigger climbs")
 takes the climbs from the day's listing (D-110), and the plan says which
-of them the rider's words were read as. A place found in the overnight area a day ends
-in, no rider's stop, is that day's evening by the area. Ask only where
-the choice matters: hours that suit the morning, an evening that runs past
+of them the rider's words were read as: a rest after a climb is named by that
+climb wherever the stop is shown, never as a break at a kilometre. A place
+found in the overnight area a day ends in, no rider's stop, is that day's
+evening by the area. Ask only where the choice matters: hours that suit the morning, an evening that runs past
 dusk. The area's own services — the evening's food, anything for the night —
 are researched where the rider asks for them, and otherwise told as the
 area's mapped counts; the next morning's shop is the first stretch of the
@@ -206,9 +228,13 @@ and leave which of them the rider walks into to the rider — the overnight rule
 area does not depend on any one place being open, and density is the claim
 crowd-sourced data supports best (L-08).
 
+It is suggested at §4.1, beside the single sights, and enters the plan only when
+the rider takes it. The ride out to the area is part of its cost, as it is for a
+single place.
+
 Three things keep it from becoming a way of saying nothing. The density is
-measured and reported, not asserted (D-25): how many candidates, within what stretch,
-from which pass. The duration is the rider's (D-83), and the sources establish
+measured and reported, not asserted (D-25): how many named sights, within what stretch,
+from which pass. The duration is the rider's (D-83b), and the sources establish
 that much is there, not what wandering it costs. And the allowance never
 displaces research the day could have used: where a single place in the area
 *was* established and the day can afford it, the plan says both, so a rider is

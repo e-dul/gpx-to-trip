@@ -104,3 +104,16 @@ def test_a_name_moves_clear_of_a_marker_it_would_cross_and_a_marker_stays_inside
     name = next(e for e in elements if e.tag == f"{_NS}text" and e.text == "Start Town")
     left, width = float(marker.get("x")), float(marker.get("width"))
     assert left >= 0 and float(name.get("x")) >= left + width
+
+
+@pytest.mark.parametrize("day", [1, 2, 3, 7])
+def test_a_days_own_map_is_in_the_colour_the_whole_trip_gives_that_day(day):
+    lines = tuple((d, LINE) for d in range(1, 8))
+    whole = map_svg(MapContent(None, lines, (), (), ()), "The trip")
+    own = map_svg(MapContent(day, ((day, LINE),), (), (), ()), f"Day {day}")
+
+    def strokes(svg: str) -> list[str | None]:
+        return [p.get("stroke") for p in ET.fromstring(svg).iter(f"{_NS}polyline")]
+
+    assert strokes(own) == [strokes(whole)[day - 1]]
+    assert len(set(strokes(whole)[:3])) == 3

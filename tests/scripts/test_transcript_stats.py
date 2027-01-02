@@ -2,17 +2,11 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 
-from helpers.paths import REPO_ROOT
+import pytest
 
-_SCRIPT = REPO_ROOT / "scripts" / "measure" / "transcript_stats.py"
-_spec = importlib.util.spec_from_file_location("transcript_stats", _SCRIPT)
-stats_module = importlib.util.module_from_spec(_spec)
-sys.modules["transcript_stats"] = stats_module
-_spec.loader.exec_module(stats_module)
+from gpx_to_trip_tools import transcript_stats as stats_module
 
 RUN = "20261120T000000Z-x"
 
@@ -481,6 +475,70 @@ def test_a_notification_queued_during_a_turn_ends_its_task(tmp_path):
     )
 
 
+def _proposal(message_id, second, error=False, command="propose-stages"):
+    call = _assistant(
+        message_id, [(message_id, "Bash", {"command": f"gpx-to-trip {command} x"})], 100, 1
+    )
+    result = _results((message_id, "x"))
+    result["message"]["content"][0]["is_error"] = error
+    return [_at(call, second), _at(result, second + 5)]
+
+
+@pytest.mark.parametrize("command", ["propose-stages", "apply-change"])
+def test_the_waits_are_the_answers_after_the_first_proposal_and_that_proposal_apart(
+    tmp_path, command
+):
+    stats = _timeline(
+        tmp_path,
+        [
+            _at(_rider("plan it"), 0),
+            *_proposal("p0", 10, error=True),
+            *_ended("t1", "Which day do you start?", 20),
+            _at(_rider("the first"), 50),
+            # A second message with no turn between them: the pause is counted once.
+            _at(_rider("of May"), 55),
+            *_proposal("p1", 60, command=command),
+            *_ended("t2", "Here are the stages.", 100),
+            _at(_rider("shorter days"), 200),
+            *_proposal("p2", 210),
+            *_ended("t3", "Shorter.", 230),
+            _at(_rider("and a museum"), 300),
+            *_ended("t4", "Added.", 360),
+            _at(_rider("which hotel"), 400),
+            *_ended("t5", "This one.", 520),
+            _at(_rider("thanks"), 530),
+        ],
+    )
+    waits = stats.waits
+    # 30, 60 and 120 s; the last message has no answer, and 60 s is not over a minute.
+    assert (waits.answers, waits.median_s, waits.over_a_minute) == (3, 60.0, 1)
+    assert (waits.first_proposal_s, waits.rider_s) == (100.0, 30.0)
+
+
+def test_without_a_proposal_every_reply_but_the_requests_is_a_wait(tmp_path, capsys):
+    transcript = tmp_path / "timeline.jsonl"
+    entries = [
+        _at(_rider("plan it"), 0),
+        *_ended("t1", "Which day?", 200),
+        _at(_rider("the first"), 210),
+        *_ended("t2", "Good.", 220),
+    ]
+    _write(transcript, entries)
+    waits = stats_module.session_stats(transcript)[0].waits
+    assert (waits.answers, waits.median_s, waits.over_a_minute) == (1, 10.0, 0)
+    assert (waits.first_proposal_s, waits.rider_s) == (None, None)
+    assert stats_module.main([str(transcript)]) == 0
+    assert (
+        "**Waits**: median 10 s over 1 answers, 0 over a minute; no first proposal in the span."
+        in capsys.readouterr().out
+    )
+
+
+def test_no_answer_has_no_median(tmp_path):
+    waits = _timeline(tmp_path, [_at(_rider("plan it"), 0)]).waits
+    assert (waits.answers, waits.median_s) == (0, None)
+
+
 def test_a_worker_has_no_timeline(tmp_path):
     _, worker = stats_module.session_stats(_session(tmp_path))
     assert (worker.replies, worker.background) == ([], [])
@@ -800,3 +858,95 @@ def test_reads_are_classed_by_where_the_file_came_from(tmp_path, capsys):
 
     assert stats_module.main([str(transcript), "--reads"]) == 0
     assert "4 in 3 calls" in capsys.readouterr().out.splitlines()[0]
+
+
+def _compacted(at, before, after, ms):
+    return {
+        "type": "system",
+        "subtype": "compact_boundary",
+        "timestamp": at,
+        "compactMetadata": {"preTokens": before, "postTokens": after, "durationMs": ms},
+    }
+
+
+def _schema(turn, *, fails):
+    issues = [{"code": "field_unknown", "severity": "error", "message": "..."}] if fails else []
+    answer = json.dumps({"status": "error" if fails else "ok", "issues": issues})
+    call = (f"u{turn}", "Bash", {"command": f"gpx-to-trip schema --field f{turn}"})
+    return [_assistant(f"m{turn}", [call], 10, 1), _results((f"u{turn}", answer))]
+
+
+def test_a_summarised_context_is_told_with_the_failed_calls_after_it(tmp_path, capsys):
+    """Each failed call belongs to the last summary before it, one before any to none."""
+    transcript = tmp_path / "session.jsonl"
+    start = {
+        "type": "user",
+        "timestamp": "2026-12-30T10:00:00Z",
+        "message": {"role": "user", "content": "plan"},
+    }
+    _write(
+        transcript,
+        [
+            start,
+            *_schema(1, fails=True),
+            _compacted("2026-12-30T10:33:00Z", 367525, 12047, 46000),
+            *_schema(2, fails=True),
+            *_schema(3, fails=False),
+            *_schema(4, fails=True),
+            _compacted("2026-12-30T11:00:00Z", 370000, 15000, 50500),
+            *_schema(5, fails=True),
+        ],
+    )
+
+    stats = stats_module.agent_stats(transcript, "coordinator")
+
+    first, second = stats.summaries
+    assert (first.at_s, first.after_turn, first.failed_turns) == (1980.0, 1, [2, 4])
+    assert (first.tokens_before, first.tokens_after, first.seconds) == (367525, 12047, 46.0)
+    assert (second.after_turn, second.failed_turns) == (4, [5])
+
+    assert stats_module.main([str(transcript)]) == 0
+    printed = capsys.readouterr().out
+    assert "| 1980 | 1 | 367,525 | 12,047 | 46 | 2 of 4 (turns 2, 4) |" in printed
+
+
+def test_a_context_never_summarised_says_nothing_of_it(tmp_path, capsys):
+    assert stats_module.main([str(_session(tmp_path))]) == 0
+    assert "Context summarised" not in capsys.readouterr().out
+
+
+def test_each_script_call_has_one_use_and_the_counts_come_first(tmp_path, capsys):
+    """One call of each use; a call that runs no Python and no jq is not listed."""
+    run = f"runs/{RUN}"
+    saved = f"open('{run}/drafts/change-2.json'.replace('2', '3'), 'w').write('{{}}')"
+    calls = [
+        ("Bash", {"command": f"uv run python scripts/runtime/export_dialogue.py {run}"}),
+        ("Write", {"file_path": f"/repo/{run}/drafts/build.py", "content": saved}),
+        ("Bash", {"command": f"python3 -I {run}/drafts/build.py"}),
+        ("Bash", {"command": f"gpx-to-trip query-places --run {run} | jq .data"}),
+        ("Bash", {"command": f"gpx-to-trip save-plan x --run {run} > $TMPDIR/a.json"}),
+        ("Bash", {"command": "jq .data $TMPDIR/a.json"}),
+        ("Bash", {"command": f"jq .days {run}/stages/stages-v1.json"}),
+        ("Bash", {"command": "python3 -c 'print(1 + 1)'"}),
+    ]
+    entries = []
+    for i, (tool, tool_input) in enumerate(calls):
+        entries += [
+            _at(_assistant(f"m{i}", [(f"u{i}", tool, tool_input)], 10, 1), 10 * i),
+            _at(_results((f"u{i}", "ok")), 10 * i + 1),
+        ]
+    transcript = tmp_path / "session.jsonl"
+    _write(transcript, entries)
+
+    assert stats_module.main([str(transcript), "--scripts", "--json"]) == 0
+    assert [r["use"] for r in json.loads(capsys.readouterr().out)] == [
+        "a script of the repository",
+        "writes a draft",
+        "cuts a response down",
+        "cuts a response down",
+        "reads a run document",
+        "other",
+    ]
+    assert stats_module.main([str(transcript), "--scripts"]) == 0
+    said = capsys.readouterr().out
+    assert said.splitlines()[0].endswith(": 6") and "- cuts a response down: 2" in said

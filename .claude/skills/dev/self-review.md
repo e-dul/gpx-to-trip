@@ -42,15 +42,24 @@ the pass that catches where they were missed.
 - [ ] A new model type, or a function converting one type into another, names
       in its docstring the closest existing type and the invariant that type
       cannot hold. A conversion that only copies fields is not added.
-- [ ] The package version considered, whatever the size of the change, by
-      what `replay_versions.py` would show: **minor** where the contract
+- [ ] The version of each package the change touches considered, whatever its
+      size; a change to both moves both, each by its own rule, and the task's
+      record names the versions. **The core** (`src/`), by what
+      `replay_versions.py` would show: **minor** where the contract
       changes (a command or flag, a stored document's shape, an issue code or
       its severity, a refusal; D-48's line); **patch** where only a run's
       figures or text change, the contract as it was; **none** where nothing a
       run records changes (tests, scripts, documents, the skill's wording).
       The larger wins. A run's `tool_version` is the only thing that tells two
-      runs apart (0.2.0 marks D-61). Set it with
-      `uv run python scripts/repo/bump_version.py minor|patch`, never by hand.
+      runs apart (0.2.0 marks D-61). **The web UI** (`web/`), its server and
+      client under one version: **patch** where what either does or shows
+      changes, a new route or element included; **minor** where something that
+      worked stops working as it did (the command's options, an address a
+      person keeps, which runs it opens); **none** for tests, documents and
+      code moved with no change in behaviour. Set either with
+      `uv run python scripts/repo/bump_version.py minor|patch [--package web]`,
+      never by hand; `tests/scripts/test_bump_version.py` fails where the web
+      UI's files disagree.
 - [ ] The change assumed wrong: the task reread against the diff, each reader
       of what changed checked, an input tried that its tests take as given,
       and a claimed *all*, *only* or count backed by the search that shows it.
@@ -58,7 +67,7 @@ the pass that catches where they were missed.
       and each hit judged, so a grep not run shows; a figure that disagrees
       with the run it was tried on is a finding, not an explained gap.
 - [ ] The cases AGENTS.md § Working approach's table asks of this kind of
-      change are in place: the readers' grep includes `scripts/` and
+      change are in place: the readers' grep includes `tools/`, `scripts/` and
       `tests/helpers/`, the sweep has its ignored-input columns, and a new
       input shape has a dry-run case. Each *Done when* names its level.
 - [ ] Tool candidates listed: what the task did by hand that a development or

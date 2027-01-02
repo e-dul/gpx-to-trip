@@ -12,42 +12,29 @@ warning and fails nothing.
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 import warnings
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 import time_machine
-from helpers.paths import FIXTURES, REPO_ROOT
+from helpers.paths import FIXTURES
 from helpers.reported import BaselineDifference
 
 from gpx_to_trip import overpass
-from gpx_to_trip.cli.support import (
+from gpx_to_trip.models.ranking import CandidateRanking
+from gpx_to_trip.prefetch import fetch
+from gpx_to_trip.ranking.selection import query_ranking
+from gpx_to_trip.runs import open_run
+from gpx_to_trip.steps.reading import (
     apply_adjustments,
     apply_adjustments_to_day,
     newest_adjustment,
     read_selected,
 )
-from gpx_to_trip.prefetch import fetch
-from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import Refusal
-
-_spec = importlib.util.spec_from_file_location(
-    "replay_scenario", REPO_ROOT / "scripts" / "testing" / "replay_scenario.py"
-)
-replay_scenario = importlib.util.module_from_spec(_spec)
-sys.modules["replay_scenario"] = replay_scenario
-_spec.loader.exec_module(replay_scenario)
-grade_run = replay_scenario.grade_run
-_probes_spec = importlib.util.spec_from_file_location(
-    "probes", REPO_ROOT / "scripts" / "testing" / "probes.py"
-)
-probes = importlib.util.module_from_spec(_probes_spec)
-sys.modules.setdefault("probes", probes)
-_probes_spec.loader.exec_module(probes)
+from gpx_to_trip_tools import extract_scenario, grade_run, probes, replay_scenario
 
 SCENARIOS = sorted(path.parent for path in (FIXTURES / "scenarios").glob("*/scenario.json"))
 
@@ -124,6 +111,29 @@ def test_a_replay_on_a_later_day_reads_a_workers_dates_on_the_recordings(
     assert replay_scenario.recorded_start({"source": {}}) is None
 
 
+def test_zamek_ogrodzieniec_is_offered_beside_the_chapel_that_stands_for_its_cluster(
+    tmp_path, no_network
+):
+    """D-78a: the chapel is 107 m nearer the track, and the rider is shown both."""
+    first_ranking = 25
+    run = replay_scenario.replay(
+        FIXTURES / "scenarios" / "multi-day-alt", tmp_path, until=first_ranking
+    ).run
+    ranking = CandidateRanking.model_validate_json(
+        (Path(run) / "places" / "ranking-day-2-v1.json").read_text(encoding="utf-8")
+    )
+
+    (topic,) = query_ranking(ranking, topic="research-sights", limit=10).topics
+
+    (cluster,) = [
+        row
+        for row in topic["places"]
+        if any(p["name"] == "Zamek Ogrodzieniec" for p in row["cluster_places"] or [])
+    ]
+    assert cluster["name"] == "Kaplica pw. Najświętszej Maryi Panny Skałkowej"
+    assert cluster["name"] in [p["name"] for p in cluster["cluster_places"]]
+
+
 def _days_unlike_alone(run: Path) -> list[int]:
     """The days of the selected variant, as its newest adjustment leaves it, that differ built alone.
 
@@ -173,15 +183,7 @@ def test_a_scenario_names_no_recorded_run_and_holds_no_contact(scenario):
 
 
 def replay_scenario_contacts(text: str) -> list[str]:
-    extract = sys.modules.get("extract_scenario")
-    if extract is None:
-        spec = importlib.util.spec_from_file_location(
-            "extract_scenario", REPO_ROOT / "scripts" / "testing" / "extract_scenario.py"
-        )
-        extract = importlib.util.module_from_spec(spec)
-        sys.modules["extract_scenario"] = extract
-        spec.loader.exec_module(extract)
-    return extract.EMAIL.findall(text) + extract.PHONE.findall(text)
+    return extract_scenario.EMAIL.findall(text) + extract_scenario.PHONE.findall(text)
 
 
 TRIALS = sorted(path.parent for path in (FIXTURES / "trials").glob("*/scenario.json"))

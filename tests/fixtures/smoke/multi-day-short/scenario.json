@@ -202,12 +202,12 @@
   },
   {
    "id": "milicz-item-tied",
-   "label": "every day 1 checklist item naming Milicz is tied to a stop",
+   "label": "every day 1 checklist item about the palace in Milicz is tied to a stop",
    "measures": "compliance",
    "judge": {
     "kind": "checklist_stop",
     "day": 1,
-    "text": "Milicz"
+    "text": "palace"
    }
   },
   {

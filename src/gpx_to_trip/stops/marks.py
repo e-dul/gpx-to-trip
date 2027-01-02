@@ -7,8 +7,7 @@ stop, then the meal, then a break, then a resupply. ``StopAddition`` is a stop
 added beside a day's budget -- a decision, not a rule's output -- and carries
 what placed it (D-90). ``rule_stop`` makes a mark a stop, and each stop carries
 a ``criterion`` -- the riding-time mark that placed it, the stretch since the
-previous stop, and that stretch's climbing with its steepest leg (D-33);
-``criterion_sentence`` is that criterion as prose, used here and by placement.
+previous stop, and that stretch's climbing with its steepest leg (D-33).
 """
 
 from __future__ import annotations
@@ -243,59 +242,9 @@ def rule_stop(
     legs: Sequence[Leg],
     leg_times: Sequence[float],
     pacing: TripPacing,
-    rest_count: int,
-    *,
-    meal_origin: str = "effort",
-    rest_held: float = 0.0,
 ) -> dict[str, Any]:
     """One rule-placed stop at its mark, saying which rule placed it and what it serves."""
     purposes = extend_distinct([], mark.purposes)
-    if mark.kind == "meal":
-        meal = minutes - rest_held
-        if meal_origin == "rider":
-            length = f"Its {meal:.0f} minutes are the rider's, from their meal rhythm (D-81)."
-        else:
-            length = (
-                f"Its {meal:.0f} minutes are this day's share of the food the effort model "
-                f"owes, {pacing.rest.food_minutes_per_hour:g} minutes per hour of riding "
-                "counted, shared between the meals with no length of their own (A-12)."
-            )
-        spacing = "their meal rhythm" if mark.rule == "rhythm" else "the meal interval"
-        note = (
-            f"{length} Derived from {spacing}, not from a place: no food source was "
-            "looked up here, and none is known to exist."
-        )
-        if rest_held:
-            note += (
-                f" It also keeps the day's only break, {rest_held:.0f} minutes counted as "
-                "rest, so the day stops once in the middle (D-85)."
-            )
-    elif mark.kind == "resupply":
-        note = (
-            f"Its {minutes:.0f} minutes are the rider's, from their resupply rhythm. Derived "
-            "from the rhythm, not from a place: no shop was looked up here yet."
-        )
-    elif mark.rule == "rhythm" and pacing.break_every is not None and pacing.break_every.minutes:
-        note = (
-            f"Its {minutes:.0f} minutes are the rider's, from their break rhythm. Derived from "
-            "the rhythm, not from a place. Nothing has been looked up here yet; resolve it "
-            "against discovered places, or find somewhere to stop before relying on it."
-        )
-    else:
-        note = (
-            f"Its {minutes:.0f} minutes is this day's "
-            f"{minutes * rest_count:.0f}-minute rest budget divided between "
-            f"{rest_count} break(s) and rounded to the minute: a share of a "
-            "budget, not a recommended length for a break here. "
-            "Derived from the stop rule, not from a place. Nothing has been looked up "
-            "here yet; resolve it against discovered places, or find somewhere to "
-            "stop before relying on it."
-        )
-    if len(purposes) > 1:
-        note += (
-            f" It also serves the {' and '.join(purposes[1:])} mark that fell within "
-            f"{AREA_STRETCH_H * 60:.0f} riding minutes of it, so the day stops once."
-        )
     stop = _stop_at(
         mark.h,
         legs,
@@ -303,7 +252,6 @@ def rule_stop(
         kind=mark.kind,
         name=_STOP_NAMES[mark.kind],
         minutes=minutes,
-        note=note,
         interval_h=pacing.rest.meal_interval_h,
     )
     stop["purposes"] = purposes
@@ -326,7 +274,6 @@ def _stop_at(
     kind: str,
     name: str,
     minutes: float,
-    note: str,
     interval_h: float,
 ) -> dict[str, Any]:
     """One derived stop, positioned along the track by riding time."""
@@ -341,7 +288,6 @@ def _stop_at(
         "at_km": at_km if at_km is None else round(at_km, 3),
         "after_h": mark_h,
         "derived": True,
-        "notes": note,
         "criterion": {
             "rule": "riding-time mark",
             "mark_h": mark_h,
@@ -372,31 +318,5 @@ def state_criteria(stops: list[dict[str, Any]], legs: Sequence[Leg]) -> None:
         terrain = ascent_between(previous_km, at_km, legs)
         criterion["terrain"] = terrain
         criterion["placement_reads_terrain"] = False
-        stop["notes"] = f"{criterion_sentence(criterion, at_km)} {stop['notes']}"
         if at_km is not None:
             previous_km = at_km
-
-
-def criterion_sentence(criterion: dict[str, Any], at_km: float | None) -> str:
-    """The criterion as prose, because the note is what reaches a plan."""
-    where = "" if at_km is None else f", which falls at km {at_km:.2f}"
-    opening = f"Placed at the {criterion['mark_h']:.1f} h riding mark{where}."
-    terrain = criterion["terrain"]
-    if terrain is None:
-        return (
-            f"{opening} The terrain it follows is not resolved at this day's resolution, so "
-            "nothing here says whether it comes after a climb."
-        )
-    steepest = terrain["steepest_leg"]
-    detail = (
-        f" steepest kilometre km {steepest['from_km']:.0f}-{steepest['to_km']:.0f} at "
-        f"{steepest['ascent_m']:.0f} m,"
-        if steepest is not None
-        else ""
-    )
-    return (
-        f"{opening} The km {terrain['from_km']:.1f}-{terrain['to_km']:.1f} before it climb "
-        f"{terrain['ascent_m']:.0f} m,{detail} which the rule did not read: a riding-time "
-        "mark is the whole of what placed this stop, so the terrain is context for it and "
-        "never a reason for it."
-    )

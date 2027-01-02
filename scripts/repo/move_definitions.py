@@ -57,7 +57,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 PACKAGE = "gpx_to_trip"
-SEARCHED = ("src", "tests", "scripts")
+SEARCHED = ("src", "tests", "tools", "scripts")
 DEFAULT_DOCSTRINGS = {
     "constants": "The {stem} figures and vocabularies, with the row shapes their tables need.",
     "types": "The {stem} records: pure data that more than one module passes around.",

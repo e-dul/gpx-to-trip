@@ -4,8 +4,9 @@ D-83. A window's label is every ``place`` node whose ``at_km``
 falls inside its span, by rank and then route order; a point stop's is the
 nearest node within the ``settlement`` radius. What is *in* a label is the
 places inside the span, or those within that radius of the stop, nearest
-first. No node, no label: the stretch stays a kilometre range and is never
-called a town (D-83).
+first. With no node, the label is the town most addresses there give
+(``majority_town``): a city's node lies far from a track through its edge.
+Neither, and the stretch stays a kilometre range, never called a town (D-83).
 
 The distance from a stop to a place is the straight line from the stop's
 point on the route, ``hypot(along, offset_m)``: the along-route distance and
@@ -17,8 +18,9 @@ Pure: the places come in as values.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Sequence
-from math import hypot
+from collections import Counter
+from collections.abc import Collection, Iterable, Mapping, Sequence
+from math import degrees, hypot
 
 from gpx_to_trip.constants.places import (
     LABEL_CATEGORIES,
@@ -28,17 +30,28 @@ from gpx_to_trip.constants.places import (
 from gpx_to_trip.models.stops import NearbyPlaces, SettlementGroup, StopSpan
 from gpx_to_trip.place_rules import minor_kind
 from gpx_to_trip.types.places import Place
-from gpx_to_trip.utils.geo import Point, haversine_m
+from gpx_to_trip.utils.geo import EARTH_RADIUS_M, Point, haversine_m
+from gpx_to_trip.utils.text import fold
 
 __all__ = [
+    "addressed_in",
     "empty_reading",
     "group_windows",
+    "label_group",
     "label_point",
     "label_span",
+    "majority_town",
     "near_point",
     "near_span",
+    "town_sources",
 ]
 
+# How many addresses have to give a town before it names anything.
+_LEAST_ADDRESSES = 2
+
+
+# About a tenth of a millimetre: more than rounding can move a latitude.
+_BAND_MARGIN_DEG = 1e-9
 
 # How many names a category's entry carries; the count carries the rest.
 _MAX_NAMES = 3
@@ -56,6 +69,56 @@ def _nodes(places: Iterable[Place]) -> list[Place]:
     return [p for p in places if p.category in LABEL_CATEGORIES and p.name]
 
 
+def majority_town(cities: Iterable[str]) -> str | None:
+    """The town most of ``cities``, one address each, give: two at least and no tie (D-83).
+
+    Spellings are counted together, folded as names are, and the commonest shown.
+    """
+    spelled: dict[str, Counter[str]] = {}
+    for city in cities:
+        if city.strip():
+            spelled.setdefault(fold(city), Counter())[city.strip()] += 1
+    ranked = sorted(spelled.values(), key=lambda c: -c.total())
+    if not ranked or ranked[0].total() < _LEAST_ADDRESSES:
+        return None
+    if len(ranked) > 1 and ranked[1].total() == ranked[0].total():
+        return None
+    return min(ranked[0].items(), key=lambda item: (-item[1], item[0]))[0]
+
+
+def _addressed(places: Iterable[Place]) -> list[Place]:
+    """The places with a town in their address, an object of two categories once."""
+    found = {
+        (p.osm_type, p.osm_id): p
+        for p in places
+        if p.contact.get("addr:city") and p.category not in LABEL_CATEGORIES
+    }
+    return list(found.values())
+
+
+def addressed_in(places: Iterable[Place], town: str) -> list[Place]:
+    """The places whose address gives ``town``, along the route; none where too few do."""
+    wanted = fold(town)
+    found = [p for p in _addressed(places) if fold(p.contact["addr:city"]) == wanted]
+    found.sort(key=lambda p: (p.at_km, p.key))
+    return found if len(found) >= _LEAST_ADDRESSES else []
+
+
+def _by_address(places: Iterable[Place]) -> list[str]:
+    town = majority_town(p.contact["addr:city"] for p in _addressed(places))
+    return [town] if town is not None else []
+
+
+def town_sources(
+    places: Sequence[Place], source_ids: Mapping[str, Sequence[str]], town: str
+) -> list[str]:
+    """The discovery records a town's name rests on: its node's, else its addresses' places'."""
+    if any(p.name == town for p in _nodes(places)):
+        return list(source_ids.get("settlement", []))
+    categories = sorted({p.category for p in addressed_in(places, town)})
+    return [i for category in categories for i in source_ids.get(category, [])]
+
+
 def nearest(places: Iterable[Place], place: Place) -> tuple[Place, float] | None:
     """The named settlement nearest ``place`` in a straight line, and its distance in metres.
 
@@ -71,22 +134,67 @@ def nearest(places: Iterable[Place], place: Place) -> tuple[Place, float] | None
 
 
 def label_span(places: Sequence[Place], from_km: float, to_km: float) -> list[str]:
-    """Every named settlement inside the span, by rank then along the route."""
+    """Every named settlement inside the span, by rank then along the route.
+
+    With none, the town most addresses in it give, within the settlement radius
+    of the track.
+    """
     inside = [p for p in _nodes(places) if from_km <= p.at_km <= to_km]
     inside.sort(key=lambda p: (_RANK.get(p.tags.get("place", ""), len(_RANK)), p.at_km))
     names: list[str] = []
     for place in inside:
         if place.name not in names:
             names.append(place.name or "")
-    return names
+    return names or _by_address(
+        p for p in places if from_km <= p.at_km <= to_km and p.offset_m <= SETTLEMENT_RADIUS_M
+    )
 
 
 def label_point(places: Sequence[Place], at_km: float) -> list[str]:
-    """The nearest named settlement within the settlement radius of a stop, or none."""
+    """The nearest named settlement within the settlement radius of a stop.
+
+    With none, the town most addresses within that radius give, or nothing.
+    """
     near = [p for p in _nodes(places) if distance_m(p, at_km) <= SETTLEMENT_RADIUS_M]
     if not near:
-        return []
+        return _by_address(p for p in places if distance_m(p, at_km) <= SETTLEMENT_RADIUS_M)
     return [min(near, key=lambda p: (distance_m(p, at_km), p.at_km)).name or ""]
+
+
+def label_group(
+    places: Sequence[Place], points: Sequence[Point], reach_m: float, least: int
+) -> str | None:
+    """The town a group of points on the ground is in, or None (D-83).
+
+    The named settlement with ``least`` of the points within ``reach_m`` of its
+    node, the highest rank first and then the one with most of them: a hamlet
+    beside one end of a long group names nothing. With none, the town most
+    addresses within that reach of ``least`` of them give.
+
+    The places are the whole route's: one out of reach of every point by its
+    latitude alone is left out before a distance is measured.
+    """
+    if not points:
+        return None
+    # Rounded outwards, so a place at the reach itself is always measured.
+    band = degrees(reach_m / EARTH_RADIUS_M) + _BAND_MARGIN_DEG
+    south = min(point.lat for point in points) - band
+    north = max(point.lat for point in points) + band
+
+    def among(place: Place) -> int:
+        if not south <= place.lat <= north:
+            return 0
+        here = Point(place.lat, place.lon)
+        return sum(1 for point in points if haversine_m(here, point) <= reach_m)
+
+    nodes = [(p, held) for p in _nodes(places) if (held := among(p)) >= least]
+    if nodes:
+        best = min(
+            nodes,
+            key=lambda n: (_RANK.get(n[0].tags.get("place", ""), len(_RANK)), -n[1], n[0].key),
+        )
+        return best[0].name
+    return next(iter(_by_address(p for p in _addressed(places) if among(p) >= least)), None)
 
 
 def _summarise(

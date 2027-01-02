@@ -19,6 +19,8 @@ cd T/repo && uv run --group trials python scripts/testing/smoke_run.py tests/fix
 cd T/repo && uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded
 uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --no-prefetch
 uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --cache-ttl 5m
+uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --recorded-delays
+cd T/repo && uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --web
 uv run python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --set T/results/smoke-<scenario>-<stamp>.json [--against T/results/<earlier set>.json]
 uv run --group trials python scripts/testing/rider_model.py --check [--route route-1] [--trials N]
 uv run python scripts/testing/record_responses.py <past run>... --pages --out T/recordings/<track stem>
@@ -187,6 +189,13 @@ callers:
    worth: `prefetch-references` fetches nothing and `save-research-plan` writes
    its briefs as under its own `--no-prefetch`. The skill is unchanged, and the
    set's versions record `prefetch: off`.
+   `--recorded-delays` holds each map answer back for as long as the server
+   took over it (D-100), so the planner waits as in a live run while two
+   versions of the package or the instructions still meet the same server. The
+   answers are made from live runs with `record_responses.py --timed` into
+   `T/recordings/<track stem>`, which wins over the committed folder; every
+   query form compared has its own there. One without a time refuses the start,
+   and the versions record `recorded_delays: on`.
 4. The opening, then a rider message per reply. A reply that asks nothing
    while a background task runs waits for that task's own turn; every 5 min
    with none, the rider asks for a very short progress update (owner,
@@ -196,6 +205,22 @@ callers:
    planner's; at a cap the runner stops (`abandoned`); `closed` when the
    manifest is.
 5. The run moved to `T/results/runs/`, the fresh worktree removed.
+
+**Through the web UI's server** (`--web`). The server is started in the fresh
+working directory by `scripts/testing/smoke_server.py`: the rider's app and
+session (D-120), with the denied paths, the network and the environment above
+added. The runner talks to it as the page does (`gpx_to_trip_tools.smoke_web`): it starts the
+session, listens to its events, sends each message with its question's number,
+refuses a permission prompt, and restarts the server once, before a rider's
+message with no background work out. The scenario, the rider model, the caps, the
+properties and the labels are the same; two live runs differ, so their plans are
+not compared. The browser is not tested. The record's `web` holds what only this
+way shows: text events, restarts, messages refused because the planner wrote
+meanwhile (the rider is asked again), prompts refused, and `problems`, where the
+page's newest message was not the transcript's or the restart lost its place.
+The cost is estimated from the transcript (`dollars.estimated`), since the
+server passes on no bill. Without `--web` the runner holds the session itself,
+as a check of the skill apart from the server.
 
 ### What is graded
 
@@ -286,7 +311,7 @@ rider's or the planner's judgement on text:
 | D-67, D-86 | Quote a day's times. | `end_arrival` is quoted beside stop arrivals and `finish_time` with the buffer, never the buffer added twice. |
 | 0.6.0 | Plan a day through a correction round. | The coordinator quotes no figure it worked out itself (the calls are the smoke run's check). |
 
-A line leaves this list once a model label holds it (docs/plan/future/v2.md
+A line leaves this list once a model label holds it (docs/plan/future/v3.md
 § *A whole-run judge*).
 
 ### Adding a scenario

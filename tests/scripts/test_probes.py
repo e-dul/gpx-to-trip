@@ -2,19 +2,12 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 
 import pytest
 from helpers.paths import REPO_ROOT
 
-_spec = importlib.util.spec_from_file_location(
-    "probes", REPO_ROOT / "scripts" / "testing" / "probes.py"
-)
-probes = importlib.util.module_from_spec(_spec)
-sys.modules["probes"] = probes
-_spec.loader.exec_module(probes)
+from gpx_to_trip_tools import probes
 
 ROUTE_1 = REPO_ROOT / "runs" / "20261123T204155Z-single-day"
 FILE = probes.load(REPO_ROOT / "tests" / "fixtures" / "probes" / "single-day.json")

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import urllib.error
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from helpers.prefetch_helpers import SUMMARY, _ranked
 
+from gpx_to_trip.constants.network import TTL_GEOSEARCH
 from gpx_to_trip.models.ranking import RankedPlace
 from gpx_to_trip.prefetch.fetch import (
     prefetch_all,
@@ -17,6 +19,7 @@ from gpx_to_trip.prefetch.fetch import (
 from gpx_to_trip.prefetch.geosearch import geosearch_url
 from gpx_to_trip.prefetch.pace import retry_wait
 from gpx_to_trip.prefetch.records import geosearch_entry
+from gpx_to_trip.response_cache import FileCache
 
 
 def _hits(*titles: tuple[str, float]) -> str:
@@ -182,3 +185,114 @@ def test_a_429s_retry_after_sets_the_pause_before_the_retry():
     assert pauses == [2.0] and done.geosearches[0].outcome == "empty"
     refused = done.geosearches[0].attempts[0]
     assert refused.retry_after == "2" and refused.waited_s == 2.0
+
+
+NOON = datetime(2027, 6, 1, 12, tzinfo=UTC)
+
+
+def _asked(tmp_path, answers, name="Pałac Pieszyce", at=NOON, concurrent=None):
+    """One call over the cache in ``tmp_path``: what it did, and the searches it sent."""
+    sent = []
+
+    def transport(url, timeout):
+        if "list=geosearch" not in url:
+            return 200, "application/json", SUMMARY
+        sent.append(url)
+        return 200, "application/json", answers[min(len(sent), len(answers)) - 1]
+
+    done = prefetch_all(
+        [_sight(name)],
+        lang="pl",
+        transport=transport,
+        sleep=lambda s: None,
+        clock=lambda: at,
+        geosearch={"node/2"},
+        concurrent=concurrent,
+        cache=FileCache(tmp_path / "wikipedia", ttl=TTL_GEOSEARCH),
+    )
+    return done, sent
+
+
+@pytest.mark.parametrize("answer", [_hits(("Zamek w Pieszycach", 2.0)), _hits()])
+@pytest.mark.parametrize("concurrent", [False, True])
+def test_a_geosearchs_answer_is_kept_seven_days_whatever_it_found(tmp_path, answer, concurrent):
+    first, sent = _asked(tmp_path, [answer], concurrent=concurrent)
+    assert (len(sent), first.searches_made) == (1, 1)
+    assert first.geosearches[0].cached_at is None
+
+    within = NOON + TTL_GEOSEARCH - timedelta(seconds=1)
+    again, sent = _asked(tmp_path, [answer], at=within, concurrent=concurrent)
+    (search,) = again.geosearches
+    assert (sent, again.searches_made, search.attempts) == ([], 0, [])
+    # It says when Wikipedia answered, and the run keeps its own copy.
+    assert search.cached_at == NOON
+    assert again.bodies == {"node/2": answer}
+    assert (search.outcome, search.title) == (
+        first.geosearches[0].outcome,
+        first.geosearches[0].title,
+    )
+
+    _, sent = _asked(tmp_path, [answer], at=NOON + TTL_GEOSEARCH, concurrent=concurrent)
+    assert len(sent) == 1
+
+
+def test_a_failed_geosearch_is_not_kept(tmp_path):
+    busy = json.dumps({"error": {"code": "cirrussearch-too-busy-error", "info": "busy"}})
+    failed, _ = _asked(tmp_path, [busy])
+    assert failed.geosearches[0].outcome == "failed"
+
+    after, sent = _asked(tmp_path, [_hits(("Zamek w Pieszycach", 2.0))])
+    assert (len(sent), after.geosearches[0].outcome) == (1, "accepted")
+
+
+def test_the_name_rule_judges_a_kept_answer_afresh(tmp_path):
+    """The answer is kept, not the match: another name at the coordinate has its own verdict."""
+    answer = _hits(("Zamek w Pieszycach", 2.0))
+    _asked(tmp_path, [answer])
+
+    done, sent = _asked(tmp_path, [answer], name="Lapidarium")
+    assert (sent, done.geosearches[0].outcome) == ([], "no_match")
+
+
+@pytest.mark.parametrize("body", ["{}", "not json", json.dumps({"query": None})])
+def test_a_kept_answer_that_cannot_be_read_is_searched_for_again(tmp_path, body):
+    cache = FileCache(tmp_path / "wikipedia", ttl=TTL_GEOSEARCH)
+    cache.put("wikipedia-geosearch", geosearch_url("pl", 51.4, 16.9), body, empty=False, now=NOON)
+
+    done, sent = _asked(tmp_path, [_hits(("Zamek w Pieszycach", 2.0))])
+    assert (len(sent), done.geosearches[0].outcome) == (1, "accepted")
+
+
+def test_a_cache_that_cannot_be_written_fails_no_search(tmp_path):
+    (tmp_path / "wikipedia").write_text("a file where the folder would be", encoding="utf-8")
+
+    done, _ = _asked(tmp_path, [_hits(("Zamek w Pieszycach", 2.0))])
+    assert done.geosearches[0].outcome == "accepted"
+
+
+def test_a_search_reads_as_failed_only_while_no_call_has_an_answer():
+    from gpx_to_trip.models.prefetch import Geosearch, Prefetch
+    from gpx_to_trip.prefetch.records import article_searches
+
+    def call(**outcomes: str) -> Prefetch:
+        return Prefetch(
+            ranking="places/candidate-ranking-v1.json",
+            made=0,
+            failed=0,
+            elapsed_s=0,
+            geosearches=[
+                Geosearch(candidate_ref=ref, name=ref, lat=0, lon=0, radius_m=300, lang="pl",
+                          url="https://example", outcome=outcome)
+                for ref, outcome in outcomes.items()
+            ],
+        )  # fmt: skip
+
+    newest = call(a="failed", b="failed", c="empty")
+    older = call(a="accepted", b="failed", c="failed", d="no_match")
+
+    assert article_searches([newest, older]) == {
+        "a": "found",
+        "b": "failed",
+        "c": "none",
+        "d": "none",
+    }

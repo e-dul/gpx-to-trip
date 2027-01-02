@@ -21,7 +21,9 @@
     "find-places-along-route",
     "example/single-day-alt.gpx",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ]
   },
   {
@@ -66,8 +68,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -78,8 +78,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -90,8 +88,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -126,8 +122,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -138,8 +132,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -150,8 +142,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -253,8 +243,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -289,8 +277,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -399,8 +385,6 @@
    "status": "warning",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -493,8 +477,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]

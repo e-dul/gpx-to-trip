@@ -13,15 +13,7 @@ from typing import Any
 from gpx_to_trip import __version__
 from gpx_to_trip.assemble import check_boundaries, parse_boundaries, plan_boundaries
 from gpx_to_trip.cli.parsing import add_command, add_run_option
-from gpx_to_trip.cli.support import (
-    call_parameters,
-    plan_pass,
-    plan_versions,
-    research_plans,
-    run_brief_dates,
-    run_source_records,
-    worker_results,
-)
+from gpx_to_trip.cli.support import call_parameters
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
 from gpx_to_trip.correction_reach import days_compared
@@ -29,6 +21,8 @@ from gpx_to_trip.gpx_io import gpx_text, load_track, slice_points
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.research import MergedCandidates
+from gpx_to_trip.prefetch.records import wikipedia_pages
+from gpx_to_trip.refusals import unread
 from gpx_to_trip.report.content import report_content
 from gpx_to_trip.report.document import report_sections, report_template
 from gpx_to_trip.report.html import report_html
@@ -39,6 +33,15 @@ from gpx_to_trip.report.verdict import recorded_verdict, report_issues
 from gpx_to_trip.research.done_for import done_counts, research_done_for
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.steps.reading import (
+    plan_pass,
+    plan_versions,
+    research_plans,
+    run_brief_dates,
+    run_prefetches,
+    run_source_records,
+    worker_results,
+)
 from gpx_to_trip.types.report import Metadata, ReportContent
 from gpx_to_trip.types.research import DoneFor
 from gpx_to_trip.types.result import Issue, Refusal, Result
@@ -154,6 +157,8 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         prose=prose,
         retrievals=run_source_records(run),
         track=_run_track(run),
+        searched=plan.searched,
+        pages=wikipedia_pages(run_prefetches(run)),
     )
     images = _write_maps(run, content, version)
     maps = [path for pairs in images.values() for _, path in pairs]
@@ -315,6 +320,8 @@ class _PlanParts:
     merged: str | None = None
     done_for: list[DoneFor] | None = None
     merged_candidates: MergedCandidates | None = None
+    # The places a worker's unsuccessful searches name, by reference.
+    searched: frozenset[str] = frozenset()
     # The previous plan version and the days compared with it (D-103).
     changed: tuple[int, tuple[list[int], list[int]] | None] | None = None
 
@@ -352,14 +359,18 @@ def _plan_parts(run: Run) -> _PlanParts:
         return read
     parsed = Plan.model_validate(plan_document)
     merged, merged_path = _merged(run)
+    results = worker_results(run)
     return replace(
         read,
         parsed=parsed,
         merged=merged_path,
         done_for=research_done_for(
-            parsed, merged, research_plans(run), worker_results(run), run_brief_dates(run)
+            parsed, merged, research_plans(run), results, run_brief_dates(run)
         ),
         merged_candidates=merged,
+        searched=frozenset(
+            ref for r in results for entry in r.failed_research for ref in entry.candidate_refs
+        ),
         changed=_changed_since(run, version, parsed),
     )
 
@@ -481,7 +492,9 @@ def _read_prose(path: str | None, plan_version: int | None) -> tuple[ReportProse
     try:
         prose = ReportProse.model_validate(raw)
     except ValueError as exc:
-        raise Refusal("report_prose_unreadable", f"Could not read the prose {path}: {exc}") from exc
+        raise Refusal(
+            "report_prose_unreadable", f"Could not read the prose {path}: {unread(exc)}"
+        ) from exc
     if prose.plan_version != plan_version:
         raise Refusal(
             "report_prose_other_plan",

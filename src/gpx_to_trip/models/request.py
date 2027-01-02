@@ -80,9 +80,8 @@ class DailyLimits(StrictModel):
         description=(
             "The contingency each riding day carries, in minutes, where the rider states it "
             "or spends part of it ('use 30 min of the buffer for stops'); 0 is a known zero. "
-            "Set, propose-stages reads it and the --buffer-minutes flag fills only the days "
-            "stating none; None leaves the figure to "
-            f"the agent's flag or the project's default, {DEFAULT_BUFFER_H * 60:g} min (D-74)."
+            "A figure of the agent's own goes here too, under assumed with its reason; None "
+            f"leaves it to the project's default, {DEFAULT_BUFFER_H * 60:g} min (D-74)."
         ),
     )
 

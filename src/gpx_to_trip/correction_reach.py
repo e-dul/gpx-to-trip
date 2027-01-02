@@ -27,7 +27,7 @@ from gpx_to_trip.models.stop_candidates import StopCandidate, StopReading
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.types.correction import Change, Reach, Reached
 
-# The pace's fields: every day, under the pins.
+# The limits that are the trip's pace: every day without its own, under the pins.
 _PACE_LIMITS = ("buffer_minutes",)
 
 # D-103's table: each request field, and the row that gives its change days.
@@ -174,15 +174,13 @@ def _limits(
 ) -> list[Change]:
     changes = []
     for key in _differing(before, after):
-        if key in _PACE_LIMITS:
-            changes.append(Change(f"limits.{key}", "pace", every))
-            continue
         own = {
             d
             for d, terms in current.day_terms.items()
             if getattr(terms.limits, key, None) is not None
         }
-        changes.append(Change(f"limits.{key}", "trip", [d for d in every if d not in own]))
+        row: Reach = "pace" if key in _PACE_LIMITS else "trip"
+        changes.append(Change(f"limits.{key}", row, [d for d in every if d not in own]))
     return changes
 
 
@@ -406,12 +404,12 @@ def inputs_changed(
     """The inputs besides the request that differ from a previous proposal's: a day's change explained.
 
     ``previous`` is that proposal's row. Compared: the documents it was
-    derived from, ``request_records`` aside, and the settings a call gives (the
-    buffer, the splits asked).
+    derived from, ``request_records`` aside, and the splits a call asked.
     """
     before = [p for p in previous.get("derived_from") or [] if p not in request_records]
     now = [p for p in derived_from if p not in request_records]
     changed = sorted(set(before) ^ set(now))
     held = previous.get("parameters") or {}
-    changed += [key for key in ("buffer_minutes", "splits") if held.get(key) != parameters.get(key)]
+    if held.get("splits") != parameters.get("splits"):
+        changed.append("splits")
     return changed

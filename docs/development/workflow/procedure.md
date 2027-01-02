@@ -27,7 +27,7 @@ flowchart TB
     X2[/"§2 ASK the track is unusable, or not the trip described"/]
     X31[/"§3.1 ASK a name not resolved, plausible candidates as options"/]
     X4[/"§4 ASK no variant meets every hard limit"/]
-    X41a[/"§4.1 first round, the sights: each day's stops, sights research's selection, a rider's stop, the room and the fill, dusk told"/]
+    X41a[/"§4.1 first round, the sights: each day's stops, sights research's selection, a rider's stop's place or length, the room and the fill, dusk told"/]
     X41b[/"§4.1 second round, while sights research runs: the meal, the supplies gaps and an only shop, services research's selection, what research does not decide"/]
     X5b[/"§5 after the merge: contradictions, a reduced visit with both forms, the fill's proposal, added places, the floors, a boundary research undermined"/]
     X6[/"§6 ASK an only shop left to no stop, a visit longer than its break, a detour longer than its stop"/]
@@ -41,8 +41,8 @@ flowchart TB
     S0["open the run"]
     S1["§1 establish the request"]
     S2["§2 inspect the route"]
-    S3a["§3 discover: kinds every day rests on"]
-    S3b["§3 discover: kinds the request asks for"]
+    S3a["§3 discover, first part: what the nights are chosen from"]
+    S3b["§3 discover, second part: nature and rest, and kinds the request asks for"]
     S31["§3.1 resolve what the rider named"]
     S4["§4 propose stages, choose a variant"]
     F["§5's first stages: cut, order, prefetch"]
@@ -62,8 +62,9 @@ flowchart TB
 
   X0 --> S0
   S0 --> S1 & S2 & S3a
-  S1 --> S3b
-  S1 & S2 & S3a & S3b --> S31
+  S1 & S3a --> S3b
+  S1 & S2 & S3a --> S31
+  S3b -->|"before any break"| S4
   S31 --> S4 --> F --> S41a --> S5s --> S5m
   S41a --> S41b --> S5v --> S5m
   S5m --> S6 --> SV --> S7 & S8
@@ -93,8 +94,9 @@ flowchart TB
 ## §0–§3.1: the request, the route and the places
 
 §2 and §3's first pass read nothing the rider wrote, so they start with the
-track, beside §1. §3's pass for kinds only some trips need waits on the
-request (D-84).
+track, before §1. The pass has two parts: the nights are shown from the first,
+and breaks wait for the second. What only some trips need waits on the request
+(D-84).
 
 ```mermaid
 flowchart TB
@@ -111,7 +113,7 @@ flowchart TB
     A1a["carry a labelled assumption"]
     A2{"track usable, and the trip described?"}
     A3{"pass enough, or run again?"}
-    A31["read each named stop: place, position, kind, purpose"]
+    A31["read each named stop: place, position, kind, purpose, the places to see during it"]
     A31r{"matched, doubtful or none?"}
     A31u["record it unresolved, by name"]
   end
@@ -119,9 +121,10 @@ flowchart TB
     C0["open the run"]
     C1["read and save the request: dates, start times"]
     C2["measure the track: length, climbing, profile, findings"]
-    C3a["discover the first pass"]
-    C3b["discover the request's kinds"]
+    C3a["discover the first part: stays, towns, food, shops, sights"]
+    C3b["discover the second part, and the request's kinds"]
     C31["match the readings against the pass"]
+    C31l["look up a named place the pass lacks, by its name alone"]
   end
 
   R0 --> A0 --> C0
@@ -134,13 +137,16 @@ flowchart TB
   C2 --> A2
   A2 -->|"no"| R2
   R2 -.-> A1
-  C1 --> C3b
-  C3a & C3b --> A3
+  C1 & C3a --> C3b
+  C3a --> A3
   A3 -->|"again"| C3b
   A3 -->|"enough"| A31
   A2 -->|"yes"| A31
   A31 --> C31 --> A31r
-  A31r -->|"doubtful or none"| R3
+  A31r -->|"doubtful"| R3
+  A31r -->|"a named place, none matched"| C31l
+  C31l -->|"found"| C31
+  C31l -->|"several, or none"| R3
   R3 -.->|"completes the request"| A1
   A31r -->|"too uncertain"| A31u
   A31r -->|"matched"| N(["§4"])
@@ -160,7 +166,7 @@ research the round bears on.
 flowchart TB
   subgraph R["Rider"]
     R4[/"ASK no variant meets every hard limit, the closest as figures"/]
-    R41a[/"first round: each day's stops, then sights research's selection, a rider's stop, what is at a rest stop, the room and the fill, dusk told"/]
+    R41a[/"first round: each day's stops, then sights research's selection, a town's sights where time is wanted and none named, a rider's stop, what is at a rest stop, the room and the fill, dusk told"/]
     R41b[/"second round: the meal's place and length, the supplies gaps, an only shop, services research's selection, what research does not decide"/]
   end
   subgraph A["Planner"]
@@ -222,6 +228,7 @@ sequenceDiagram
   Planner->>Services: the services brief
   Sights-->>Planner: a result, its sources and spend
   Services-->>Planner: a result, its sources and spend
+  Note over Planner,Rider: back while a question is open: recorded, told at the head of the next message (D-98)
   Planner->>Code: each result through the boundary, then one merge
   Code-->>Planner: the merged candidates, joined on the discovered place
   opt a contradiction, a reduced visit, a day to fill, an added place unplaced, a floor, a boundary undermined

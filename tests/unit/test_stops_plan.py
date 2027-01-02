@@ -227,7 +227,6 @@ def test_a_short_counted_stretch_still_gets_one_break_and_one_meal():
     assert stop["kind"] == "meal" and stop["purposes"] == ["meal", "rest"]
     assert stop["after_h"] == pytest.approx(0.25)
     assert stop["minutes"] == round(plan.break_budget_minutes) + round(7.5)
-    assert "the day's only break" in stop["notes"]
     codes = _codes(plan.findings)
     assert "stop_time_below_effort_floor" not in codes
     assert "food_time_below_model" not in codes
@@ -251,15 +250,14 @@ def test_legs_keep_their_absolute_positions():
     assert plan.stops[0]["at_km"] == pytest.approx(120.0)
 
 
-def test_a_stop_duration_is_rounded_and_says_what_it_is():
+def test_a_stop_duration_is_rounded_and_says_whose_it_is():
     """13.785585942258145 minutes is a remainder, and it read as advice."""
     legs = _flat_legs(120, ascent_m=20.0)
     plan = derive_stop_plan(legs, _pacing(_flat_model()))
 
     rests = [stop for stop in plan.stops if stop["kind"] == "rest"]
     assert all(stop["minutes"] == round(stop["minutes"]) for stop in plan.stops)
-    assert "a share of a budget, not a recommended length" in rests[0]["notes"]
-    assert f"{rests[0]['minutes']:.0f} minutes" in rests[0]["notes"]
+    assert {stop["minutes_origin"] for stop in rests} == {"effort"}
 
 
 def test_the_days_stop_time_is_what_its_stops_take():
@@ -281,7 +279,6 @@ def test_a_meal_says_it_is_a_share_of_the_days_food():
 
     meal = next(stop for stop in plan.stops if stop["kind"] == "meal")
     assert meal["minutes"] == pytest.approx(38.0)
-    assert "share of the food the effort model owes" in meal["notes"]
     assert meal["minutes_origin"] == "effort"
 
 
@@ -327,8 +324,6 @@ def test_every_derived_stop_says_what_placed_it():
     assert criterion["rule"] == "riding-time mark"
     assert criterion["mark_h"] == pytest.approx(1.0)
     assert criterion["placement_reads_terrain"] is False
-    assert first["notes"].startswith("Placed at the 1.0 h riding mark, which falls at km 20.00.")
-    assert "the rule did not read" in first["notes"]
 
 
 def test_the_terrain_a_stop_follows_is_stated_at_leg_resolution():
@@ -347,7 +342,7 @@ def test_the_terrain_a_stop_follows_is_stated_at_leg_resolution():
         sum(10.0 * (i + 1) for i in range(int(terrain["to_km"])))
     )
     assert terrain["steepest_leg"]["ascent_m"] == pytest.approx(10.0 * terrain["to_km"])
-    assert f"steepest kilometre km {terrain['to_km'] - 1:.0f}" in plan.stops[0]["notes"]
+    assert terrain["steepest_leg"]["from_km"] == terrain["to_km"] - 1
 
 
 def test_a_day_given_as_bare_figures_says_its_terrain_is_unresolved():
@@ -356,7 +351,6 @@ def test_a_day_given_as_bare_figures_says_its_terrain_is_unresolved():
 
     first = plan.stops[0]
     assert first["criterion"]["terrain"] is None
-    assert "not resolved at this day's resolution" in first["notes"]
 
 
 def test_rest_model_reports_its_parameters():

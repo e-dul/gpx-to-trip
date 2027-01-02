@@ -241,3 +241,11 @@ CLAUDE.local.md
 
 # Generated on demand by scripts/repo/state_summary.py; never tracked.
 docs/generated/
+
+# The web UI: installed packages, the built client, and what its tools leave.
+web/client/node_modules/
+web/client/dist/
+web/client/.vite/
+web/client/coverage/
+web/client/*.tsbuildinfo
+web/server/**/*.egg-info/

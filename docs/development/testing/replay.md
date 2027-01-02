@@ -78,10 +78,11 @@ uv run python scripts/testing/replay_scenario.py tests/fixtures/scenarios/<id> [
 For a change that must alter no output, such as a faster algorithm, or one
 whose every difference is named before it is run, every scenario is replayed
 under a commit's version and under the working tree's, each in its own
-process, and every document and every step's response compared:
+process and several at a time, and every document and every step's response
+compared:
 
 ```bash
-uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <id> ...] [--expect '[<doc>::]<line>' ...] [--read-through <kind>=<module>:<class> ...] [--repeat N]   # default: HEAD against the working tree
+uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <id> ...] [--expect '[<doc>::]<line>' ...] [--read-through <kind>=<module>:<class> ...] [--full] [--repeat N]   # default: HEAD against the working tree
 ```
 
 - **A version is its package and its fixtures.** `--ref`'s `src/`,
@@ -92,7 +93,8 @@ uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <i
 - **What fails.** Exit 3 where a document differs beyond the expected, one
   version holds a document the other does not, or a version's replay does
   not hold. JSON documents are compared as `--against` compares them, times,
-  ids and the run's own paths normalised; `.md` documents (the report, a
+  the seconds a message says its call took, ids and the run's own paths
+  normalised; `.md` documents (the report, a
   prefetched page's text) as a text diff normalised the same way. Each
   step's whole response is kept beside the run
   (`responses/<seq>-<command>.json`) and compared the same way, step by
@@ -118,25 +120,33 @@ uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <i
   track point passes both: seeded on 2026-11-26 (one place in 20 on the next
   point), it passed every property and route 1's baseline, and moved 21 to 23
   documents per scenario here.
-- **What is reported.** Per scenario the documents and responses that differ, with where
-  (a text document's changed lines by number); where a version did not hold,
-  its first failing step: the command, the status recorded and the one
-  returned, and the message; per pattern the lines it left out; per command
-  the time in each version, and each version's whole replay, its process's
-  wall and CPU time. One replay each is noise for a small change: the
-  machine's clock drifts under its power limit by more than a 5% gain.
-  `--repeat N` replays each version N times, alternating and swapping which
-  goes first each round, and reports the medians, the whole replay's with its
-  range; the documents compared are the first round's. On 2026-12-16 the
+- **What is reported.** One table over all scenarios: a row each key that
+  changed, with the kinds of document it is in, its lines, its scenarios and an
+  example. Then per scenario how many documents and responses differ, and with
+  `--full` where (a text document's changed lines by number); where a version
+  did not hold, its first failing step: the command, the status recorded and
+  the one returned, and the message; per pattern the lines it left out.
+- **Time** is reported with `--repeat N` alone, which replays one after
+  another, since times under load mislead: per command the time in each
+  version, and each version's whole replay, its process's wall and CPU time.
+  Each version is replayed N times, alternating and swapping which goes first
+  each round; the figures are the medians, the whole replay's with its range,
+  and the documents compared are the first round's. One round is noise for a
+  small change: the machine's clock drifts under its power limit by more than
+  a 5% gain. On 2026-12-16 the
   day records built only when read (`DaySchedules`) showed `propose-stages`
   15.9 s against 16.2 s in one pass, and 9.2 s against 8.4 s as the median of
   three over `multi-day` and `route-1`.
-- **When it is run.** By hand, before a change that must alter nothing, or
-  alter only what it names, is accepted; about 2 × 50 s. Checked on slice
-  10's own cases (2026-12-15): 0.61.5 against 0.61.4 with
-  `--expect '*/day_part: added'` left the 3174 keys out and showed only the
-  new dusk info; 0.61.1 against 0.61.0, each on its own fixtures and both
-  the request records and the plans read through, differs in no document.
+- **When it is run.** By hand, before a change that must alter nothing, or alter
+  only what it names, is accepted; about a minute, six replays at a time. And at
+  a slice's close, once, with `--ref` the previous slice's closing commit and
+  every task's patterns (owner, 2026-12-29): a difference no task claimed fails
+  the close, and a pattern that matched nothing is a claim not shown. A task's
+  own replay holds only for that task, and slices 8e and 11a passed theirs with
+  faults in them. Checked on slice 10's own cases (2026-12-15): 0.61.5 against
+  0.61.4 with `--expect '*/day_part: added'` left the 3174 keys out and showed
+  only the new dusk info; 0.61.1 against 0.61.0, each on its own fixtures and
+  both the request records and the plans read through, differs in no document.
   `tests/scripts/test_replay_versions.py` tests its parts on one replay.
 
 ### The dry run (L1, draft)
@@ -198,6 +208,8 @@ uv run python scripts/testing/dry_run.py tests/fixtures/dry-runs/<id>.json [--ca
   `fit-stops` per entry (a stop on
   `day` at its `start` or `end` kilometre or its `break`'s mark), neither
   stopping the case and a command that raises recorded as a `crash` step,
+  `look_up` for a `look-up-place` per entry over synthetic places (a `name` at
+  `at_km`, an `article`'s page id or a map object's `tags`, D-123),
   and `observe` saying what it looks for; then a test in
   `tests/scenarios/test_dry_runs.py` asserting the sound behaviour. A new route:
   a file whose discovery is first `--live --keep tests/fixtures/recordings/<route>`,
@@ -210,21 +222,31 @@ whose change a recorded run shows and no scenario does.
 
 The method:
 
-1. **Copy the run to the scratchpad** (`cp -r runs/<id> <scratch>/replay/run`).
-   The original is never written to.
-2. **Reopen the copy.** A call naming a run whose status is not
-   `in_progress` is refused before it runs, a read as a write (D-47,
-   `Run.refuse_if_closed` in src/gpx_to_trip/runs.py). Set the copy's
-   `manifest.json` `status` to `in_progress`.
-3. **Re-run the deterministic commands on the copy** from the scratch
-   directory, with `uv --project <repo> run gpx-to-trip <command> --run run`.
-   Copy `example/` beside it so the request's track resolves, and give each
-   call the flags `events.jsonl` recorded (`--buffer-minutes`; a run before
-   0.39.0 recorded `--buffer-h` in hours). Each writes a new
+1. **Copy the run to the scratchpad, reopened**
+   (`uv run python scripts/testing/open_copy.py runs/<id> <scratch>`): a call
+   naming a run whose status is not `in_progress` is refused before it runs, a
+   read as a write (D-47). The original is never written to.
+2. **Go back to before a call**, to run it again or with a changed draft:
+   `--before <seq>`, the call's number in `events.jsonl`. A command reads the
+   newest document of a kind, so on a whole copy the run's later ones would
+   answer it. The copy then holds the rows, files and events from before the
+   call; its notes, drafts and workers' inbox stay as at the run's end. The
+   tool prints the setting that turns the network off. A run from before
+   `documents.jsonl` (0.96.0) is refused.
+3. **Re-run the deterministic commands on the copy** from the repository, so
+   the request's track resolves, with `uv run gpx-to-trip <command> --run
+   <copy>` and the flags `events.jsonl` recorded. A run before 1.2.0 may hold a
+   buffer flag, `--buffer-minutes`, or `--buffer-h` in hours before 0.39.0:
+   save it in the copy's request instead, `limits.buffer_minutes` under
+   `assumed` (D-74). Each writes a new
    revision, so before and after sit side by side.
 4. **Read a library function's outcome without writing it** where a command
    would also record: a scratch script loads the run's documents, calls the
-   function and prints each outcome.
+   function and prints each outcome. Over every recorded run it reads them with
+   `gpx_to_trip_tools.recorded_runs`, each through today's model or with the
+   reason it does not read; `uv run python scripts/measure/recorded_runs.py`
+   counts both per kind, and `--rankings` shows each day's first sights and
+   clusters as recorded and as today's code orders them.
 5. **Run discovery from recordings** (D-100): make them from the run
    (`uv run python scripts/testing/record_responses.py runs/<id> --out <scratch>/rec`)
    and set `GPX_TO_TRIP_RECORDINGS=<scratch>/rec` for the call; a query they

@@ -21,7 +21,9 @@
     "find-places-along-route",
     "example/multi-day-alt.gpx",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ]
   },
   {
@@ -57,7 +59,9 @@
     "find-places-along-route",
     "example/multi-day-alt.gpx",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ]
   },
   {
@@ -741,7 +745,13 @@
   {
    "seq": 106,
    "command": "propose-stages",
-   "status": "ok",
+   "status": "warning",
+   "must": {
+    "codes": [
+     "stop_without_minutes"
+    ],
+    "why": "D-90: the resupply line is given no length"
+   },
    "argv": [
     "propose-stages",
     "--run",
@@ -941,7 +951,13 @@
   {
    "seq": 129,
    "command": "propose-stages",
-   "status": "ok",
+   "status": "warning",
+   "must": {
+    "codes": [
+     "stop_without_minutes"
+    ],
+    "why": "D-90: the resupply line is given no length"
+   },
    "argv": [
     "propose-stages",
     "--run",

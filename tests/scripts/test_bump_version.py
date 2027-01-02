@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 import tomllib
 
@@ -43,3 +44,14 @@ def test_the_version_is_given_or_a_part_raised():
 def test_a_project_without_a_version_is_refused():
     with pytest.raises(ValueError):
         bump.set_version('[project]\nname = "x"\n\n[tool.x]\nversion = "1.0.0"\n', "0.2.0")
+
+
+def test_the_web_ui_has_one_version_in_every_file_that_holds_it():
+    version = bump.current_version(bump.PYPROJECTS["web"].read_text(encoding="utf-8"))
+    for name in ("package.json", "package-lock.json"):
+        text = (bump.CLIENT / name).read_text(encoding="utf-8")
+        # The same version set again changes nothing, so a bump's diff is the version alone.
+        assert bump.set_client_version(text, version) == text
+        raised = json.loads(bump.set_client_version(text, "9.9.9"))
+        assert raised["version"] == "9.9.9"
+        assert raised.get("packages", {"": raised})[""]["version"] == "9.9.9"

@@ -17,7 +17,7 @@ from helpers.cli_helpers import (
     _write,
 )
 
-from gpx_to_trip.cli import research as research_cli
+from gpx_to_trip.constants.network import CONTACT_ENVIRONMENT
 from gpx_to_trip.constants.research import RESEARCH_BUDGET, ResearchBudget
 from gpx_to_trip.models.request import RiderPreferences, TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
@@ -25,6 +25,7 @@ from gpx_to_trip.models.research import Candidate, ClaimFinding, WorkerBrief, Wo
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.prefetch import fetch as prefetch_module
 from gpx_to_trip.runs import open_run
+from gpx_to_trip.steps import ranking as ranking_step
 from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_OK
 
 
@@ -35,9 +36,9 @@ def _rank_differently(capsys, monkeypatch, run: str) -> None:
         cap_reason=RESEARCH_BUDGET.cap_reason,
         worker_quotas={"research-sights": 5, "research-services": 2},
     )
-    monkeypatch.setattr(research_cli, "RESEARCH_BUDGET", smaller)
+    monkeypatch.setattr(ranking_step, "RESEARCH_BUDGET", smaller)
     _run(capsys, "rank-candidates", "--run", run)
-    monkeypatch.setattr(research_cli, "RESEARCH_BUDGET", RESEARCH_BUDGET)
+    monkeypatch.setattr(ranking_step, "RESEARCH_BUDGET", RESEARCH_BUDGET)
 
 
 def _plan(*sights, services=()) -> dict:
@@ -670,7 +671,7 @@ def test_query_ranking_carries_each_places_prefetched_first_line(
 
 
 def test_query_ranking_carries_the_first_line_beside_a_pick(capsys, tmp_path, offline_fetch):
-    """D-78: an alternative and a cluster's tier 2 are shown with their pages' lines."""
+    """D-78: an alternative and a cluster's places are shown with their pages' lines."""
     run = _run_with_places(capsys, tmp_path)
     _, ranked = _run(capsys, "rank-candidates", "--run", run)
     _run(capsys, "prefetch-references", "--run", run)
@@ -743,3 +744,17 @@ def test_query_research_without_a_merge_is_refused(capsys, tmp_path, offline_fet
     _, envelope = _run(capsys, "query-research", "--run", run)
 
     assert "research_missing" in _issue_codes(envelope)
+
+
+def test_a_runs_prefetches_warn_of_a_missing_contact_once(
+    capsys, tmp_path, monkeypatch, offline_fetch
+):
+    monkeypatch.delenv(CONTACT_ENVIRONMENT, raising=False)
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run)
+    _, first = _run(capsys, "prefetch-references", "--run", run)
+    _, second = _save_plan(capsys, tmp_path, run, _plan(11, 12))
+
+    assert offline_fetch
+    assert "contact_missing" in _issue_codes(first)
+    assert "contact_missing" not in _issue_codes(second)

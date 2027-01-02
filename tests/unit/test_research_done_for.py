@@ -253,3 +253,25 @@ def test_a_place_a_worker_searched_and_found_nothing_on_was_researched():
     assert claim_lines(researched_stops(plan, [unasked]))[0].endswith(
         "Researched for the place: nothing found."
     )
+
+
+def test_a_place_the_prefetch_identified_and_a_worker_searched_in_vain_was_researched_for_the_date():
+    """Two castles searched for on the day's date read «for what the place is, not for a date»."""
+    plan = _plan((1, SATURDAY, ["castle"]))
+    castle = _place("castle", [], 1)
+    castle.findings[0].worker = "prefetch"
+    result = WorkerResult(
+        worker="research-sights",
+        task="the castle's access and hours",
+        failed_research=[FailedResearch(what="no page names it", candidate_refs=["node/1"])],
+        research_plan_version=1,
+    )
+    asked = {("research-sights", 1, None): [SATURDAY]}
+
+    (done,) = research_done_for(
+        plan, MergedCandidates(candidates=[castle]), [_research_plan(1, 1)], [result], asked
+    )
+
+    assert (done.on_the_date, done.nothing_found) == (True, False)
+    (line,) = claim_lines(researched_stops(plan, [done]))
+    assert line.endswith("Research done for this date.")

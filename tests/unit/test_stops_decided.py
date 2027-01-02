@@ -153,7 +153,6 @@ def test_a_decided_stop_is_read_against_its_own_arrival_and_still_stands():
     assert visit["placement"]["hours"]["reading"] == "shut"
     assert "shut_on_arrival" in visit["placement"]["weight"]["components"]
     assert "stop_place_mapped_shut_on_arrival" in [issue.code for issue in placed.issues]
-    assert "may be wrong" in visit["notes"]
 
 
 def test_a_decided_stop_names_its_place_with_an_osm_reference():
@@ -182,11 +181,11 @@ def test_a_decided_stop_names_its_place_with_an_osm_reference():
     assert issues == []
 
 
-def test_a_decided_stop_s_note_keeps_mapped_hours_apart_from_its_research():
+def test_a_decided_stop_keeps_mapped_hours_apart_from_its_research():
     """A recorded run: a verified opening sat beside "opening hours are unknown".
 
-    The reading is of the mapped value alone, so the note says so and names the
-    research sources it did not read.
+    The reading is of the mapped value alone, and the research
+    sources stay beside it among the stop's own.
     """
     fort = _candidate("Fort Ostrog", 30.2, offset_m=180.0, category="attraction")
     stop = {
@@ -205,9 +204,8 @@ def test_a_decided_stop_s_note_keeps_mapped_hours_apart_from_its_research():
         at_time=dt.datetime(2026, 11, 5, 12, 0),
     )
 
-    assert "mapped opening hours are unknown" in stop["notes"]
-    assert "w-sights-1" in stop["notes"]
-    assert "osm-attraction-1" not in stop["notes"].split("does not read:")[1]
+    assert stop["placement"]["hours"]["reading"] == "unknown"
+    assert "w-sights-1" in stop["source_ids"]
 
 
 def test_a_decided_stop_s_arrival_counts_the_day_s_earlier_breaks():

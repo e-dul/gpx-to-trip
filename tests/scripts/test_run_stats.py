@@ -2,17 +2,9 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 
-from helpers.paths import REPO_ROOT
-
-_SCRIPT = REPO_ROOT / "scripts" / "measure" / "run_stats.py"
-_spec = importlib.util.spec_from_file_location("run_stats", _SCRIPT)
-stats_module = importlib.util.module_from_spec(_spec)
-sys.modules["run_stats"] = stats_module
-_spec.loader.exec_module(stats_module)
+from gpx_to_trip_tools import run_stats as stats_module
 
 
 def _run(tmp_path):
@@ -80,6 +72,17 @@ def test_calls_are_summed_per_command_with_the_largest_response(tmp_path):
     assert (stats.overpass_queries, stats.overpass_cached) == (2, 1)
 
 
+def test_a_call_that_ran_steps_is_one_call_with_its_steps_listed(tmp_path):
+    steps = [{"command": "save-request"}, {"command": "settle-stop"}, {"command": "settle-stop"}]
+    calls = [(1, {"command": "apply-change", "duration_ms": 90.0, "steps": steps})]
+    stats = stats_module.run_stats(_with_calls(tmp_path, calls))
+    assert list(stats.commands) == ["apply-change"] and stats.commands["apply-change"].calls == 1
+    assert (
+        "Run inside `apply-change`: `save-request` 1, `settle-stop` 2."
+        in stats_module.render_markdown([stats])
+    )
+
+
 def test_an_agents_reads_are_reported_as_unknown_not_as_none_read(tmp_path):
     stats = stats_module.run_stats(_run(tmp_path))
     (record,) = json.loads(stats_module.to_json([stats]))
@@ -118,6 +121,8 @@ def test_the_prefetchs_geosearches_are_counted_by_outcome_and_retry(tmp_path):
         {"outcome": "accepted", "attempts": [ok]},
         {"outcome": "no_match", "attempts": [busy, ok]},
         {"outcome": "failed", "attempts": [busy, {**ok, "status": 429, "error": "HTTP 429"}]},
+        # Another run's answer, from the local cache: no request.
+        {"outcome": "accepted", "attempts": [], "cached_at": "2026-12-03T10:00:00Z"},
     ]
     (run / "workers" / "prefetch-001.json").write_text(json.dumps({"geosearches": searches}))
     manifest = json.loads((run / "manifest.json").read_text())
@@ -133,9 +138,11 @@ def test_the_prefetchs_geosearches_are_counted_by_outcome_and_retry(tmp_path):
         "failed": 1,
         "retries": 2,
         "refused": 3,
+        "cached": 1,
     }
-    assert "Geosearches (D-80): 3 made; 1 accepted, 1 no match, 0 empty, 1 failed; " in (
-        stats_module.render_markdown([stats])
+    assert (
+        "Geosearches (D-80): 3 made; 1 accepted, 1 no match, 0 empty, 1 failed; 3 attempts "
+        "refused, 2 retries; 1 more from the cache." in stats_module.render_markdown([stats])
     )
 
 

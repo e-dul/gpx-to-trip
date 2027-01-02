@@ -13,27 +13,19 @@ commands against a run that holds nothing.
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import shutil
-import sys
 from pathlib import Path
 
 import pytest
 from helpers.cli_helpers import _run
-from helpers.paths import FIXTURES, REPO_ROOT
+from helpers.paths import FIXTURES
 
 from gpx_to_trip import overpass
 from gpx_to_trip.prefetch import fetch
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_INPUT_ERROR, EXIT_OK
-
-_spec = importlib.util.spec_from_file_location(
-    "replay_scenario", REPO_ROOT / "scripts" / "testing" / "replay_scenario.py"
-)
-replay_scenario = importlib.util.module_from_spec(_spec)
-sys.modules.setdefault("replay_scenario", replay_scenario)
-_spec.loader.exec_module(replay_scenario)
+from gpx_to_trip_tools import replay_scenario
 
 SCENARIO = FIXTURES / "scenarios" / "route-1"
 INPUTS = SCENARIO / "inputs"
@@ -42,7 +34,6 @@ INPUTS = SCENARIO / "inputs"
 def _argv(command: str, run: Path) -> list[str]:
     """One call of ``command`` that succeeds against the replayed run."""
     arguments = {
-        "propose-stages": ["--buffer-minutes", "10"],
         "select-variant": [str(INPUTS / "066-selection-draft.json")],
         "save-research-plan": [str(INPUTS / "042-research-plan-draft.json")],
         "save-worker-result": [str(INPUTS / "044-research-services-plan-1.json")],

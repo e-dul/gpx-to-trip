@@ -132,14 +132,13 @@ meals, a rule rest does not have.
 **Rule.** Every stop the rest rule places carries a `criterion`: the
 riding-time mark that placed it, the meal interval, the stretch since the
 previous stop, the climbing over that stretch with its steepest leg, and
-`placement_reads_terrain: false`. The stop's note opens with the same thing in
-prose, because the note is what reaches a plan and a reader meets it there.
+`placement_reads_terrain: false`. It is the schedule's, never the planned stop's.
 **The terrain is stated, never used.** **Only whole legs inside the stretch are
 counted**; a day supplied as bare figures has one leg, no leg fits inside any
 stretch, and the stop says its terrain is unresolved rather than reporting the
-whole day's climbing as what it follows. **A matched stop keeps its
-criterion**: the placement step rewrites a stop whole (D-25), and the note it
-writes opens with what placed the stop before saying what was found there.
+whole day's climbing as what it follows. **A matched break keeps its
+criterion** in the schedule, whose stop the placement step copies and never
+edits (D-22), under the same `break_id`.
 
 **Why.** **The fault is a reading the rule invites and does not support.** On
 a recorded run the km 10.88 break landed immediately after the route's
@@ -159,13 +158,13 @@ A leg that straddles the stop carries climbing from past it, so counting it
 would describe route the rider has not reached, and prorating it would assume
 the climbing inside it is spread evenly, which the leg does not say.
 
-A note reading "found at a café" does not say why the break is there at all.
+A place's name does not say why the break is there at all.
 
 **Rests on.** A-12, D-25.
 
 **Detail.** The `criterion` field stays on the schedule's own stop and is
-dropped on the way into the plan like `after_h`, the plan carrying it as the
-opening of the note.
+dropped on the way to a planned stop like `after_h`. Until 1.5.1 the stop's note
+opened with it as prose, which nothing read (D-40).
 
 On the single-day route a stop says:
 
@@ -298,17 +297,11 @@ the arithmetic of 22 km/h. And a rider line naming a placed meal without
 minutes ("stop at 48.0 is obligatory") took D-63's zero floor and lost the
 meal's 30 minutes.
 
-D-63 rejected three things this entry adopts, each for a reason since
-answered: resetting the riding clock at a rider stop, because it moves the
-meal with it — the meal now keeps its own clock; absorbing a meal into a
-visit — a fold now adds the meal as a purpose of the stop, and whether that
-stretch holds food is the meal's reading (D-88); and absorbing a
-break into a shorter stop — the day promises totals (D-14): in a recorded run
-the rider's 10 minutes at a fort stood with the break the fort held, their
-other stops paying for it (owner, 2026-11-22).
-
-The rider's stop keeping its own figure is the owner's (2026-11-23); the
-clocks running on marks, not places, is the owner's (2026-11-20).
+A break folds into a shorter stop because the day promises totals: in a recorded
+run the rider's 10 minutes at a fort stood with the break the fort held, their
+other stops paying for it (owner, 2026-11-22). Whether a folded meal's stretch
+holds food is D-88's. The owner's too: the rider's stop keeping its own figure
+(2026-11-23), the clocks running on marks (2026-11-20).
 
 **Rejected.** D-63, which this entry supersedes (owner, 2026-11-18). Its first
 rules kept the longer length whoever gave it, which made those 10 minutes 18;
@@ -436,17 +429,18 @@ or `none`. `rider` and `source` are stated lengths, which no rule figure
 replaces in a merge, a rhythm's minutes included; a line with no figure takes
 the length and origin of what its marks are owed (D-85). A visit never falls
 back to `effort`: a line with no figure is zero, not a share of the break
-budget, since a researched visit is an addition beside that budget (D-38); a
-rule mark folding into it is the merge, and gives its own origin with its
-minutes. A source's figure reaches the day only through the request (D-60):
-`resolve-stops` refuses a reading citing an id the run's register does not
-hold (`minutes_source_not_recorded`), so `source` never rests on a retrieval
-nobody made (D-17).
+budget, since a researched visit is an addition beside that budget (D-38).
+**A proposal reports each of the rider's stops left at zero with no figure**,
+and the rider is asked its length, one suggested (owner, 2026-12-31). A
+source's figure reaches the day only through the request (D-60), citing an id
+the run's register holds (D-17).
 
 **Why.** A stop's duration had three possible origins and nothing said which,
 so "Zamek 15 min" read the same whether the rider said it, a site stated it, or
 the budget's division produced it — and the last is a share, not a
-recommendation (D-34).
+recommendation (D-34). The report is the proposal's and not the reading's,
+since only the merge knows whether a mark gave the line its length: of 1,170
+swept cases of such a line on a ride, 498 took one.
 
 **Rejected.** The source's figure taken from the merged research by
 `propose-stages` (minutes the rider never approved, against D-60); the effort
@@ -461,18 +455,25 @@ share as a visit's fallback (an invented length for a stop nobody timed).
 | `rider` | the rider's figure (D-55), a rhythm's `minutes` included, 0 a stop ridden past | a request line or rhythm |
 | `source` | a source's figure the rider agreed to, its ids in the stop's `source_ids` | a request line whose reading carries `minutes_source_ids` (§5's proposal, the rider's yes) |
 | `effort` | the effort model's share of the break budget or of the day's food | the merge of marks (D-85), or a `meal` line with no minutes |
-| `none` | zero: no figure, so the stop is ridden past | any other line with no minutes, `food` included |
+| `none` | zero: no figure, so the stop is ridden past until the rider gives one | any other line with no minutes, `food` included |
 
 - A `meal` line with no minutes is a meal with no length of its own: a meal
   rhythm's minutes where the rider stated one, `rider`, else its share of the
   day's food, `effort` (D-14; owner, 2026-11-22: such a line had taken 14
   minutes of break share). Off the ride it is in no merge and no share, and
   takes the rhythm's minutes, else A-12's 30; an evening meal the rider agrees
-  to at the night's town is such a line, resolved to the town (D-83), its
+  to at the night's town is such a line, resolved to the town (D-83a), its
   place the rider's pick of its food places or left open, and the day's own
   meal stays where it was. A meal length stated with no
   place is no field: it stays in `stop_preferences`, in the rider's words,
   until it becomes a meal line (procedure §4.1).
+- A rule mark folding into a line is the merge, and gives its own origin with
+  its minutes. `resolve-stops` refuses a reading citing an id the register does
+  not hold (`minutes_source_not_recorded`), so `source` never rests on a
+  retrieval nobody made.
+- The report is `stop_without_minutes` (warning), one issue naming every such
+  stop, asked in the message that first shows its day. A stated 0 has origin
+  `rider`: an answer, and not reported.
 - `placement.placed_by` says where a stop is, this how long: they differ for a
   rhythm without minutes, the lock case, a meal line without minutes and a
   merge where the folded mark's length stood.

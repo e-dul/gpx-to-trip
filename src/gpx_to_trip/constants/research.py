@@ -109,12 +109,13 @@ FUNNELS: dict[str, Funnel] = {
 }
 
 
-# A cluster is a run of consecutive 1 km bins (D-23) each holding at least this
-# many times the day's median count per occupied kilometre, counted in reach.
-# A starting figure, measured on two routes (D-78): x3 to x4 holds Bardo,
-# the fortress, Krzyżowa and Świdnica on route 1; above x3 route 2 loses
-# Skarszyn, then Pałac Kornów. Kept at x3 after route 2's two runs (D-78).
-CLUSTER_FACTOR = 3.0
+# A cluster is a dense core of the sights the cut kept, measured on the ground:
+# a sight with at least this many of them, itself included, within the reach is
+# core (D-78a). Six sights fill an hour (D-27). The reach is a starting figure:
+# over 17 recorded days, 400 to 700 m with 5 to 8 sights kept the same centres,
+# and less than 700 m split Częstochowa (owner, 2027-01-01).
+CLUSTER_CORE_SIGHTS = 6
+CLUSTER_REACH_M = 700.0
 
 
 # The research budget: A-17's cap and the per-worker quotas that fit inside it.

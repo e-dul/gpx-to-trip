@@ -2,9 +2,10 @@
 
 For OpenStreetMap: ``Chunk`` and ``GroupQuery`` are what one request asks,
 ``FetchResult`` and ``CachedResponse`` the answer, each dated by when it was
-fetched (D-12). For the prefetch: ``Fetched`` and ``Carried`` are a page
-fetched now or served from an earlier call, ``Refused`` one refused request,
-``Earlier`` what the run already holds, ``Prefetched`` what one call did.
+fetched (D-12); ``ResponseCache`` is what either module needs of a cache. For
+the prefetch: ``Fetched`` and ``Carried`` are a page fetched now or served from
+an earlier call, ``Refused`` one refused request, ``Earlier`` what the run
+already holds, ``Prefetched`` what one call did.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import Any, Protocol
 
 from gpx_to_trip.constants.places import TagGroup
 from gpx_to_trip.models.prefetch import Geosearch
@@ -36,6 +37,31 @@ class CachedResponse:
 
     body: str
     fetched_at: datetime
+
+
+class ResponseCache(Protocol):
+    """What a network module needs of a cache, and nothing more.
+
+    Declared here so the network modules stay free of the filesystem: the
+    implementation is ``response_cache``'s. A cache applies its own expiry, so
+    ``get`` returning an entry means that entry is usable and no caller weighs
+    its age.
+    """
+
+    def get(
+        self, endpoint: str, query: str, now: datetime | None = None
+    ) -> CachedResponse | None: ...
+
+    def put(
+        self,
+        endpoint: str,
+        query: str,
+        body: str,
+        *,
+        empty: bool,
+        meta: Mapping[str, Any] | None = None,
+        now: datetime | None = None,
+    ) -> str: ...
 
 
 @dataclass(frozen=True)
@@ -76,6 +102,9 @@ class GroupQuery:
     group: TagGroup
     chunk: Chunk
     query: str
+    # The categories a broad request answers together, this one among them;
+    # empty for one asked for its own category alone.
+    shared_by: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -152,6 +181,8 @@ class Prefetched:
     its candidate, for the run to save beside its record (D-80).
     ``searches_made`` counts the geosearch requests sent, a carried one none.
     ``homepages`` are the chain homepages left to the store, with why.
+    ``pace_alone`` is why the call could not share its pace with the other
+    commands (D-80b), None where it did or had none to share.
     """
 
     planned: list[Fetched | Carried] = field(default_factory=list)
@@ -159,6 +190,7 @@ class Prefetched:
     bodies: dict[str, str] = field(default_factory=dict)
     searches_made: int = 0
     homepages: list[tuple[str, str, str]] = field(default_factory=list)
+    pace_alone: str | None = None
 
     @property
     def fetched(self) -> list[Fetched]:
@@ -168,3 +200,19 @@ class Prefetched:
     @property
     def carried(self) -> list[Carried]:
         return [item for item in self.planned if isinstance(item, Carried)]
+
+
+@dataclass(frozen=True)
+class SearchedEarly:
+    """What an early search asked, counted: places at one coordinate share a search."""
+
+    searches: int
+    cached: int
+    answered: int
+    # Requests sent, a retry included; refused or lost ones leave a search failed.
+    sent: int
+    pace_alone: str | None
+
+    @property
+    def failed(self) -> int:
+        return self.searches - self.cached - self.answered

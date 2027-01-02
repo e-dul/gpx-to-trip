@@ -351,7 +351,8 @@ depends on them).
 - **No free line**: the planner's `note` stays in the plan; a stop's arrival is
   code's (D-39) and whether a visit fits its minutes the coordinator's (D-60).
 - **No members**: the worker answers what a centre offers from the
-  representative's page; tier 2 is the rider's at §4.1 (D-78). On route 1 the
+  representative's page, and the rider picks among the members at §4.1 (D-78a);
+  a member the rider picked is asked about itself, with no cluster. On route 1 the
   members were 20% of the sights brief and 2 of 7 trial results named one.
 - The brief also carries the ride date, never a passing time, the quota, floor
   and cap, the contract, the output path, and whether the prefetch was used. It
@@ -529,7 +530,8 @@ that states others (12-21: «15 min» onto «Zamek w Smoleniu, 20 min»).
     inbox, `<worker>-plan-<v>-repair-<k>.json`, saved through
     `save-worker-result`. That is a procedure obligation, since no check can
     tell an edited raw file from an untouched one.
-- **The stop readings** (`resolve-stops`), a line named by its id (D-55):
+- **The stop readings** (`resolve-stops`, `apply-change`), a line named as
+  D-55 says:
   - *Repaired*: a reading of a line an earlier request version held and this
     one does not is dropped (`stop_reading_line_gone`); a reading of a lock
     identical to a stop line is dropped, the stop read once from its stop line
@@ -539,7 +541,37 @@ that states others (12-21: «15 min» onto «Zamek w Smoleniu, 20 min»).
     correction changed.
   - *Refused*: an id no request version of the run held, and a new or edited
     `mandatory_stops` line with no reading: the reading is the agent's.
-- **A request amendment** (`save-request --amend`): a field of the amendment
+- **A request amendment** (`save-request --amend`, `apply-change`): a field of the amendment
   written inside `request` is moved to its place (`amend_field_moved`); one
   given in both places with different values is refused as an unknown request
   field.
+
+### D-124 — A source the worker writes quotes the line that settles its claim
+
+**Rule.** A worker puts the line that settles a claim in the `claim` of the
+source record it writes, word for word in the page's own language, between «
+and », and asks a page it fetches for that line. Where the page gave no such
+line, nothing is quoted. A page the brief prefetched needs no quote: the run
+keeps its text. No tool refuses a source without a quote.
+
+**Why.** A worker reads a fetched page through a summary, and the run keeps
+neither, so a stated hour could not be checked later. A quote was worth having
+only if it is the page's wording and not the summary's. Measured on
+2027-01-01, one sights brief, six trials with the rule and three without: 32 of
+33 quotes stood in the page's own text, one had lost a word, and the trials
+without the rule quoted nothing. Output tokens and cost stayed inside the spread
+of the trials without it.
+
+**Rejected.** Keeping every fetched page's text: not needed for the quotes to be
+true, and left open for later. Refusing a source without a quote: 6 of 16 settling
+sources had none, four of them known only from search results, and a worker
+pressed for a line may write one.
+
+**Rests on.** D-12, D-17.
+
+**Detail.**
+
+- The quote serves a reader; it confirms nothing by itself, and the bar for a
+  `confirmed` claim is unchanged (D-29).
+- The trials quoted four pages of three sites, and no shop or café: whether services'
+  sources can be quoted is not known.

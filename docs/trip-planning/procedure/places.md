@@ -36,16 +36,20 @@ what it found is §3.1, and a stage boundary is §4 — a pass that also matched
 would hide the one judgement in the chain that most often needs the rider. It
 runs before §4 and is deliberately cheap and bounded (D-10).
 
-It starts as soon as the track exists, beside §1 and §2, on a first pass of
-kinds every day rests on; a kind only some trips need — where to stay, water
-points, toilets — is fetched once the request asks for it, and until then
-reads as not searched, never as none found (D-84). Nothing it sends comes from
-the rider. This pass is the one point in planning that reaches outside the machine,
-and what it may send is bounded. A query carries the track's coordinates and a
-category's tags, and nothing the rider wrote: not a name from the request, not a
-mandatory stop, not a preference (D-19). A rider's word is therefore resolved by
-matching against what a coordinate query returned (§3.1), never by asking a
-public service about the name.
+It starts as soon as the track exists, before the request is read, and in two
+parts (D-84). The first is what the nights are chosen from: places to stay,
+settlements, food, shops and sights. The second, natural places and rest spots,
+follows in the background while the nights are discussed. Until it is in, a
+lake or a peak the rider named is still being searched, a day's finish time is
+approximate, and no break is placed. Where the second part fails, the rider is
+told what is unknown and planning goes on. A ride the rider says is one day is
+searched in one part, without places to stay. A kind only some trips need —
+water points, toilets — is fetched once the request asks for it, and until then
+reads as not searched, never as none found. What it
+may send is bounded: a query carries the track's coordinates and a category's
+tags, and nothing the rider wrote (D-19). A rider's word is therefore matched
+first against what these queries returned (§3.1); only a named place they lack
+is looked up by its name, as a step of its own there (D-123).
 
 It may run more than once — a later interest, a wider radius, a kind the first
 pass did not ask for — and running again neither replaces the first pass nor

@@ -10,18 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_places_option, add_run_option
-from gpx_to_trip.cli.support import (
-    call_parameters,
-    inside_the_run,
-    outside_run_issues,
-    read_discovered,
-    read_selected,
-    recorded_sources,
-    research_plans,
-    revision_unchanged,
-    run_brief_dates,
-    worker_result_paths,
-)
+from gpx_to_trip.cli.support import call_parameters
 from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.models.prefetch import Prefetch
@@ -38,6 +27,17 @@ from gpx_to_trip.research.merge import (
 from gpx_to_trip.research.query import query_research
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.steps.reading import (
+    inside_the_run,
+    outside_run_issues,
+    read_discovered,
+    read_selected,
+    recorded_sources,
+    research_plans,
+    revision_unchanged,
+    run_brief_dates,
+    worker_result_paths,
+)
 from gpx_to_trip.types.research import Merge, PrefetchAnswer
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead

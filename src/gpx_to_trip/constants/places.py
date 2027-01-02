@@ -285,6 +285,27 @@ CATEGORIES: dict[str, Category] = {
 
 # What every pass searches, and what is fetched only on demand (D-84).
 FIRST_PASS: tuple[str, ...] = tuple(name for name, c in CATEGORIES.items() if c.first_pass)
+
+# The first pass in two groups (D-84): what a first proposal is made from,
+# then what can follow it. ``overnight`` is the first group's, though the
+# request decides whether the trip needs it.
+FIRST_GROUP: tuple[str, ...] = ("overnight", "settlement", "food", "supplies", "attraction")
+SECOND_GROUP: tuple[str, ...] = ("natural", "rest")
+
+# The ways a pass can be asked (D-24), and the groups each asks broadly: one
+# request for the group, its shared keys asked with any value. Every other
+# category is asked exactly, in a request of its own with every value named.
+QUERY_FORMS: dict[str, tuple[tuple[str, ...], ...]] = {
+    "mixed": (FIRST_GROUP,),
+    "exact": (),
+    "broad": (FIRST_GROUP, SECOND_GROUP),
+}
+DEFAULT_QUERY_FORM = "mixed"
+
+# The keys a broad request may ask with any value. Never ``natural``, which
+# returns every mapped tree, nor ``highway``, every road.
+BROAD_KEYS = frozenset({"amenity", "tourism", "shop", "leisure", "historic"})
+
 ON_DEMAND: tuple[str, ...] = tuple(name for name, c in CATEGORIES.items() if not c.first_pass)
 
 
@@ -318,6 +339,10 @@ MINOR_KINDS: dict[str, tuple[tuple[str, str], ...]] = {
 
 
 MINOR_KIND_NAMES: tuple[str, ...] = tuple(MINOR_KINDS)
+
+# How many of a group's sights are named for sightseeing time the rider picked
+# no place for, in the ranked order (D-83).
+SIGHTS_TOLD = 5
 
 
 # The classes inside ``attraction`` a request may name beside the categories
@@ -361,6 +386,11 @@ SHELTER_TAGS: tuple[tuple[str, str], ...] = (("shelter", "yes"), ("covered", "ye
 # The parameters a pass's places depend on: a previous pass is carried only
 # where every one of them matches this call's.
 CARRY_PARAMETERS: tuple[str, ...] = ("radius", "segment_km", "query_budget", "endpoint")
+
+# How far off the track a place the rider names is looked for, and how far
+# around an article the map's own names are read (D-123).
+LOOKUP_REACH_M = 5000.0
+LOOKUP_AROUND_M = 300.0
 
 # Route kilometres per rectangle (D-11): the fastest of 2.5, 5 and 10 km for
 # every category on both example routes (2026-12-03), since shorter stretches

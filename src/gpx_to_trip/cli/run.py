@@ -10,23 +10,18 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_run_option
-from gpx_to_trip.cli.support import call_parameters, revision_unchanged
 from gpx_to_trip.constants.runs import DEFAULT_RUNS_DIR, REQUIRED_FOR_COMPLETE
-from gpx_to_trip.constants.stops import LOCKED_DECISIONS
 from gpx_to_trip.models.request_record import RequestRecord
-from gpx_to_trip.request.draft import drafted_record, refusal_reason, set_fields
-from gpx_to_trip.request.review import save_issues
-from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.runs import (
     close_run,
     create_run,
+    export_of_another_plan,
     missing_required_commands,
     open_run,
     slug_for_track,
 )
+from gpx_to_trip.steps.request import accounted, save_request, saved_data
 from gpx_to_trip.types.result import Issue, Refusal, Result
-from gpx_to_trip.types.runs import Document
-from gpx_to_trip.utils.clock import date_text
 
 __all__ = ["add_subcommands"]
 
@@ -91,9 +86,10 @@ def _source_provenance() -> tuple[str | None, bool | None]:
 
 
 # Set by the launcher that starts a planning session (scripts/runtime/plan_trip.sh):
-# the coordinator's model and effort, which no command can read for itself.
+# the coordinator's model, effort and session id, which no command can read for itself.
 PLANNER_MODEL_ENV = "GPX_TO_TRIP_PLANNER_MODEL"
 PLANNER_EFFORT_ENV = "GPX_TO_TRIP_PLANNER_EFFORT"
+PLANNER_SESSION_ENV = "GPX_TO_TRIP_PLANNER_SESSION"
 
 
 def _planner_setting(name: str) -> str | None:
@@ -118,6 +114,7 @@ def _handle_new_run(args: argparse.Namespace) -> Result:
         source_dirty=source_dirty,
         planner_model=_planner_setting(PLANNER_MODEL_ENV),
         planner_effort=_planner_setting(PLANNER_EFFORT_ENV),
+        planner_session=_planner_setting(PLANNER_SESSION_ENV),
     )
     data = {
         "run_id": run.run_id,
@@ -253,6 +250,19 @@ def _handle_close_run(args: argparse.Namespace) -> Result:
             detail={"missing": missing, "required": list(REQUIRED_FOR_COMPLETE)},
         )
 
+    # Before the close, not after it: a closed run takes no further export (D-47).
+    stale = export_of_another_plan(run) if args.status == "complete" else None
+    if stale is not None:
+        exported = ", ".join(stale["exported"]) or "boundaries stated by hand"
+        return Result.input_error(
+            "close-run",
+            "export_of_another_plan",
+            f"The day GPX files are of {exported}, and the newest plan is {stale['plan']}, so "
+            "the run is still open. Call export-days again, then close: a day that did not "
+            "change keeps its file.",
+            detail=stale,
+        )
+
     manifest = close_run(run, status=args.status)
 
     data = {
@@ -299,16 +309,6 @@ def _add_save_request(subparsers: Any) -> None:
 
 
 def _handle_save_request(args: argparse.Namespace) -> Result:
-    """Validate a drafted request and write it into the run as its own input.
-
-    §1 takes the rider's own words, not a JSON file, so the request a run plans
-    from is normally one the agent drafted for them. That is fine and it is
-    also where the fault lives: a limit the rider stated and a limit the
-    planner supplied are the same field in a ``TripRequest``, and §1's whole
-    instruction is not to plan around a silence. So the record says which is
-    which, this refuses one that leaves a value unaccounted for, and the run
-    carries the answer where a reader and a check can both see it (D-42).
-    """
     run = open_run(args.run)
     try:
         document = json.loads(Path(args.record).read_text(encoding="utf-8"))
@@ -317,112 +317,7 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
             "save-request", "request_unreadable", f"Could not read the request record: {exc}"
         )
     payload = document.get("data", document) if isinstance(document, dict) else document
-    # The previous version is the run's newest, read before this one is
-    # written: an amendment applies to it, and a new version keeps its locks.
-    previous_row = run.latest_document("request-record")
-    previous = previous_path = None
-    if previous_row is not None:
-        previous_path = previous_row["path"]
-        previous = RequestRecord.model_validate(
-            json.loads((run.path / previous_path).read_text(encoding="utf-8"))
-        )
-    record, drafted = drafted_record(payload, str(args.record), previous, args.amend)
-    if record is None:
-        return Result.from_issues(
-            "save-request", "Refused to amend the request. Nothing was written.", None, drafted
-        )
-
-    # Whether the track resolves is decided here, where the filesystem is, and
-    # refused here too: a path that resolves to nothing fails at §2 and at
-    # every step after it, so the cheapest place to catch it is before the run
-    # has spent a query or a retrieval on it.
-    track = Path(record.request.track)
-    resolved = track if track.is_absolute() else Path.cwd() / track
-    # The draft's repairs (D-96) are said beside what the review finds.
-    issues = [*drafted, *save_issues(record, previous, previous_path, resolved.is_file())]
-    if any(issue.severity == "error" for issue in issues):
-        return Result.from_issues(
-            "save-request",
-            (
-                f"Refused to save the request: {refusal_reason(issues)}. Nothing was "
-                "written, and the fix is to ask the rider rather than to fill the field in."
-            ),
-            None,
-            issues,
-        )
-
-    # A revision: each save supersedes the last, and both survive (D-42, D-44).
-    # The draft lives outside the run by design, so it is a parameter of the
-    # call rather than a `derived_from` -- that relation names run documents.
-    document = run.write_revision(
-        "request-record",
-        record.model_dump(mode="json"),
-        directory="input",
-        parameters=call_parameters(args, *(("record", "amend") if args.amend else ("record",))),
-        # An amendment is the previous version with the correction applied, so
-        # it names that version; a whole record stands on its own.
-        derived_from=[previous_path] if args.amend and previous_path else (),
-    )
-    return Result.from_issues(
-        "save-request",
-        _saved_message(record, document),
-        _saved_data(record, document.path, document.number, resolved, previous_path),
-        [*issues, *revision_unchanged(document)],
-    )
-
-
-def _saved_message(record: RequestRecord, document: Document) -> str:
-    return (
-        f"Saved the request for {record.request.title!r}: {_accounted(record)}. {document.stated}."
-    )
-
-
-def _accounted(record: RequestRecord) -> str:
-    """How the record accounts for its values, as both commands' messages say it."""
-    return (
-        f"{len(record.stated)} field(s) and "
-        f"{sum(len(items) for items in record.quotes.values())} list item(s) in the rider's "
-        "own words, "
-        f"{len(record.derived)} worked out from their words, "
-        f"{len(record.assumed)} assumed and labelled, "
-        f"{len(record.open_questions)} question(s) still open"
-    )
-
-
-def _saved_data(
-    record: RequestRecord, path: Path, version: int, resolved: Path, previous_path: str | None
-) -> dict[str, Any]:
-    """What ``save-request`` answers, and ``query-request`` for a saved version."""
-    return {
-        "path": str(path),
-        "version": version,
-        "request": record.request.model_dump(mode="json"),
-        # The resolved path as well as the rider's own spelling of it: the
-        # request records what they gave (§1), and a later call needs one that
-        # works from wherever it runs.
-        "track": {"given": record.request.track, "resolved": str(resolved.resolve())},
-        # The ride date with its weekday, as the report states it; null where the
-        # request fixes none (request_has_no_start_date).
-        "start_date_text": date_text(record.request.start_date),
-        "fields_with_a_value": set_fields(record.request),
-        "stated": sorted(record.stated),
-        "quoted_items": {key: len(items) for key, items in sorted(record.quotes.items())},
-        "replaces": [entry.model_dump(mode="json") for entry in record.replaces],
-        "derived": sorted(record.derived),
-        "assumed": sorted(record.assumed),
-        "open_questions": list(record.open_questions),
-        LOCKED_DECISIONS: list(record.request.locked_decisions),
-        # The id a stop reading names each line by (resolve-stops).
-        "stop_lines": stop_lines(record.request),
-        "released": [release.line for release in record.released],
-        "locks_checked_against": previous_path,
-        "source": record.source,
-        "note": (
-            "Saving checks that every value in the request is the rider's, is worked out from "
-            "their words, or is labelled as assumed. It establishes nothing about whether the request is a good trip, and "
-            "an assumption recorded here still has to reach the plan's own assumptions."
-        ),
-    }
+    return save_request(run, payload, draft=args.record, amend=args.amend)
 
 
 def _add_query_request(subparsers: Any) -> None:
@@ -452,7 +347,7 @@ def _add_query_request(subparsers: Any) -> None:
 
 
 def _handle_query_request(args: argparse.Namespace) -> Result:
-    """A saved request record as ``save-request`` answered it, from ``_saved_data``.
+    """A saved request record as ``save-request`` answered it, from ``saved_data``.
 
     Read alone: the checks ran when it was saved, and a record that passed them
     then is the run's request whatever a check says today (D-42). The version
@@ -486,9 +381,9 @@ def _handle_query_request(args: argparse.Namespace) -> Result:
         "query-request",
         (
             f"Request record v{version} of {newest} for {record.request.title!r}: "
-            f"{_accounted(record)}. Read from {row['path']}."
+            f"{accounted(record)}. Read from {row['path']}."
         ),
-        _saved_data(record, path, version, resolved, str(earlier[-1]["path"]) if earlier else None),
+        saved_data(record, path, version, resolved, str(earlier[-1]["path"]) if earlier else None),
     )
 
 

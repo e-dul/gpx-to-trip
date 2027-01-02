@@ -42,6 +42,7 @@ from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stages import StageArea, StageVariant
 from gpx_to_trip.models.stops import LocalFactCited
+from gpx_to_trip.place_rules import sources_of
 from gpx_to_trip.research.plan_review import label_for
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.research import BriefInputs
@@ -132,7 +133,8 @@ def _candidate(
     ranked = inputs.ranking.topic(topic.worker) if inputs.ranking else None
     if candidate.cluster and ranked is not None:
         entry = next((c for c in ranked.clusters if c.id == candidate.cluster), None)
-        if entry is not None:
+        # Only the one that stands for it: a place the rider picked in a cluster is asked about itself.
+        if entry is not None and entry.representative == ref:
             cluster = BriefCluster(id=entry.id, from_km=entry.from_km, to_km=entry.to_km)
 
     prefetched = []
@@ -173,9 +175,7 @@ def _candidate(
         name=candidate.name or (label_for(found) if found else ref),
         at_km=candidate.at_km,
         selected_by=candidate.selected_by,
-        source_ids=sorted(
-            {i for place in found for i in inputs.source_ids.get(place.category, ())}
-        ),
+        source_ids=sorted({i for place in found for i in sources_of(place, inputs.source_ids)}),
         starting_points={k: v for k, v in tags.items() if k in _STARTING_POINT_TAGS},
         leads={
             **{k: v for k, v in tags.items() if k not in _STARTING_POINT_TAGS},

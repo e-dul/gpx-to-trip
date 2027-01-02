@@ -11,25 +11,35 @@ or, where it varies, a field beside it.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any, Literal
 
-from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.constants.places import CATEGORIES, SIGHTS_TOLD
 from gpx_to_trip.constants.route import MIN_FLAT_STRETCH_KM, OFF_RIDE_TOLERANCE_KM
 from gpx_to_trip.hours import claim_for
 from gpx_to_trip.legs import ride_position
 from gpx_to_trip.models.base import StopVerdict, place_ref
 from gpx_to_trip.models.plan import DayPlan, Plan
+from gpx_to_trip.models.prefetch import PrefetchedReference
 from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.models.stops import PlannedStop
+from gpx_to_trip.models.stops import DenseArea, PlaceInside, PlannedStop
+from gpx_to_trip.ranking.cut import sights_around
 from gpx_to_trip.report.gaps import day_service_gaps
+from gpx_to_trip.report.inside import inside_rows
 from gpx_to_trip.report.map import report_maps
 from gpx_to_trip.report.register import source_register
-from gpx_to_trip.resolve import stop_lines
-from gpx_to_trip.stops.names import line_texts, planned_stop_name, stop_town, unnamed_position
+from gpx_to_trip.resolve.lines import stop_lines
+from gpx_to_trip.stops.names import (
+    both_names,
+    line_texts,
+    planned_stop_name,
+    stop_town,
+    unnamed_position,
+)
+from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.report import (
     AreaOffer,
     Assumptions,
@@ -105,6 +115,8 @@ def report_content(
     prose: ReportProse | None = None,
     retrievals: Sequence[tuple[SourceOrigin, Source]] | None = None,
     track: Sequence[Point] | None = None,
+    searched: Collection[str] = (),
+    pages: Mapping[str, PrefetchedReference] | None = None,
 ) -> ReportContent:
     """One report version's content, from the plan and what the run holds beside it.
 
@@ -121,14 +133,32 @@ def report_content(
     record the run holds with where it was read, which the register counts
     beside the rows it gives the cited ones; None where they were not read.
     ``track`` is the run's track the plan's km are measured on, which the
-    maps are drawn from; without it the report has none.
+    maps are drawn from; without it the report has none. ``searched`` are the
+    places a worker's unsuccessful searches name and ``pages`` the run's
+    prefetched Wikipedia pages, both by reference, which the places inside a
+    stop are told from (``report.inside``).
     """
     failed = tuple(failed_searches(discovery)) if discovery is not None else ()
+    researched = (
+        ()
+        if plan is None
+        else tuple(
+            researched_stops(
+                plan,
+                done_for,
+                merged,
+                searched=searched,
+                pages=pages,
+                places=[Place.from_dict(p) for p in (discovery or {}).get("places", ())],
+            )
+        )
+    )
     register = source_register(
         plan,
         retrievals,
         None if discovery is None else tuple(not_searched(discovery)),
         failed,
+        shown={i for stop in researched for place in stop.places for i in place.source_ids},
     )
     header = {
         "version": version,
@@ -150,7 +180,7 @@ def report_content(
             (day.day, None if day.backups is None else tuple(day.backups)) for day in plan.days
         ),
         backup_unknown=tuple(name for name, _ in failed if name in backup_categories),
-        researched=tuple(researched_stops(plan, done_for, merged)),
+        researched=researched,
         trip_figures=trip_figures,
         assumptions=assumptions(plan),
         checklist=checklist(plan),
@@ -172,9 +202,21 @@ def pace(plan: Plan) -> Pace:
 
 
 def researched_stops(
-    plan: Plan, done_for: Sequence[DoneFor] | None, merged: MergedCandidates | None = None
+    plan: Plan,
+    done_for: Sequence[DoneFor] | None,
+    merged: MergedCandidates | None = None,
+    *,
+    searched: Collection[str] = (),
+    pages: Mapping[str, PrefetchedReference] | None = None,
+    places: Sequence[Place] = (),
 ) -> list[ResearchedStop]:
     """Each researched stop with D-29's verdict, the one ``claims_verified_or_leads`` reads.
+
+    And, in the day's order among them, each position with places to see
+    during it, in a dense area, or of sightseeing time in a town, which has no
+    verdict: what is told is its places' and the area's figures. Where the
+    rider picked none, its places are the first of the group of sights there,
+    read from ``places``, the plan's pass (D-83).
 
     ``done_for`` is ``research.done_for``'s record per stop, in
     ``Plan.researched_stops``' order (D-109); None leaves it out. A stop's
@@ -188,24 +230,63 @@ def researched_stops(
         for c in (merged.candidates if merged is not None else [])
         if c.osm_type is not None and c.osm_id is not None
     }
+    claims = {
+        id(stop): (verdict, done_for[index] if done_for else None)
+        for index, (_, stop, verdict) in enumerate(plan.researched_stops())
+    }
+    lines = line_texts(plan.request)
     stops = []
-    for index, (day, stop, verdict) in enumerate(plan.researched_stops()):
+    for day, stop in ((d, s) for d in plan.days for s in d.stops):
+        area, offered = _group_of(stop, plan.request, places)
+        if id(stop) not in claims and not stop.places and area is None:
+            continue
+        verdict, done = claims.get(id(stop), (None, None))
         ref = stop.placement.place_ref if stop.placement is not None else None
         candidate = by_ref.get(ref) if ref else None
         stops.append(
             ResearchedStop(
                 day=day.day,
                 date=day.date,
-                name=stop.name,
+                name=both_names(stop.name, stop.called)
+                if id(stop) in claims
+                else planned_stop_name(stop, lines),
                 at_km=stop.at_km,
                 verdict=verdict,
                 tiers=tuple(sorted({tiers[i] for i in stop.source_ids if i in tiers})),
-                done_for=done_for[index] if done_for else None,
+                done_for=done,
                 hours=None if candidate is None else claim_for(candidate, "hours", day.date),
                 access=None if candidate is None else candidate.claim_on("access", day.date),
+                arrival=stop.arrival,
+                minutes=stop.minutes,
+                places=inside_rows(stop.places or offered, day.date, by_ref, searched, pages),
+                dense_area=area,
+                picked=not offered,
             )
         )
     return stops
+
+
+def _group_of(
+    stop: PlannedStop, request: TripRequest, places: Sequence[Place]
+) -> tuple[DenseArea | None, list[PlaceInside]]:
+    """The group of sights a stop's time is spent in, and its first ones where none was picked."""
+    in_town = stop.kind == "attraction" and stop.resolution == "position" and stop.town is not None
+    if stop.places or not (stop.dense_area or in_town):
+        return stop.dense_area, []
+    preferences = request.preferences
+    found = sights_around(
+        places,
+        ref=stop.dense_area.ref if stop.dense_area is not None else None,
+        town=stop.town if stop.dense_area is None else None,
+        priority=preferences.interest_categories,
+        declined=preferences.declined_places,
+    )
+    if found is None:
+        return stop.dense_area, []
+    return stop.dense_area or found[0], [
+        PlaceInside(ref=sight.ref, called=str(sight.name), name=sight.name)
+        for sight in found[1][:SIGHTS_TOLD]
+    ]
 
 
 def _off_ride(schedule: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -312,6 +393,8 @@ def _day_contents(
                     tiers=()
                     if verdict is None
                     else tuple(sorted({tiers[i] for i in stop.source_ids if i in tiers})),
+                    called=stop.called,
+                    inside_count=len(stop.places),
                 )
             )
         rows.sort(key=lambda row: _RIDING_ORDER[row.riding])
@@ -419,7 +502,8 @@ def checklist(plan: Plan) -> tuple[ChecklistItem, ...]:
     """The plan's checklist in the rider's order, each stop's arrival from its day's schedule.
 
     The trip's items first, then each day's: a day's items about its stops
-    in the stops' order, those about the day as a whole after them; items
+    in the stops' order, each called as the rider calls it beside the map's
+    name (D-83), those about the day as a whole after them; items
     about one stop, and a plan's items saved as lines with no day, in the
     order written (D-16).
     """
@@ -430,12 +514,15 @@ def checklist(plan: Plan) -> tuple[ChecklistItem, ...]:
     for day in plan.days:
         for index, stop in enumerate(day.stops):
             for name in (planned_stop_name(stop, lines), stop.name):
-                stops[(day.day, name)] = (index, stop.arrival)
+                called = name if name != stop.name else both_names(name, stop.called)
+                stops[(day.day, name)] = (index, stop.arrival, called)
     items = []
     for written, task in enumerate(plan.verification_tasks):
-        index, arrival = stops.get((task.day, task.stop or ""), (len(stops), None))
+        index, arrival, called = stops.get(
+            (task.day, task.stop or ""), (len(stops), None, task.stop)
+        )
         key = (-1 if task.day is None else task.day, index, written)
-        items.append((key, ChecklistItem(task.day, task.stop, arrival, task.text)))
+        items.append((key, ChecklistItem(task.day, called, arrival, task.text)))
     return tuple(item for _, item in sorted(items, key=lambda pair: pair[0]))
 
 

@@ -35,12 +35,15 @@ variable research (§ 7) and continuous integration, so "every change" means
 |---|---|---|
 | `scripts/measure/run_benchmark.py` | a scenario's replay, its recorded run and session, and its workers, against the last record | § 4, *The run benchmark* |
 | the slowest-commands summary of `uv run pytest` | each command's time over every replay and dry run | § 6, *The workflow regression* |
-| `scripts/testing/replay_versions.py` | every scenario under two versions, each on its own fixtures: what differs beyond the expected, and each command's time, as medians of repeated alternating replays with `--repeat` | § 6, *Two versions* |
+| `scripts/testing/replay_versions.py` | every scenario under two versions, each on its own fixtures: what differs beyond the expected; with `--repeat`, each command's time, as medians of repeated alternating replays | § 6, *Two versions* |
 | `scripts/testing/worker_trial.py` | one worker on a fixed brief over k live trials: its spread of tokens and time against the last set | § 7, *The worker benchmark, live* |
+| `scripts/measure/quote_check.py` | the lines a set of worker trials or a run's workers quoted, each looked for in its page's own text and in what the worker read | § 7, *The worker benchmark, live* |
 | `scripts/testing/planner_trial.py` | one planner decision restarted from a run's documents over k live trials: its labels, tokens and time against the last set | § 5, *The planner evaluation* |
 | `scripts/testing/sweep.py` | a rule over its whole input range, per version | § 4, *A sweep over a rule's inputs* |
 | `scripts/testing/smoke_run.py` | the whole workflow live against a rider model: its labels, properties, stop, tokens and time against the last set | § 13, *The smoke run* |
-| `scripts/measure/transcript_stats.py`, `session_cost.py`, `run_stats.py` | a session's spend and reads; its cost in dollars, estimated; a run's layers and calls | § 4, *The run benchmark*; § 11 |
+| `scripts/measure/transcript_stats.py`, `session_cost.py`, `run_stats.py` | a session's spend, reads and the rider's waits; its cost in dollars, estimated; a run's layers and calls | § 4, *The run benchmark*; § 11 |
+| `scripts/measure/recorded_runs.py` | every recorded run's documents read through today's models: how many read, and each day's ranking ordered again by today's code | § 6, *The manual form* |
+| `scripts/measure/turn_labels.py` | each planner turn of recorded runs labelled by rules on what it authored, summed per label and step; the rider messages that go beyond the question asked, and per message a case for replay | § 5, *The planner evaluation* |
 
 ## 1. Why a check that passes is not enough
 

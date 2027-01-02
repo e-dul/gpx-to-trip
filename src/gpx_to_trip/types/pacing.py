@@ -232,7 +232,8 @@ class RestModel:
         }
 
 
-PacingSource = Literal["request", "flag", "default"]
+# ``assumed`` is a buffer the request holds as the planner's own figure (D-74).
+PacingSource = Literal["request", "assumed", "flag", "default"]
 
 
 @dataclass(frozen=True)
@@ -241,10 +242,10 @@ class TripPacing:
 
     The closest existing types are :class:`SpeedModel` and :class:`RestModel`,
     and neither can hold the invariant this one exists for: **one pacing per
-    trip, every parameter saying whether the rider stated it, a call's flag
-    overrode it, or it is the project's default.** Built separately, a speed
-    model and a rest model are two values a caller can take from different
-    places, and neither says why it holds the figures it does -- so a day paced
+    trip, every parameter saying whether the rider stated it, the planner
+    assumed it, a call's flag overrode it, or it is the project's default.**
+    Built separately, a speed model and a rest model are two values a caller
+    can take from different places, and neither says why it holds the figures it does -- so a day paced
     at the rider's stated average and a re-evaluation at the default would both
     look like a day.
 
@@ -259,6 +260,9 @@ class TripPacing:
     # A figure the request stated that a flag replaced, by parameter. Kept so
     # the call can say it ran at a pace other than the rider's.
     overridden: Mapping[str, float] = field(default_factory=dict)
+    # The days whose own buffer the request holds as the planner's; any other
+    # day's own buffer is the rider's.
+    assumed_buffer_days: frozenset[int] = frozenset()
     # The rider's own rhythms (D-81): a break rhythm places the
     # breaks in place of the effort model's hourly marks, a meal rhythm the
     # meals in place of its two-hourly ones, and a resupply rhythm
@@ -284,16 +288,12 @@ class TripPacing:
         return AREA_STRETCH_H * self.speed.detour_speed_kmh
 
     def on_day(self, day: TripDay) -> TripPacing:
-        """This pacing on ``day``: the buffer the rider stated for that day, else the trip's (D-105).
-
-        A day's own buffer is the request's, as the trip's is, so it holds
-        over a call's ``--buffer-minutes``: the flag fills only the days that
-        state none (owner, 2026-12-13).
-        """
+        """This pacing on ``day``: the buffer the request holds for that day, else the trip's (D-105)."""
         own = day.own.limits.buffer_minutes
         if own is None:
             return self
-        sources = {**self.sources, "buffer_h": "request"}
+        source: PacingSource = "assumed" if day.day in self.assumed_buffer_days else "request"
+        sources = {**self.sources, "buffer_h": source}
         return replace(self, buffer_h=own / 60.0, sources=sources)
 
     def source(self, parameter: str) -> PacingSource:
@@ -313,6 +313,10 @@ class TripPacing:
                 "the request, the call's own flag set it, or it is the project's default."
             ),
         }
+        if self.assumed_buffer_days or "assumed" in self.sources.values():
+            record["basis"] += " An assumed buffer is the planner's, its reason in the request."
+        if self.assumed_buffer_days:
+            record["assumed_buffer_days"] = sorted(self.assumed_buffer_days)
         if self.overridden:
             record["overridden"] = dict(self.overridden)
         for name in ("break_every", "meal_every", "resupply_every"):
@@ -347,7 +351,7 @@ class TripPacing:
             sources = {
                 name: value
                 for name, value in (recorded.get("sources") or {}).items()
-                if name in PACING_PARAMETERS and value in ("request", "flag")
+                if name in PACING_PARAMETERS and value in ("request", "assumed", "flag")
             }
             # A record before the food rate (0.36.0) has none and a meal length
             # instead, which no rule reads now: A-12's rate stands for it.
@@ -372,6 +376,7 @@ class TripPacing:
                 buffer_h=float(recorded["buffer_h"]),
                 sources=sources,
                 overridden=dict(recorded.get("overridden") or {}),
+                assumed_buffer_days=frozenset(recorded.get("assumed_buffer_days") or ()),
                 break_every=_recorded_rhythm(recorded.get("break_every")),
                 meal_every=_recorded_rhythm(recorded.get("meal_every")),
                 resupply_every=_recorded_rhythm(recorded.get("resupply_every")),

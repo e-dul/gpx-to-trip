@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from gpx_to_trip import overpass
-from gpx_to_trip.constants.network import ENVIRONMENT
+from gpx_to_trip.constants.network import DELAYS_ENVIRONMENT, ENVIRONMENT
 from gpx_to_trip.recorded import (
     RecordingMissing,
     Replay,
@@ -172,3 +172,29 @@ def test_the_environment_names_the_recordings_or_nothing(tmp_path):
     assert from_environment({}) is None
     assert from_environment({ENVIRONMENT: ""}) is None
     assert from_environment({ENVIRONMENT: str(tmp_path)}).directory == tmp_path
+
+
+def test_an_answer_is_held_back_for_as_long_as_the_server_took_only_when_asked(tmp_path):
+    _keep(
+        tmp_path, "overpass", QUERY, {"status": 504, "took_s": 3.0}, {**_answer(), "took_s": 41.5}
+    )
+    _keep(tmp_path, "prefetch", "https://a.example", _answer())
+    held: list[float] = []
+    replay = Replay(tmp_path, held.append)
+
+    with pytest.raises(urllib.error.HTTPError):
+        replay.overpass("https://anywhere", QUERY)
+    assert replay.overpass("https://anywhere", QUERY) == ANSWER
+    replay.prefetch("https://a.example", 5.0)
+    assert held == [3.0, 41.5]
+
+    here = {ENVIRONMENT: str(tmp_path)}
+    assert from_environment(here).hold is None
+    assert from_environment({**here, DELAYS_ENVIRONMENT: "on"}).hold is not None
+
+
+def test_an_answer_with_no_time_is_a_miss_where_delays_are_asked_for(tmp_path):
+    _keep(tmp_path, "overpass", QUERY, _answer())
+
+    with pytest.raises(RecordingMissing, match="holds no took_s"):
+        Replay(tmp_path, lambda seconds: None).overpass("https://anywhere", QUERY)

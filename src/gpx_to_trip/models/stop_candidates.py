@@ -27,6 +27,7 @@ from gpx_to_trip.constants.stops import STOP_LINE_FIELDS
 from gpx_to_trip.models.base import (
     MAX_LIST_ITEMS,
     OFF_RIDE_PARTS,
+    PLACE_REF_PATTERN,
     CategoryName,
     DayPart,
     OneLine,
@@ -35,7 +36,7 @@ from gpx_to_trip.models.base import (
     StrictModel,
 )
 from gpx_to_trip.models.stages import StageArea
-from gpx_to_trip.models.stops import candidate_id
+from gpx_to_trip.models.stops import DenseArea, PlacesInside, candidate_id
 
 StopLineField = Literal["mandatory_stops", "locked_decisions"]
 
@@ -50,7 +51,7 @@ class LinePlace(StrictModel):
     The closest existing type is :class:`LineReadingParts`, a stop's reading,
     and it cannot hold the invariant this exists for: **a place read apart
     from what the line is for** -- a stop or a day's end (D-103) is matched
-    against the pass by the same parts (``resolve_match``).
+    against the pass by the same parts (``resolve.match``).
 
     Every part is optional. A line that names neither a place nor a kilometre
     is still read: it comes back unresolved and the agent decides what it is
@@ -135,6 +136,37 @@ class LineReadingParts(LinePlace):
             "riding passes its kilometre (D-107)."
         ),
     )
+    called: OneLine | None = Field(
+        default=None,
+        # Left out of a stored reading where there is none, as day is.
+        exclude_if=lambda value: value is None,
+        description=(
+            "What the rider's line calls the place, in the language they write in, where the "
+            "map's name differs: 'fort remains' beside name 'Relikty drewniano-ziemnego "
+            "za\u0142o\u017cenia obronnego'. Shown first, the map's name after it. A name that needs "
+            "no translation, a shop's or a restaurant's, takes none."
+        ),
+    )
+    places: PlacesInside = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+        description=(
+            "The places to see during the stop, in the order the rider agreed: those the line "
+            "names, or those agreed in the conversation ('1 h in the old town: castle ruins, "
+            "the tower'). Each is told at the stop with what research found; the minutes stay "
+            "the whole stop's (D-83). Never the stop's own place."
+        ),
+    )
+    dense_area: Annotated[str, Field(pattern=PLACE_REF_PATTERN)] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "The dense area the line's time is spent in ('an hour in the old town'), where the "
+            "rider took one: the ref its figures gave, or any named sight's in it. It says "
+            "where the stop is, so at_km, settlement and category are left out; name only "
+            "where the area has no town to be called by (D-83)."
+        ),
+    )
     minutes_source_ids: list[str] = Field(
         default_factory=list,
         description=(
@@ -154,6 +186,12 @@ class LineReadingParts(LinePlace):
             raise ValueError(
                 "day names the day of an off-ride item (day_part before_ride or after_ride); "
                 "a stop on the ride is placed by its kilometre (D-107)"
+            )
+        if self.dense_area is not None and (
+            self.at_km is not None or self.settlement is not None or self.category is not None
+        ):
+            raise ValueError(
+                "dense_area says where the stop is: leave out at_km, settlement and category"
             )
         return self
 
@@ -361,8 +399,16 @@ class PositionResolution(StrictModel):
         description=(
             "The settlement the line named and no place in it, as the position's label. The "
             "position is the kilometre the reading gave, where it lies in the town's stretch "
-            "of the route, else the town node's at_km, with no reach test: the name stands "
+            "of the route, else the town node's at_km, or with no node its middle address's, with no reach test: the name stands "
             "for the route's stretch through it (D-83). None for a kilometre alone."
+        ),
+    )
+    area: DenseArea | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "The dense area the reading named, its figures read from the pass; the position is "
+            "then where the track passes its nearest sight (D-83)."
         ),
     )
     considered: list[ConsideredPlace] = Field(

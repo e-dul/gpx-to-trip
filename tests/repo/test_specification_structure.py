@@ -69,7 +69,7 @@ ENTRIES = _entries()
 
 
 def test_the_topic_files_are_read():
-    assert len(FILES) == 12
+    assert len(FILES) == 13
     assert len(ENTRIES) > 100
 
 

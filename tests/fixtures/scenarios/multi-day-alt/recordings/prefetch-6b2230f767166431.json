@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Fort_pomocniczy_piechoty_39_%E2%80%9EOlszanica%E2%80%9D",
+ "recorded_at": "2026-12-23T08:59:22.860136Z",
+ "note": "An authored stand-in for a page no recorded run fetched.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Fort pomocniczy piechoty 39 „Olszanica”\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:59:22.860136Z"
+  }
+ ]
+}

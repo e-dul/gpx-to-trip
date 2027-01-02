@@ -105,7 +105,7 @@ condition and the known-bad case its test builds
 | `unknown_is_not_zero` | each pass's and route table's `categories.<c>.status` and `found`, each bin's `counts` | a category not `ok` has `found` null and no count in any bin | a failed category with `found: 0` |
 | `export_is_of_the_accepted_plan` | the newest `exports-<NNN>.json`; the plan's days | it exports the newest plan, its days cut at the plan's | plan v2 saved after the export of v1 |
 | `rider_turn_after_last_save` | the event log's successful `save-plan`; the dialogue | a rider row follows the last save; a fail on a trial's record, a warn on a driven run's; open or abandoned, skipped (D-98) | the plan saved after the rider's last word, as `20261121T184954Z` |
-| `less_evidence_never_improves_the_verdict` | the passes the plan derives from; each worker's newest brief of each day and the results deriving from it (D-71); the plan's validation | the verdict is at least *warn* where a category failed, *fail* where a topic has no result | a pass verdict on a pass that lost a category |
+| `less_evidence_never_improves_the_verdict` | the passes the plan derives from; each brief no later one replaced and the results deriving from it (D-71); the plan's validation | the verdict is at least *warn* where a category failed, *fail* where a topic has no result | a pass verdict on a pass that lost a category |
 | `no_empty_stretch_unreported` | the plan's route table: statuses and each bin's counts | no 5 km has nothing in every category, unless a failed category leaves it unknown | the last 10 km all zero |
 | `source_minutes_cite_a_finding` | the plan's stops at `minutes_origin` `source`; the merged research's `claims.visit_minutes` | one of the stop's `source_ids` is a `visit_minutes` finding with a value (D-90); skipped where no stop's minutes are a source's | a stop at `source` citing an id no finding holds |
 
@@ -115,7 +115,7 @@ fails it as well, and its scenario names that as expected. A rider's words
 themselves are no property here: whether `reading.minutes` is what the rider
 said is the planner's reading, L2a's to grade.
 
-**Adding a property.** A function in `scripts/testing/grade_run.py` taking the run and
+**Adding a property.** A function in `gpx_to_trip_tools.grade_run` taking the run and
 the record and returning an `Outcome`, its docstring naming what it reads, its
 pass condition and its known-bad case; one row in `PROPERTIES` and in the
 table above; a test that the built run passes it and an edited copy fails it.

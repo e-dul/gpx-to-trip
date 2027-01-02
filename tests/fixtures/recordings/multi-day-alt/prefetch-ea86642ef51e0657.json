@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=Okiennik+Wielki&gsrlimit=5&prop=coordinates%7Cpageprops&ppprop=wikibase_item&format=json",
+ "recorded_at": "2027-01-01T12:00:00+00:00",
+ "note": "Answer to look-up-place --name \"Okiennik Wielki\", sent once on 2027-01-01.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\":\"\",\"continue\":{\"gsroffset\":5,\"continue\":\"gsroffset||\"},\"query\":{\"pages\":{\"5340981\":{\"pageid\":5340981,\"ns\":0,\"title\":\"Muminek (Okiennik Wielki)\",\"index\":4,\"coordinates\":[{\"lat\":50.524056,\"lon\":19.523,\"primary\":\"\",\"globe\":\"earth\"}],\"pageprops\":{\"wikibase_item\":\"Q127700602\"}},\"4302406\":{\"pageid\":4302406,\"ns\":0,\"title\":\"Okiennik\",\"index\":5,\"pageprops\":{\"wikibase_item\":\"Q54819721\"}},\"5340969\":{\"pageid\":5340969,\"ns\":0,\"title\":\"Okiennik (Okiennik Wielki)\",\"index\":2,\"coordinates\":[{\"lat\":50.524167,\"lon\":19.522861,\"primary\":\"\",\"globe\":\"earth\"}],\"pageprops\":{\"wikibase_item\":\"Q127700613\"}},\"1834580\":{\"pageid\":1834580,\"ns\":0,\"title\":\"Okiennik Wielki\",\"index\":1,\"coordinates\":[{\"lat\":50.523972,\"lon\":19.522583,\"primary\":\"\",\"globe\":\"earth\"}],\"pageprops\":{\"wikibase_item\":\"Q11796979\"}},\"5340130\":{\"pageid\":5340130,\"ns\":0,\"title\":\"Widownia (Okiennik Wielki)\",\"index\":3,\"coordinates\":[{\"lat\":50.524222,\"lon\":19.5225,\"primary\":\"\",\"globe\":\"earth\"}],\"pageprops\":{\"wikibase_item\":\"Q127700747\"}}}}}",
+   "took_s": 0.3
+  }
+ ]
+}

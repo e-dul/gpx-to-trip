@@ -29,7 +29,7 @@ from helpers.cli_helpers import (
 from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip import overpass
-from gpx_to_trip.constants.network import DEFAULT_ENDPOINT
+from gpx_to_trip.constants.network import CONTACT_ENVIRONMENT, DEFAULT_ENDPOINT
 from gpx_to_trip.constants.places import FIRST_PASS
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models.request import TripRequest
@@ -37,7 +37,7 @@ from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.overpass import OverpassError
-from gpx_to_trip.overpass_cache import FileCache
+from gpx_to_trip.response_cache import FileCache
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.utils.geo import Point
@@ -76,6 +76,10 @@ def _fake_overpass(monkeypatch, bodies: dict[str, str] | None = None, fail: set 
 
     monkeypatch.setattr("gpx_to_trip.overpass.fetch", fake_fetch)
     return calls
+
+
+# A test that answers or counts one category's own queries asks for them (D-24).
+EXACT = ("find-places-along-route", "--query-form", "exact")
 
 
 def _wanting(capsys, tmp_path, *categories: str, days: int | None = 1, slug: str = "test") -> str:
@@ -272,7 +276,7 @@ def test_find_places_summarises_what_is_near_the_route(
 
     code, envelope = _run(
         capsys,
-        "find-places-along-route",
+        *EXACT,
         str(multi_day_gpx),
         "--run",
         run,
@@ -339,7 +343,7 @@ def test_each_category_is_queried_with_geometry_for_its_own_radius(
     run = _wanting(capsys, tmp_path, "water", "overnight")
     _, envelope = _run(
         capsys,
-        "find-places-along-route",
+        *EXACT,
         str(multi_day_gpx),
         "--run",
         run,
@@ -407,7 +411,7 @@ def test_a_failed_category_is_unknown_and_the_rest_still_answer(
 
     code, envelope = _run(
         capsys,
-        "find-places-along-route",
+        *EXACT,
         str(multi_day_gpx),
         "--run",
         run,
@@ -823,7 +827,7 @@ def test_a_request_that_is_not_a_single_day_fetches_overnight(
     calls = _fake_overpass(monkeypatch)
     run = _wanting(capsys, tmp_path, days=2)
 
-    _, envelope = _run(capsys, "find-places-along-route", str(multi_day_gpx), "--run", run)
+    _, envelope = _run(capsys, *EXACT, str(multi_day_gpx), "--run", run)
 
     assert "overnight" in calls and "water" not in calls
     assert envelope["data"]["categories"]["overnight"]["status"] == "ok"
@@ -1100,15 +1104,15 @@ def test_the_message_says_what_came_from_the_cache_and_what_was_queried(
     _fake_overpass(monkeypatch)
     first = _wanting(capsys, tmp_path)
     _find_water(capsys, first, multi_day_gpx)
-    first_pass = {e["category"] for e in _places_events(first)}
 
     # Another run, which adds water: the first pass is cached, water is not.
     again = _wanting(capsys, tmp_path, "water", slug="again")
     envelope = _find_water(capsys, again, multi_day_gpx)
 
-    total = len(first_pass) + 1
+    # A kind is counted once asked for, though one request asked for several.
+    total = len(FIRST_PASS) + 1
     assert (
-        f" {total} categories: {len(first_pass)} from cache (under 1 h old), 1 queried ("
+        f" {total} categories: {len(FIRST_PASS)} from cache (under 1 h old), 1 queried ("
         in envelope["message"]
     )
 
@@ -1364,7 +1368,7 @@ def test_an_empty_then_504_is_retried_then_believed_or_failed(
     # Route 2's ten food rectangles in two requests, as its two food chunks were.
     _, envelope = _run(
         capsys,
-        "find-places-along-route",
+        *EXACT,
         str(gpx),
         "--run",
         run,
@@ -1428,9 +1432,7 @@ def test_a_recorded_504_then_an_answer_is_retried_and_the_category_answers(
     run = _one_day_run(capsys, tmp_path, "single-day")
     monkeypatch.setenv("GPX_TO_TRIP_RECORDINGS", str(recordings))
 
-    code, envelope = _run(
-        capsys, "find-places-along-route", str(REPO_ROOT / "example/single-day.gpx"), "--run", run
-    )
+    code, envelope = _run(capsys, *EXACT, str(REPO_ROOT / "example/single-day.gpx"), "--run", run)
 
     assert code == EXIT_OK, envelope
     queries = {e["category"]: e for e in _events(run) if e["kind"] == "overpass_query"}
@@ -1455,9 +1457,7 @@ def test_an_unconfirmable_empty_recording_is_a_miss_not_a_confirmed_zero(
     run = _one_day_run(capsys, tmp_path, "single-day")
     monkeypatch.setenv("GPX_TO_TRIP_RECORDINGS", str(recordings))
 
-    code, envelope = _run(
-        capsys, "find-places-along-route", str(REPO_ROOT / "example/single-day.gpx"), "--run", run
-    )
+    code, envelope = _run(capsys, *EXACT, str(REPO_ROOT / "example/single-day.gpx"), "--run", run)
 
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"recording_missing"}
@@ -1482,7 +1482,7 @@ def test_each_routes_discovery_replays_from_its_recordings_through_a_subprocess(
     done = subprocess.run(
         [
             str(cli),
-            "find-places-along-route",
+            *EXACT,
             f"example/{route}.gpx",
             "--run",
             run,
@@ -1510,7 +1510,8 @@ def test_each_routes_discovery_replays_from_its_recordings_through_a_subprocess(
     )
     events = _events(run)
     queries = [e for e in events if e["kind"] == "overpass_query"]
-    assert len(queries) == len(list(recordings.glob("*.json")))
+    asked_exactly = [p for p in recordings.glob("*.json") if "Authored" not in p.read_text()]
+    assert len(queries) == len(asked_exactly)
     assert all(e["attempts"] == [{"outcome": "ok"}] and not e["cached"] for e in queries)
     (call,) = [e for e in events if e.get("command") == "find-places-along-route"]
     assert call["replayed"] == str(recordings)
@@ -1552,7 +1553,7 @@ def test_a_minor_kind_is_set_aside_named_and_restored_without_a_query(
     monkeypatch.setattr("gpx_to_trip.overpass.fetch", fake_fetch)
     run = _new_run(capsys, tmp_path)
 
-    code, envelope = _run(capsys, "find-places-along-route", str(multi_day_gpx), "--run", run)
+    code, envelope = _run(capsys, *EXACT, str(multi_day_gpx), "--run", run)
 
     assert code == EXIT_OK, envelope
     attraction = envelope["data"]["categories"]["attraction"]
@@ -1573,7 +1574,7 @@ def test_a_minor_kind_is_set_aside_named_and_restored_without_a_query(
 
     _want(run, "memorial")
     sent.clear()
-    code, envelope = _run(capsys, "find-places-along-route", str(multi_day_gpx), "--run", run)
+    code, envelope = _run(capsys, *EXACT, str(multi_day_gpx), "--run", run)
 
     assert code == EXIT_OK, envelope
     assert not any('"tourism"="viewpoint"' in query for query in sent)
@@ -1581,3 +1582,196 @@ def test_a_minor_kind_is_set_aside_named_and_restored_without_a_query(
     assert envelope["data"]["categories"]["attraction"]["set_aside"] == {"wayside_cross": 1}
     row = open_run(run).latest_document("places")
     assert row["parameters"]["kept_kinds"] == "memorial"
+
+
+def test_print_queries_returns_what_would_be_asked_and_sends_and_writes_nothing(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    calls = _fake_overpass(monkeypatch)
+    run = _wanting(capsys, tmp_path, "water")
+    before = sorted(p for p in Path(run).rglob("*") if p.parent.name == "places")
+
+    code, envelope = _run(
+        capsys, "find-places-along-route", str(multi_day_gpx), "--run", run, "--print-queries"
+    )
+
+    assert code == EXIT_OK, envelope
+    assert calls == []
+    assert sorted(p for p in Path(run).rglob("*") if p.parent.name == "places") == before
+    printed = [entry["query"] for entry in envelope["data"]["queries"]]
+
+    # The same texts the call then asks, in the same order.
+    _run(capsys, "find-places-along-route", str(multi_day_gpx), "--run", run)
+    assert len(calls) == len(printed) > 0
+    asked = [p.read_text(encoding="utf-8") for p in Path(run).glob("places/query-*.overpassql")]
+    assert sorted(asked) == sorted(printed)
+
+
+def _element(osm_id: int, lat: float, lon: float, kind: str = "node", **tags: str) -> dict:
+    where = {"lat": lat, "lon": lon} if kind == "node" else {"center": {"lat": lat, "lon": lon}}
+    return {"type": kind, "id": osm_id, **where, "tags": tags}
+
+
+def _broad_server(monkeypatch, points, fail: type[Exception] | None = None) -> list[str]:
+    """A server answering every query alike with a hotel, a café, a bench and a park on the track."""
+    at = points[len(points) // 2]
+    body = json.dumps(
+        {
+            "elements": [
+                _element(1, at.lat, at.lon, tourism="hotel", name="Hotel"),
+                _element(2, at.lat, at.lon, amenity="cafe", name="Café"),
+                _element(3, at.lat, at.lon, amenity="bench"),
+                _element(4, at.lat, at.lon, leisure="park", name="Park"),
+            ]
+        }
+    )
+    sent: list[str] = []
+
+    def fake(endpoint, query, **kwargs):
+        sent.append(query)
+        if fail is not None and '["amenity"]' in query:
+            raise overpass.OverpassIncomplete("runtime error: Query timed out", 0)
+        return json.loads(body), body
+
+    monkeypatch.setattr("gpx_to_trip.overpass.fetch", fake)
+    return sent
+
+
+def _names(run: str) -> dict[str, set[str | None]]:
+    path = open_run(run).latest_document("places")["path"]
+    found: dict[str, set[str | None]] = {}
+    for place in json.loads((Path(run) / path).read_text(encoding="utf-8"))["places"]:
+        found.setdefault(place["category"], set()).add(place["name"])
+    return found
+
+
+def test_a_broad_pass_sends_a_request_a_group_and_each_category_takes_its_own(
+    capsys, tmp_path, single_day_gpx, monkeypatch
+):
+    run = _wanting(capsys, tmp_path, days=2)
+    sent = _broad_server(monkeypatch, load_track(single_day_gpx).points)
+
+    code, envelope = _run(
+        capsys,
+        "find-places-along-route",
+        str(single_day_gpx),
+        "--run",
+        run,
+        "--query-form",
+        "broad",
+    )
+
+    assert code == EXIT_OK, envelope
+    assert len(sent) == len(set(sent)) == 2
+    # The bench is asked for by no category, so it is in none.
+    assert _names(run) == {"overnight": {"Hotel"}, "food": {"Café"}, "rest": {"Park"}}
+    assert [e["categories"] for e in _places_events(run)] == [
+        ["overnight", "settlement", "food", "supplies", "attraction"],
+        ["natural", "rest"],
+    ]
+
+
+def test_a_broad_request_the_server_cannot_finish_is_asked_again_category_by_category(
+    capsys, tmp_path, single_day_gpx, monkeypatch
+):
+    run = _wanting(capsys, tmp_path, days=2)
+    sent = _broad_server(
+        monkeypatch, load_track(single_day_gpx).points, overpass.OverpassIncomplete
+    )
+
+    code, envelope = _run(
+        capsys,
+        "find-places-along-route",
+        str(single_day_gpx),
+        "--run",
+        run,
+        "--query-form",
+        "broad",
+        "--first-group",
+    )
+
+    assert code == EXIT_OK, envelope
+    # The one that failed, once, then each of its five categories exactly.
+    assert len(sent) == 6
+    assert envelope["data"]["categories"]["food"]["status"] != "failed"
+
+
+def test_the_first_group_is_searched_alone_and_the_next_call_adds_the_rest(
+    capsys, tmp_path, single_day_gpx, monkeypatch
+):
+    """With no request saved yet, overnight is in it: the search starts before the request."""
+    _, envelope = _run(capsys, "new-run", "--slug", "t", "--runs-dir", str(tmp_path))
+    run = envelope["data"]["path"]
+    sent = _broad_server(monkeypatch, load_track(single_day_gpx).points)
+    call = ("find-places-along-route", str(single_day_gpx), "--run", run, "--query-form", "broad")
+
+    _, first = _run(capsys, *call, "--first-group")
+    statuses = {n: c["status"] for n, c in first["data"]["categories"].items()}
+    assert {n for n, status in statuses.items() if status != "not_searched"} == {
+        "overnight",
+        "settlement",
+        "food",
+        "supplies",
+        "attraction",
+    }
+
+    before = len(sent)
+    _, second = _run(capsys, *call)
+    assert len(sent) - before == 1
+    assert second["data"]["categories"]["overnight"]["found"] == 1
+    assert second["data"]["categories"]["rest"]["status"] != "not_searched"
+
+
+def test_a_single_days_first_group_leaves_overnight_out(
+    capsys, tmp_path, single_day_gpx, monkeypatch
+):
+    run = _wanting(capsys, tmp_path, days=1)
+    _broad_server(monkeypatch, load_track(single_day_gpx).points)
+
+    _, envelope = _run(
+        capsys, "find-places-along-route", str(single_day_gpx), "--run", run, "--first-group"
+    )
+
+    assert envelope["data"]["categories"]["overnight"]["status"] == "not_searched"
+
+
+@pytest.mark.parametrize(("track", "requests"), [("single-day", 3), ("multi-day-short", 4)])
+def test_by_default_the_first_group_is_one_request_a_chunk_and_the_places_are_the_exact_ones(
+    capsys, tmp_path, monkeypatch, no_network, track, requests
+):
+    """D-24: the first group broad, ``natural`` and ``rest`` each asked exactly."""
+    monkeypatch.setenv("GPX_TO_TRIP_RECORDINGS", str(RECORDINGS / track))
+    gpx = str(REPO_ROOT / "example" / f"{track}.gpx")
+    found = {}
+    for form in ((), ("--query-form", "exact")):
+        run = _new_run(capsys, tmp_path / str(len(form)))
+        first = ("--first-group",) if track == "multi-day-short" else ()
+        for group in (first, ()) if first else ((),):
+            code, envelope = _run(
+                capsys, "find-places-along-route", gpx, "--run", run, *form, *group
+            )
+            assert code == EXIT_OK, envelope
+        document = json.loads(Path(envelope["data"]["detail"]["path"]).read_text("utf-8"))
+        found[form] = {(p["category"], p["osm_type"], p["osm_id"]) for p in document["places"]}
+        sent = [e for e in _events(run) if e["kind"] == "overpass_query"]
+        if not form:
+            assert len(sent) == requests
+            assert envelope["data"]["detail"]["parameters"]["query_form"] == "mixed"
+            assert {e["category"] for e in sent if "categories" not in e} == {"natural", "rest"}
+        else:
+            assert "query_form" not in envelope["data"]["detail"]["parameters"]
+    broad, exact = found.values()
+    assert broad == exact
+
+
+def test_a_search_with_no_contact_warns_once_and_a_cached_one_never(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    monkeypatch.delenv(CONTACT_ENVIRONMENT, raising=False)
+    _fake_overpass(monkeypatch)
+    run = _wanting(capsys, tmp_path, "water")
+    first = _find_water(capsys, run, multi_day_gpx)
+    assert _issue(first, "contact_missing")["severity"] == "warning"
+
+    again = _wanting(capsys, tmp_path, "water", slug="again")
+    assert "contact_missing" not in _issue_codes(_find_water(capsys, again, multi_day_gpx))

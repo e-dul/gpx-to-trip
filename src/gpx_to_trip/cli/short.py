@@ -61,16 +61,18 @@ class Shape:
 
 
 def _pacing(data: dict[str, Any], omitted: list[str]) -> None:
-    """The trip's pacing cut to the buffer applied and where it came from."""
+    """The trip's pacing cut to the buffer applied, the trip's and each day's, and whose it is."""
     pacing = data.get("pacing")
     if not isinstance(pacing, dict):
         return
     sources = pacing.get("sources") or {}
-    omitted += [f"pacing.{key}" for key in pacing if key not in ("buffer_h", "sources")]
+    days = "assumed_buffer_days"
+    omitted += [f"pacing.{key}" for key in pacing if key not in ("buffer_h", "sources", days)]
     omitted += [f"pacing.sources.{key}" for key in sources if key != "buffer_h"]
     data["pacing"] = {
         "buffer_h": pacing.get("buffer_h"),
         "sources": {"buffer_h": sources.get("buffer_h")},
+        **({days: pacing[days]} if days in pacing else {}),
     }
 
 
@@ -90,6 +92,26 @@ def _positions(data: dict[str, Any], omitted: list[str]) -> None:
                 cut = True
     if cut:
         omitted.append("candidates.*.outcome.considered")
+
+
+def _ranked_page(data: dict[str, Any], omitted: list[str]) -> None:
+    """A page of the order without what only a lookup needs: every place on it is ranked.
+
+    Asked by name or reference, an entry the order does not hold says why.
+    """
+    filters = data.get("filters") or {}
+    if filters.get("names") or filters.get("refs"):
+        return
+    for key in ("standing", "represented_by"):
+        if _remove(data, ["days", "*", "topics", "*", "places", "*", key]):
+            omitted.append(f"days.*.topics.*.places.*.{key}")
+
+
+def _outlines(data: dict[str, Any], omitted: list[str]) -> None:
+    """Each model by its outline, the JSON Schema named by the path that reads it."""
+    for name in data.get("models") or {}:
+        if _remove(data, ["models", name, "schema"]):
+            omitted.append(f"models.{name}.schema")
 
 
 def _failing_checks(data: dict[str, Any], omitted: list[str]) -> None:
@@ -170,13 +192,89 @@ def _proposal(data: dict[str, Any], omitted: list[str]) -> None:
     _variants(data, omitted)
 
 
+# Each step's part of ``apply-change``'s data, and the command whose view it takes.
+_CHANGE_PARTS = {
+    "request": "save-request",
+    "stops": "resolve-stops",
+    "proposal": "propose-stages",
+    "selection": "select-variant",
+    "ranking": "rank-candidates",
+}
+# What a reply to the rider's answer reads of each part beside its command's own view (D-122).
+_CHANGE_KEPT = {
+    "request": ("path", "version", "open_questions"),
+    "stops": ("path", "version", "candidates", "changed", "carried"),
+    "proposal": ("path", "version", "pacing", "reach", "variants", "outline", "outline_areas"),
+    "selection": ("path", "version", "variant_id", "repeated", "day_view"),
+    "ranking": ("days",),
+}
+
+# Each ranked day's candidates by name; the rest of a ranking is query-ranking's.
+_CHANGE_RANKED = {
+    "days.*": ("day", "path", "version", "topics"),
+    "days.*.topics.*": ("worker", "quota", "counts", "cut", "thin_stretches", "places"),
+    "days.*.topics.*.places.*": ("rank", "ref", "name", "at_km", "trigger", "alternative"),
+}
+
+
+def _change(data: dict[str, Any], omitted: list[str]) -> None:
+    """Each step's answer cut to what the reply needs, by its own command's view first.
+
+    The lines that changed or are unresolved; the variant chosen, or every one
+    where the choice is still to make, each day with its issues, which the
+    rider is told or asked and no ``day_view`` holds (D-89).
+    """
+    chosen = (data.get("selection") or {}).get("variant_id")
+    for part, command in _CHANGE_PARTS.items():
+        whole = data.get(part)
+        if not isinstance(whole, dict):
+            continue
+        view = short(command, whole, None)
+        names = view.pop("omitted", [])
+        if part == "stops":
+            told = set(whole.get("changed") or [])
+            lines = view.get("candidates") or []
+            view["candidates"] = [
+                line
+                for line in lines
+                if line["candidate_id"] in told or line["outcome"]["resolution"] == "unresolved"
+            ]
+            if len(view["candidates"]) < len(lines):
+                names.append("candidates")
+        if part == "proposal":
+            for variant, full in zip(view["variants"], whole["variants"], strict=True):
+                for day, full_day in zip(variant["days"], full["days"], strict=True):
+                    del day["issue_codes"]
+                    day["issues"] = full_day["issues"]
+            names = [name for name in names if name != "variants.*.days.*.issues"]
+            if chosen is not None:
+                view["variants"] = [v for v in view["variants"] if v["variant_id"] == chosen]
+                names.append("variants")
+            if whole["variants"]:
+                # The nights are pinned: the outline they were pinned from is past.
+                view.pop("outline", None)
+                view.pop("outline_areas", None)
+                names += ["outline", "outline_areas"]
+        if part == "ranking":
+            for path, keys in _CHANGE_RANKED.items():
+                cut: list[str] = []
+                _retain(view, path.split("."), keys, cut)
+                names += [f"{path}.{name}" for name in dict.fromkeys(cut)]
+        kept = _CHANGE_KEPT[part]
+        names += [key for key in view if key not in kept]
+        data[part] = {key: value for key, value in view.items() if key in kept}
+        # Once per key of the part, one cut within included: a path each was a fifth of the view.
+        omitted += [f"{part}.{key}" for key in dict.fromkeys(n.split(".")[0] for n in names)]
+
+
 SHAPES: dict[str, Shape] = {
+    "apply-change": Shape(after=_change),
     "propose-stages": Shape(drop=("route_bins",), after=_proposal),
     "resolve-stops": _RESOLUTION,
     "save-stop-candidates": _RESOLUTION,
     "settle-stop": _RESOLUTION,
     "rank-candidates": Shape(
-        drop=("days.*.topics.*.cluster_bins", "days.*.topics.*.clusters"),
+        drop=("days.*.topics.*.clusters",),
         keep={
             "days.*.topics.*.places.*": (
                 "ref",
@@ -188,8 +286,9 @@ SHAPES: dict[str, Shape] = {
                 "alternative",
                 "cluster",
                 "first_line",
-                "summary_tier",
-                "name_only",
+                "cluster_places",
+                "cluster_more",
+                "cluster_area",
             )
         },
     ),
@@ -200,18 +299,37 @@ SHAPES: dict[str, Shape] = {
                 "name",
                 "rank",
                 "at_km",
+                "offset_m",
                 "first_line",
+                "article_search",
                 "trigger",
                 "alternative",
-                "cluster",
-                "summary_tier",
-                "name_only",
+                "cluster_places",
+                "cluster_more",
+                "cluster_area",
                 "standing",
                 "represented_by",
             )
-        }
+        },
+        after=_ranked_page,
     ),
-    "query-places": Shape(drop=("breakdown", "breakdown_omitted", "source_ids")),
+    "query-places": Shape(
+        drop=("breakdown", "breakdown_omitted", "source_ids"),
+        keep={
+            "places.*": (
+                "ref",
+                "name",
+                "category",
+                "kind",
+                "at_km",
+                "offset_m",
+                "detour_min",
+                "from_near_m",
+                "opening_hours",
+            )
+        },
+    ),
+    "query-stages": Shape(drop=("variant.days.*.settlements",)),
     "find-places-along-route": Shape(drop=("bins", "detail", "route_bins")),
     "prefetch-references": Shape(
         drop=("geosearches",),
@@ -224,7 +342,7 @@ SHAPES: dict[str, Shape] = {
     "save-worker-result": Shape(drop=_WORKER_COUNTS),
     "merge-research": Shape(drop=_WORKER_COUNTS),
     "inspect-route": Shape(drop=("profile.bins",)),
-    "schema": Shape(drop=("schema",)),
+    "schema": Shape(after=_outlines),
 }
 
 

@@ -1,8 +1,7 @@
 # After V1: the planner as a core to experiment around
 
 The owner's direction for after V1, and the evidence gathered for it so far.
-Read when V2 is scoped. It is a framing, not a list of items: the items it draws
-on stay in their version's file (index.md) until scoping moves them.
+A framing kept for its reasons; the scope cut from it is v2.md § *V2's scope*.
 
 ## The direction (owner, 2026-12-24)
 
@@ -160,88 +159,9 @@ tbd»
 - *When.* A frontend experiment once tier 3 holds on replay. Use during
   the ride is closer to v3.md § *Information refresh*.
 
-## What it would pull in from v2.md
+## What came of it
 
-To be moved at scoping, each kept where it is until then:
-
-- § *Runtime and integration*: *The command line is a large share of the
-  work*, *A typed entry per command*, *A chat viewer on the Agent SDK*
-- § *A harness-neutral planner*
-- § *Testing below the command line*
-- § *Test levels: from slice 10a's close*
-- § *Cheaper models and further delegation*
-- § *The procedure as a state machine*
-- § *Planner dynamic UI*
-
-## Proposed slices: a draft (2026-12-25)
-
-**Draft, not complete and not approved.** A proposition drawn from the
-experiments above and v2.md's eight categories, written down so it is not
-lost; the owner postponed the rest of it (2026-12-25). Two decisions are
-taken, listed at the end with the ones still open. The items stay in v2.md
-until a slice is scoped.
-
-| # | Slice | What it builds (v2.md sections) | Shown by |
-|---|---|---|---|
-| A | **Evidence: what the planner's turns do** | A script beside `transcript_stats.py` labels each planner turn of the recorded runs (mapping, running commands, judgement, research, relaying) and sums turns, tokens and time per label; the rider's messages of those runs become planner cases (§ *Test levels: from slice 10a's close*). The analysis § *A pipeline that builds its own tools* waits on is done here too. Offline, nothing in `src/`. | A table per label over the recorded runs: which steps need a model at all. |
-| B | **One command as a typed core** | `propose-stages` as a function from a typed input to a `Result`, no file I/O, the command line and the run store adapters over it (§ *A typed entry per command*). The parameter mechanism is designed here (§ *Planner parameters are configured, not hardcoded*): a typed input is where code default, profile and request meet in one order. | Every scenario replays with no document changed; a first test calls the core with no run folder. |
-| C | **The procedure as a state machine, steps with no model** | A graph over the typed core for route, discovery, the stage proposal, ranking and prefetch; the rider's choices scripted from recorded runs. LangGraph or another stack chosen on B's evidence, outside `src/` (§ *A harness-neutral planner*, § *The procedure as a state machine*). Further commands get a typed core as the graph needs them. | A recorded scenario runs through the graph and writes the documents its replay writes. |
-| I | **Core improvements** | A slice of rule changes under one replay, as V1's 11a was, kept apart from B and C, which change structure only, so a replay tells their effects apart. Batches below. | Every scenario replayed, each document difference written before the change; a sweep per rule in batch 3; a closing run on a track with a named place outside the pass. |
-| D | **First frontend: the run's questions as widgets** | A local page over the graph: the variant choice first, then accepting a plan and a stop's minutes. A click calls the same core function or writes a rider message, never a second path to the plan (D-97, D-98). Every day's draft shown before any day's questions (§ *Planner dynamic UI*, placed in V2 on 2026-12-21). | The owner chooses a variant and accepts a plan on the page, and the run records it as it would a typed answer. |
-| E | **Free text mapped to a document** | The rider's text with the run's state, mapped to `request-amendment`, `stop-readings` or `stage-selection`, or `escalate` to the large model; a small hosted model, measured on replay against the recorded runs' decisions. D's page gains a text box. | The rate of confident wrong mappings on replay; a live trial on the owner's go. |
-| F | **The plan as state: open choices and parameters** | A plan state, parameters with profiles, rest days, the request's day section (§ *The plan opens as a recommendation…*, § *Rest days*, § *Multi-day*). The plan-state object was deferred in 2026-11 «until a use for one is visible»: D's page is that use, a widget having to know which choices are open. | A plan with open choices shown on the page; one trip planned under two profiles, telling apart what each assumed. |
-| G | **Judgement steps: the large model only where it judges** | §7's review, the report's prose and the audit agent (a context of its own, read-only) as graph steps; the audit's two blockers designed here (§ *Judging a whole trip*); whether a report writer with no conversation can say what the rider decided. | An audit catching the recorded cases: the hand-estimated passing time, the shop «just after» lunch 32 km later, the climb breaks absorbed. |
-| H | **Research as tasks code issues** | A task list per topic, worked by one worker in order (§ *Research as a list of small tasks*, R2); the research cache's pilot (§ *Does the cache extend to research?*); the 2027 local facts for the chain-shop case. | Breadth first and the stop rule held by construction; `worker_trial.py` against today's baseline, on the owner's go. |
-
-**Slice I's batches.**
-
-| Batch | Items (v2.md) | Evidence they already have |
-|---|---|---|
-| 1. Places the pass misses | a rider-named place outside the pass; a city by the boundary the track enters; `query-places` by OSM id and by offset; a query shown without sending it | Okiennik Wielki (slice 11's closing run: a rider turn and an unresearched stop); Kraków in no register (slice 11a's run) |
-| 2. Clusters and their order | a cluster's most notable member; a one-kilometre gap bridged; a cluster offered as an area | Zamek Ogrodzieniec ranked behind a chapel (slice 11's run); the fortress and Fort Ostróg two entries |
-| 3. Where breaks fall and what a stop counts for | a gap check between breaks; the fold read again after a settle; a stop's minutes across purposes; a rider's rhythm met by its own kind of stop; the model's minutes rounded to 5 | the spacing sweep run (`sweep.py --case spacing`); breaks after climbs absorbed twice (slices 10 and 11); 57 min stopped in 2 km (slice 10) |
-| 4. The cheap stop | the ranking's pass-by list reaching the rider as two-minute stops | `pass_by` built, unused |
-| 5. Discovery's speed | one query for several categories: the bench, its adoption criteria fixed before the live run | 204–224 s a track; designed, no query sent |
-| 6. Guards against regrowth | the logic review's step 4 (a test failing when the count of cases rises unannounced); a replay on the core functions, option (b) | needs B's typed entry |
-
-Left out of I: the final and first hour (A-12 asks a real ride's evidence or
-a rider's stated pattern first); a loop track, whose fixture
-(`single-day-alt-loop.gpx`) goes with I's closing run as an optional second
-track. Batch 1's lookup sends a rider's string to Overpass, which needs D-19's
-three conditions (the rider's agreement recorded, the transfer disclosed, the
-query escaped) or a lookup limited to names the pass holds: the batch's
-design puts it to the owner. Batch 5 moves to D if I runs long, since a
-rider watches discovery there.
-
-**Order proposed:** A → B → C → I → D → E → F → G → H, with a consolidation
-and a stabilisation slice after D and after F. A first: offline and cheap,
-and it can change how much of C and E is needed. I after C: batch 6 needs
-the typed core, and a rule changed on a typed core touches fewer call sites.
-I before D: the first page shows the improved plan, and D's closing runs do
-not re-find known faults. D before E: with widgets answering what the state
-asks, most input is a click, and the mapping is aimed at the rest
-(§ *A candidate architecture*). H last: research is about 2% of a run's cost
-and works today; its gain is control. Effort, apart from the order: B small
-to medium; C and D the largest (a stack and a page); A and E mostly scripts
-and trials; F changes stored shapes, a minor version and a migration for
-days keyed by number; I medium to large, batch 3 the most.
-
-**Decided (owner, 2026-12-25).**
-
-1. **The `/plan-trip` skill stays supported through V2.** It is the baseline
-   each new path is measured against; each slice from B to G ends with
-   today's replay unchanged.
-2. **The frontend is a local page for one user**: no hosting, no API key, no
-   new personal-data transfer. Map tiles stay a choice of their own (the
-   page fetching them discloses the trip's location, PLAN.md § 6.1).
-
-**Postponed (owner, 2026-12-25).**
-
-3. *The chat viewer on the Agent SDK folded into D and E* rather than a
-   slice: E's escalation is where a conversation with the large model
-   remains, and the viewer's points to settle (clicks do not write, atomic
-   writes, the login) are D's anyway. Recommended: fold.
-4. *What of categories 4, 5 and 7 a slice takes up front.* Slice I now holds
-   the items with run evidence, and F the request and plan items the page
-   needs; the rest waits for a run through the new path. Recommended: as
-   drafted.
+Slice 14 measured and tried it, and V2's scope was approved from that
+(owner, 2026-12-30): v2.md § *V2's scope*, with PLAN.md § V2 scope its index.
+What was found: research/v2-exploration.md. The first draft of the slices (A
+to I) is this file at `9c13cb8`.

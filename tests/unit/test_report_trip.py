@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from helpers.validate_helpers import _day as _plan_day
+from helpers.validate_helpers import _plan
+
+from gpx_to_trip.day.figures import trip_figures
 from gpx_to_trip.report.trip import trip_lines
+from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 
 
 def _day(day: int, **overrides) -> dict:
@@ -92,3 +97,14 @@ def test_a_count_of_stops_is_worded_as_a_count_and_legs_of_nothing_are_not_said(
 
     assert cells[2] == "62.0 km"
     assert cells[5] == "5 attractions (75 min), 1 meal (40 min), 2 resupply stops (20 min)"
+
+
+def test_a_days_riding_reads_the_same_in_the_trip_table():
+    """Run 20261230T112847Z: 3 h 53 min in the trip's table, 3 h 54 min in the day's section."""
+    plan = _plan([_plan_day(1, end_km=77.886, distance_km=77.886, ascent_m=0.0, overnight=None)])
+    pacing = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
+
+    # 77.886 km at 20 km/h is 233.66 minutes, which the day's section reads as 3 h 54 min.
+    text = "\n".join(trip_lines(trip_figures(plan, pacing, None)))
+
+    assert "3 h 54 min" in text

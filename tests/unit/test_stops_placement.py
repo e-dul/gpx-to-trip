@@ -300,7 +300,6 @@ def test_after_ride_items_arrive_when_the_riding_ends_in_line_order_with_no_deto
     # 60 km at 15 km/h from 09:00: the riding ends at 13:00.
     assert museum["arrival"] == "13:00"
     assert museum["detour_min"] == 0.0
-    assert "no detour counted" in museum["notes"]
     # The square after the museum's 30 minutes, nothing for a ride out to it.
     assert _minutes_of(square["arrival"]) - _minutes_of(museum["arrival"]) == 30
 
@@ -350,9 +349,7 @@ def test_a_failed_category_is_not_a_searched_one():
     search = placed.stops[0]["search"]
     assert search["categories"] == ["food"]
     assert search["not_searched"] == ["rest", "water"]
-    notes = placed.stops[0]["notes"]
-    assert "Not searched in this run: water" in notes
-    assert "failed in this run for rest" in notes
+    assert discovered.failed == {"rest"}
 
 
 def test_a_place_set_aside_is_found_by_its_reference_and_nowhere_else():
@@ -395,12 +392,11 @@ def test_a_break_with_only_a_failed_category_claims_no_search():
 
     placed = _place_stops(_day(_derived(20.0, kind="rest")), discovered, {"rest": ["rest"]})
 
-    assert placed.stops[0]["search"]["categories"] == []
-    assert "was answered in this run" in placed.stops[0]["notes"]
-    assert "failed in this run for rest" in placed.stops[0]["notes"]
+    search = placed.stops[0]["search"]
+    assert (search["categories"], search["not_searched"]) == ([], ["rest"])
 
 
-def test_a_decline_keeps_what_failed():
+def test_a_decline_keeps_what_was_not_searched():
     bar = _candidate("Bar", 20.1)
     discovered = replace(_discovered(bar), failed=frozenset({"rest"}))
 
@@ -411,4 +407,4 @@ def test_a_decline_keeps_what_failed():
         exclude={(bar.osm_type, bar.osm_id)},
     )
 
-    assert "failed in this run for rest" in placed.stops[0]["notes"]
+    assert placed.stops[0]["search"]["not_searched"] == ["rest"]

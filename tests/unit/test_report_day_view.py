@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from helpers.report_helpers import written_plan
 
+from gpx_to_trip.models.stops import PlaceInside
 from gpx_to_trip.report.content import day_contents, stage_day_contents
 from gpx_to_trip.report.day_view import day_view, timeline_lines
 from gpx_to_trip.types.report import StopRow
@@ -113,3 +114,26 @@ def test_an_off_ride_stop_has_no_detour_whatever_it_stores():
     assert detour["Example Town walk *(before the ride)*"] == "—"
     assert detour["Example Lake meal *(after the ride)*"] == "—"
     assert detour["Example \\| Castle"] == "0.0 min"
+
+
+def test_a_stop_with_places_inside_says_how_many_and_that_research_is_per_place():
+    plan = written_plan()
+    plan.days[0].stops[3] = (
+        plan.days[0]
+        .stops[3]
+        .model_copy(
+            update={
+                "resolution": "position",
+                "places": [
+                    PlaceInside(ref=None, called="Square"),
+                    PlaceInside(ref=None, called="Gate"),
+                ],
+            }
+        )
+    )
+
+    (day,) = day_contents(plan)
+    (row,) = [r for r in timeline_lines(day.stops, day.riding_ends) if "Example Lake meal" in r]
+
+    assert "| Example Lake meal *(2 places)* *(after the ride)* |" in row
+    assert row.endswith("| per place |")

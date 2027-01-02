@@ -32,14 +32,14 @@
    "at_km": 48.044,
    "source_ids": [
     "osm-attraction-1",
-    "prefetch-1-16",
+    "prefetch-1-18",
     "research-sights-1-06"
    ],
    "claims": {
     "identity": {
      "status": "confirmed",
      "source_ids": [
-      "prefetch-1-16"
+      "prefetch-1-18"
      ],
      "value": "Interactive museum of old crafts in a nearly 100-year-old electric mill, Żarki (ul. Ofiar Katynia 5)"
     },
@@ -114,8 +114,8 @@
    "at_km": 57.684,
    "source_ids": [
     "osm-attraction-1",
-    "prefetch-1-9",
-    "prefetch-1-10",
+    "prefetch-1-11",
+    "prefetch-1-12",
     "research-sights-1-05"
    ],
    "claims": {

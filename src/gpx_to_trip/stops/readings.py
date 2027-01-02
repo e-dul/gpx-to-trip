@@ -16,10 +16,9 @@ from typing import Any
 from gpx_to_trip import hours, survey
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.stops import AREA_OPTIONS
-from gpx_to_trip.hours import hours_sentence
-from gpx_to_trip.legs import km_at_riding_h, riding_h_at_km
+from gpx_to_trip.legs import km_at_riding_h
 from gpx_to_trip.models.stops import StopAlternative, StopSpan
-from gpx_to_trip.place_rules import category_priority_rank
+from gpx_to_trip.place_rules import category_priority_rank, sources_of
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.route import Leg
@@ -90,9 +89,6 @@ def break_reading(
             sum(len(v) for v in found.values()),
         )
 
-    def tally(found: Mapping[str, int]) -> str:
-        return ", ".join(f"{n} {c}" for c, n in found.items()) or "none"
-
     here_km = int(float(at_km))
     best = max(
         sorted(bins, key=lambda km: abs(km + 0.5 - float(at_km))),
@@ -102,8 +98,6 @@ def break_reading(
     if best is None or score(best) <= score(here_km):
         return None
     middle = min(best + 0.5, legs[-1].to_km)
-    along = middle - float(at_km)
-    reached = riding_h_at_km(middle, legs, leg_times)
     better = counts(best)
     present = list(better)
     sources = sorted({i for name in present for i in discovered.source_ids.get(name, [])})
@@ -121,19 +115,6 @@ def break_reading(
             per_km=float(sum(better.values())),
             source_ids=sources,
         ),
-        notes=(
-            f"Where to move this break (D-65): km {best}-{best + 1} holds {tally(better)} for "
-            f"a {kind} break against {tally(counts(here_km))} at km {here_km}-{here_km + 1}, "
-            f"{abs(along):.1f} km {'back' if along < 0 else 'on'}"
-            + (
-                f", {abs((reached - float(mark)) * 60.0):.0f} riding minutes from the mark"
-                if reached is not None
-                else ""
-            )
-            + f"; searched km {from_km:.1f}-{to_km:.1f}, {reach_h * 60:.0f} riding minutes "
-            "either side. Reported, not applied: moving is the agent's, with the reason "
-            "recorded."
-        ),
     ).model_dump(mode="json", exclude_none=True)
 
 
@@ -147,7 +128,7 @@ def purpose_reading(
     researched: Collection[tuple[str, int]] = (),
     priority: Sequence[str] = (),
     local_facts: LocalFacts | None = None,
-) -> tuple[list[dict[str, Any]], str] | None:
+) -> list[dict[str, Any]] | None:
     """What serves a rider's stop's purpose near the place they named (D-65).
 
     A rider's line names a place and a purpose -- "lunch close to Bielawa
@@ -160,10 +141,9 @@ def purpose_reading(
     stretch elsewhere on the route: the rider chose where.
 
     Returned as the stop's alternatives -- each a place that could take the
-    stop, its time the stop's own (``StopAlternative``) -- and a sentence for
-    its note. None where the named place already serves the kind, or the kind
-    targets nothing. An unnamed place is counted in the note and never
-    offered (D-94).
+    stop, its time the stop's own (``StopAlternative``). None where the named
+    place already serves the kind, or the kind targets nothing. An unnamed
+    place is never offered (D-94).
     """
     if not categories:
         return None
@@ -179,13 +159,10 @@ def purpose_reading(
     for candidate in discovered.places:
         if candidate.category in categories and low <= candidate.at_km <= high:
             found.setdefault(candidate.osm_key, candidate)
-    counts: dict[str, int] = {}
-    for candidate in found.values():
-        counts[candidate.category] = counts.get(candidate.category, 0) + 1
     weighed = []
     # An unnamed place is offered to no one: it is no research candidate
     # either (D-94), and an unnamed boundary stone offered for a rest at a
-    # pass asked the rider about nothing they could pick. It is still counted.
+    # pass asked the rider about nothing they could pick.
     for candidate in (c for c in found.values() if c.name):
         reading = hours.read_place(candidate, at_time, local_facts)
         weight = candidate_weight(
@@ -196,31 +173,17 @@ def purpose_reading(
             priority=priority,
         )
         rank = ordered.index(candidate.category)
-        weighed.append((candidate, weight, reading, rank))
-    weighed.sort(key=lambda item: (item[3], -item[1].value, item[0].offset_m))
+        weighed.append((candidate, weight, rank))
+    weighed.sort(key=lambda item: (item[2], -item[1].value, item[0].offset_m))
     serving = []
-    for candidate, weight, reading, _ in weighed[:AREA_OPTIONS]:
+    for candidate, _, _ in weighed[:AREA_OPTIONS]:
         serving.append(
             StopAlternative(
                 name=survey.place_label(candidate, CATEGORIES[candidate.category]),
                 kind=kind,
                 minutes=stop.get("minutes") or 0.0,
                 at_km=round(candidate.at_km, 3),
-                source_ids=list(discovered.source_ids.get(candidate.category, [])),
-                notes=(
-                    f"Serves the stop's {kind} (D-65): {candidate.category}, "
-                    f"{candidate.offset_m:.0f} m off the track, "
-                    f"{candidate.at_km - float(at_km):+.1f} km along, weighted "
-                    f"{weight.value:.2f}." + hours_sentence(reading)
-                ),
+                source_ids=sources_of(candidate, discovered.source_ids),
             ).model_dump(mode="json", exclude_none=True)
         )
-    named = "names no place" if place is None else f"names a {place.category} place"
-    tally = ", ".join(f"{counts[c]} {c}" for c in ordered if c in counts) or "nothing"
-    note = (
-        f"The rider's {kind} stop {named}, which is not what a {kind} targets "
-        f"({', '.join(ordered)}); in the window around it: {tally}. The best are its "
-        "alternatives, for the agent to offer; a pick completes the request as a "
-        "stop-candidates revision, the rider's minutes kept (D-65)."
-    )
-    return serving, note
+    return serving

@@ -1,0 +1,1838 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GPX to Trip web UI",
+    "version": "1"
+  },
+  "paths": {
+    "/api/runs": {
+      "get": {
+        "summary": "Runs",
+        "operationId": "runs_api_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{run}": {
+      "get": {
+        "summary": "Run Info",
+        "operationId": "run_info_api_runs__run__get",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/state/{index}": {
+      "get": {
+        "summary": "State",
+        "operationId": "state_api_runs__run__state__index__get",
+        "parameters": [
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Index"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/state": {
+      "get": {
+        "summary": "Newest State",
+        "description": "All the run holds, as a page following it asks for.",
+        "operationId": "newest_state_api_runs__run__state_get",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/debug/message/{message}": {
+      "get": {
+        "summary": "Debug Message",
+        "operationId": "debug_message_api_runs__run__debug_message__message__get",
+        "parameters": [
+          {
+            "name": "message",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Message"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageDebug"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/debug/turn/{turn}": {
+      "get": {
+        "summary": "Debug Turn",
+        "operationId": "debug_turn_api_runs__run__debug_turn__turn__get",
+        "parameters": [
+          {
+            "name": "turn",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Turn"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnContent"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tracks": {
+      "get": {
+        "summary": "Tracks Kept",
+        "operationId": "tracks_kept_api_tracks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Track"
+                  },
+                  "title": "Response Tracks Kept Api Tracks Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Keep Track",
+        "description": "Keep a file of the rider's, sent as it is, among their tracks (D-121).",
+        "operationId": "keep_track_api_tracks_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/gpx+xml": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "title": "Content"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Track"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions": {
+      "post": {
+        "summary": "Start",
+        "operationId": "start_api_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Opening"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Started"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session}": {
+      "get": {
+        "summary": "Live",
+        "operationId": "live_api_sessions__session__get",
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Live"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session}/message": {
+      "post": {
+        "summary": "Message",
+        "operationId": "message_api_sessions__session__message_post",
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiderMessage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session}/stop": {
+      "post": {
+        "summary": "Stop",
+        "operationId": "stop_api_sessions__session__stop_post",
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session}/prompt/{prompt}": {
+      "post": {
+        "summary": "Prompt Answer",
+        "operationId": "prompt_answer_api_sessions__session__prompt__prompt__post",
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session"
+            }
+          },
+          {
+            "name": "prompt",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Prompt"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromptAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session}/events": {
+      "get": {
+        "summary": "Events",
+        "description": "`changed`, `prompt` and `ended` carry nothing: the page asks for the state.\n\n`text` carries the message being written, whole, so a page that missed\na part of it lacks nothing.",
+        "operationId": "events_api_sessions__session__events_get",
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/report/{run}/report-v{version}.html": {
+      "get": {
+        "summary": "Report",
+        "operationId": "report_report__run__report_v_version__html_get",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/report/{run}/report-v{version}/{name}.svg": {
+      "get": {
+        "summary": "Drawing",
+        "operationId": "drawing_report__run__report_v_version___name__svg_get",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Area": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "lat",
+          "lon"
+        ],
+        "title": "Area",
+        "description": "An overnight area the rider may choose; ``Night`` is one they chose."
+      },
+      "Background": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "started": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started"
+          },
+          "worker": {
+            "type": "boolean",
+            "title": "Worker"
+          },
+          "search": {
+            "type": "boolean",
+            "title": "Search"
+          }
+        },
+        "type": "object",
+        "required": [
+          "description",
+          "started",
+          "worker",
+          "search"
+        ],
+        "title": "Background",
+        "description": "Work that outlives the turn. ``worker``: a stop loses it; a command goes on.\n\n``search``: it is the search for places, whose finds the run's state tells."
+      },
+      "Call": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "call": {
+            "type": "string",
+            "title": "Call"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "error": {
+            "type": "boolean",
+            "title": "Error",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool",
+          "call",
+          "result",
+          "error"
+        ],
+        "title": "Call"
+      },
+      "ChatItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rider",
+              "planner",
+              "work"
+            ],
+            "title": "Kind"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds",
+            "default": 0.0
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running",
+            "default": false
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "at",
+          "text",
+          "steps",
+          "notes",
+          "seconds",
+          "running",
+          "message"
+        ],
+        "title": "ChatItem",
+        "description": "A message, or the work between two messages folded into one line."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Line": {
+        "properties": {
+          "day": {
+            "type": "integer",
+            "title": "Day"
+          },
+          "points": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "points"
+        ],
+        "title": "Line"
+      },
+      "Live": {
+        "properties": {
+          "session": {
+            "type": "string",
+            "title": "Session"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run"
+          },
+          "working": {
+            "type": "boolean",
+            "title": "Working"
+          },
+          "elsewhere": {
+            "type": "boolean",
+            "title": "Elsewhere"
+          },
+          "question": {
+            "type": "integer",
+            "title": "Question"
+          },
+          "cut": {
+            "type": "boolean",
+            "title": "Cut"
+          },
+          "closed": {
+            "type": "boolean",
+            "title": "Closed"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/Prompt"
+            },
+            "type": "array",
+            "title": "Prompts"
+          },
+          "background": {
+            "items": {
+              "$ref": "#/components/schemas/Background"
+            },
+            "type": "array",
+            "title": "Background"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "chat": {
+            "items": {
+              "$ref": "#/components/schemas/ChatItem"
+            },
+            "type": "array",
+            "title": "Chat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session",
+          "run",
+          "working",
+          "elsewhere",
+          "question",
+          "cut",
+          "closed",
+          "text",
+          "prompts",
+          "background",
+          "problem",
+          "chat"
+        ],
+        "title": "Live",
+        "description": "What no file of the run says: whether the planner works, and what it waits for.\n\n``question``: the number of the newest planner message, which an answer\nnames. ``elsewhere``: another process holds the session, a terminal's say,\nand whether it works is not known here. ``cut``: the run is open, its last turn has no end\nand nobody is working on it. ``chat``: the conversation while there is no run to show it."
+      },
+      "MapView": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "track",
+              "offered",
+              "chosen",
+              "planned",
+              "unreadable"
+            ],
+            "title": "Stage"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/Stop"
+            },
+            "type": "array",
+            "title": "Stops"
+          },
+          "nights": {
+            "items": {
+              "$ref": "#/components/schemas/Night"
+            },
+            "type": "array",
+            "title": "Nights"
+          },
+          "offered": {
+            "items": {
+              "$ref": "#/components/schemas/Area"
+            },
+            "type": "array",
+            "title": "Offered"
+          },
+          "settlements": {
+            "items": {
+              "$ref": "#/components/schemas/Settlement"
+            },
+            "type": "array",
+            "title": "Settlements"
+          },
+          "days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "drafts": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Drafts"
+          },
+          "discussed": {
+            "type": "integer",
+            "title": "Discussed",
+            "default": 0
+          },
+          "profiles": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Profiles"
+          },
+          "tables": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Tables"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "stage",
+          "lines",
+          "stops",
+          "nights",
+          "offered",
+          "settlements",
+          "days",
+          "drafts",
+          "discussed",
+          "profiles",
+          "tables"
+        ],
+        "title": "MapView",
+        "description": "The route pane. ``key`` changes only when what is drawn does.\n\n``drafts``: the days drawn that no message has put to the rider yet.\n``discussed``: the day the conversation is about, 0 the whole trip.\n``tables``: a day's stops as the chat shows them, in Markdown; under 0 a\none-day trip's, as its profile is."
+      },
+      "MessageDebug": {
+        "properties": {
+          "message": {
+            "type": "integer",
+            "title": "Message"
+          },
+          "rider": {
+            "type": "string",
+            "title": "Rider"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/Turn"
+            },
+            "type": "array",
+            "title": "Turns"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Labels"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "context_tokens": {
+            "type": "integer",
+            "title": "Context Tokens"
+          },
+          "model_s": {
+            "type": "number",
+            "title": "Model S"
+          },
+          "tool_s": {
+            "type": "number",
+            "title": "Tool S"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "rider",
+          "flags",
+          "turns",
+          "labels",
+          "output_tokens",
+          "context_tokens",
+          "model_s",
+          "tool_s",
+          "cost_usd",
+          "documents"
+        ],
+        "title": "MessageDebug",
+        "description": "``cost_usd``: the planner's own turns at API prices, an estimate, its workers' not\nin it; None where a turn's model has no price."
+      },
+      "Moment": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "offset_s": {
+            "type": "number",
+            "title": "Offset S"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rider",
+              "planner",
+              "work"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "at",
+          "offset_s",
+          "kind",
+          "label"
+        ],
+        "title": "Moment",
+        "description": "A point the playback stops at."
+      },
+      "Night": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "day": {
+            "type": "integer",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "lat",
+          "lon",
+          "day"
+        ],
+        "title": "Night"
+      },
+      "Opening": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "pattern": "\\S",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "Opening"
+      },
+      "Prompt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "worker": {
+            "type": "boolean",
+            "title": "Worker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tool",
+          "subject",
+          "worker"
+        ],
+        "title": "Prompt",
+        "description": "A call the rules ask about. ``subject``: the path, command or address it is about."
+      },
+      "PromptAnswer": {
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allowed"
+        ],
+        "title": "PromptAnswer"
+      },
+      "RiderMessage": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "pattern": "\\S",
+            "title": "Text"
+          },
+          "answers": {
+            "type": "integer",
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "answers"
+        ],
+        "title": "RiderMessage",
+        "description": "``answers``: the number of the planner message it answers, `Live.question` when written."
+      },
+      "RunEntry": {
+        "properties": {
+          "in_progress": {
+            "type": "boolean",
+            "title": "In Progress"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "in_progress",
+          "session",
+          "name",
+          "title",
+          "created_at",
+          "version",
+          "problem"
+        ],
+        "title": "RunEntry",
+        "description": "A line of the run list. ``problem``: why the run cannot be opened.\n\n``session``: the planner's, where a launcher named it; a run in progress is\nfollowed and answered by it."
+      },
+      "RunInfo": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "closed": {
+            "type": "boolean",
+            "title": "Closed"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/Moment"
+            },
+            "type": "array",
+            "title": "Moments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "closed",
+          "moments"
+        ],
+        "title": "RunInfo"
+      },
+      "RunList": {
+        "properties": {
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunEntry"
+            },
+            "type": "array",
+            "title": "Runs"
+          },
+          "opened": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened"
+          },
+          "tiles": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runs",
+          "opened",
+          "tiles"
+        ],
+        "title": "RunList",
+        "description": "``opened``: the run shown where the address names none; None where there is none."
+      },
+      "Search": {
+        "properties": {
+          "started": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "found": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "started",
+          "seconds",
+          "found"
+        ],
+        "title": "Search",
+        "description": "``found``: the kinds found up to the route's end so far, in the order they were."
+      },
+      "Settlement": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rank": {
+            "type": "string",
+            "title": "Rank"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "rank",
+          "lat",
+          "lon"
+        ],
+        "title": "Settlement"
+      },
+      "Started": {
+        "properties": {
+          "session": {
+            "type": "string",
+            "title": "Session"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session"
+        ],
+        "title": "Started"
+      },
+      "State": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "chat": {
+            "items": {
+              "$ref": "#/components/schemas/ChatItem"
+            },
+            "type": "array",
+            "title": "Chat"
+          },
+          "working": {
+            "type": "boolean",
+            "title": "Working"
+          },
+          "workers": {
+            "items": {
+              "$ref": "#/components/schemas/Worker"
+            },
+            "type": "array",
+            "title": "Workers"
+          },
+          "search": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Search"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "map": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reports": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Reports"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "chat",
+          "working",
+          "workers",
+          "search",
+          "map",
+          "reports"
+        ],
+        "title": "State"
+      },
+      "Stop": {
+        "properties": {
+          "day": {
+            "type": "integer",
+            "title": "Day"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "at_km": {
+            "type": "number",
+            "title": "At Km"
+          },
+          "arrival": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "yours": {
+            "type": "boolean",
+            "title": "Yours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "number",
+          "name",
+          "kind",
+          "lat",
+          "lon",
+          "at_km",
+          "arrival",
+          "minutes",
+          "yours"
+        ],
+        "title": "Stop"
+      },
+      "Track": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "example": {
+            "type": "boolean",
+            "title": "Example"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "name",
+          "example"
+        ],
+        "title": "Track",
+        "description": "``path``: from the folder the planner works in, as the planner is told it."
+      },
+      "Turn": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "context_tokens": {
+            "type": "integer",
+            "title": "Context Tokens"
+          },
+          "model_s": {
+            "type": "number",
+            "title": "Model S"
+          },
+          "tool_s": {
+            "type": "number",
+            "title": "Tool S"
+          },
+          "calls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Calls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "label",
+          "step",
+          "output_tokens",
+          "context_tokens",
+          "model_s",
+          "tool_s",
+          "calls"
+        ],
+        "title": "Turn"
+      },
+      "TurnContent": {
+        "properties": {
+          "turn": {
+            "type": "integer",
+            "title": "Turn"
+          },
+          "text": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Text"
+          },
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/Call"
+            },
+            "type": "array",
+            "title": "Calls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "turn",
+          "text",
+          "calls"
+        ],
+        "title": "TurnContent"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Worker": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "started": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started"
+          },
+          "finished": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "day",
+          "started",
+          "finished",
+          "seconds"
+        ],
+        "title": "Worker",
+        "description": "``started``: when it was called. ``finished``: when its result came, or it was lost."
+      }
+    }
+  }
+}

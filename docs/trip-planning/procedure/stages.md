@@ -9,21 +9,20 @@ needs and the table of steps.
   derived views of the discovery pass in use (§3); the stop candidates and
   unresolved constraints (§3.1); the limits and preferences; and the day count
   where the request fixed one.
-- **Gives:** several complete variants — a candidate set per variant, which is
-  what §7 and §8 call them — ordered by code, those meeting every hard limit
-  first.
-  Each variant covers the whole route and carries, per day: the stage boundary,
-  the day's distance, ascent and riding time, an overnight area at its end, and
-  the day's stops, each one a place where a place is established and an area
-  where none is. One variant is area-based throughout, so there is something to
-  refine with the rider when no set of named places is worth committing to. The
-  reason is recorded with any boundary that misses a preferred distance, short
-  for terrain or long for want of a nearer overnight area, and a day that is provisional because a constraint could not be
-  placed names that constraint.
-  Over more than one day, an outline comes first: a starting split and, per
-  night, the nearest other overnight area before and after it, each with its
-  facts (D-104); once the rider has pinned the split, the days between the
-  pinned ends, its variants the split and its area-based copy (D-57).
+- **Gives:** several complete variants, ordered by code, those meeting every
+  hard limit first. Each variant covers the whole route and carries, per day:
+  the stage boundary, the day's distance, ascent and riding time, an overnight
+  area at its end, and the day's stops, each one a place where a place is
+  established and an area where none is. One variant is area-based throughout,
+  so there is something to refine with the rider when no set of named places is
+  worth committing to. The reason is recorded with any boundary that misses a
+  preferred distance, short for terrain or long for want of a nearer overnight
+  area, and a day that is provisional because a constraint could not be placed
+  names that constraint. Over more than one day, an outline comes first: a
+  starting split and, per night, the nearest other overnight area before and
+  after it, each with its facts (D-104); once the rider has pinned the split,
+  the days between the pinned ends, its variants the split and its area-based
+  copy (D-57).
 - **Code owns:** the permitted day counts, derived from the route's length and
   climbing against the limits and the placed constraints; each count's
   starting split, the split the rider pinned, and a split the rider names to
@@ -45,7 +44,8 @@ needs and the table of steps.
   rider's pick written as their locked day ends, in their words (D-103); the
   buffer where the rider states none, one figure for the whole trip, recorded
   once in the trip's pacing (D-94, D-74): the project's default, read from the
-  proposal, unless the agent has a reason of its own, said with it; and
+  proposal, unless the agent has a reason of its own, said with it and recorded
+  in the request as an assumption, never over the rider's; and
   stated in the first proposal as the rider's to change (D-60);
   the trade of distance against climbing on a particular boundary and the reason
   recorded with it; which candidate becomes the proposed overnight area; what
@@ -113,14 +113,14 @@ partial result naming the day and the limit it breaks (D-57).
 This is also where the elevation profile is read for what it means rather than
 what it measures. A claim about the profile is made against specific
 boundaries — this day is short because the climbing sits in its second half —
-so that it can be checked against the set it describes instead of standing as
+so that it can be checked against the variant it describes instead of standing as
 an impression formed before any day existed. Distance alone does not set the
 day's load (R-07).
 
 The variants not chosen, and over more than one day the outline's other
 areas and lines, are kept: they are what §7, §8 or a correction proposes to
 the rider when the chosen one does not hold (D-103), and what to
-reconsider when the user supplies new input. A rejected set is part of the
+reconsider when the user supplies new input. A rejected variant is part of the
 proposal, not a working note — R-04 requires the alternatives and their
 trade-offs to reach the overnight suggestion.
 

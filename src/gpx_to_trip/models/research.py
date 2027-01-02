@@ -585,7 +585,7 @@ class BriefPrefetched(StrictModel):
         default=None,
         description=(
             "The claim this page already settled, which is why it is not in the claims: "
-            "identity, for an article the place's own OpenStreetMap tag names (D-80)."
+            "identity, for an article the place's own tag names (D-80)."
         ),
     )
 
@@ -615,8 +615,7 @@ class BriefCandidate(StrictModel):
     starting_points: dict[str, str] = Field(
         default_factory=dict,
         description=(
-            "References OpenStreetMap holds -- website, wikipedia, wikidata -- to open "
-            "directly; D-19 is not in play."
+            "The place's own references -- website, wikipedia, wikidata -- to open directly (D-19)."
         ),
     )
     leads: dict[str, str] = Field(

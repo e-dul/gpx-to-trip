@@ -44,11 +44,10 @@ def test_a_riders_lunch_at_a_lake_lists_the_places_that_serve_it():
     (lunch,) = placed.stops
     assert lunch["name"] == "Lunch by the lake"  # the rider's place stands
     assert [option["name"] for option in lunch["alternatives"]] == ["Przystan", "Zabka"]
-    assert "in the window around it: 1 food, 1 supplies" in lunch["notes"]
     assert "Elsewhere" not in str(lunch["alternatives"])
 
 
-def test_an_unnamed_place_is_counted_and_never_offered():
+def test_an_unnamed_place_is_never_offered():
     """A rest at Przełęcz Wilcza was offered an unnamed viewpoint, stone and manor."""
     lake = _candidate("Jezioro", 40.66, offset_m=330.0, category="natural")
     unnamed = _candidate(None, 40.0, offset_m=5.0)
@@ -64,7 +63,6 @@ def test_an_unnamed_place_is_counted_and_never_offered():
 
     (lunch,) = placed.stops
     assert [option["name"] for option in lunch["alternatives"]] == ["Przystan"]
-    assert "in the window around it: 2 food" in lunch["notes"]
 
 
 def test_a_riders_lunch_at_a_restaurant_adds_nothing():

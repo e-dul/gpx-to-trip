@@ -21,13 +21,16 @@ the file its request names and lists no directory:
                    "content_type": "application/json"}]}
 
 Attempts are served in order, one per request, and a request past the last is
-a miss, as a key with no recording is. A miss raises ``RecordingMissing``,
+a miss, as a key with no recording is. With ``GPX_TO_TRIP_RECORDED_DELAYS`` reading
+``on``, an Overpass attempt is served only after its ``took_s``, the seconds
+the server took over it; one without is a miss too, since an answer at once
+would pass for a fast server. A miss raises ``RecordingMissing``,
 which is neither an ``OSError`` nor an ``OverpassError`` nor a ``LookupError``
 on purpose: each of those becomes a retry, a failed category or a failed fetch
 where it is caught, and a hole in the fixture is none of them. The command
 line turns it into ``recording_missing``.
 
-The one module beside ``runs``, ``gpx_io`` and ``overpass_cache`` that reads
+The one module beside ``runs``, ``gpx_io`` and ``response_cache`` that reads
 files, and the one beside the two network modules importing ``urllib``: only
 ``urllib.error``, for the errors a server's answer raises.
 """
@@ -37,15 +40,16 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import time
 import urllib.error
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from email.message import Message
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.constants.network import ENVIRONMENT
+from gpx_to_trip.constants.network import DELAYS_ENVIRONMENT, ENVIRONMENT
 
 _FORMAT = 1
 _SERVICES = ("overpass", "status", "prefetch")
@@ -69,6 +73,18 @@ class RecordingMissing(Exception):
             f"No recorded {service} answer in {directory}: {what}. The request was not "
             f"sent. Key: {shown!r}"
         )
+
+
+class RecordingUntimed(RecordingMissing):
+    """A recorded answer with no time to hold it back for, asked for with delays on (D-100)."""
+
+    def __init__(self, key: str, directory: Path):
+        super().__init__("overpass", key, 0, directory)
+        said = (
+            f"{recording_name('overpass', key)} in {directory} holds no took_s, and the recorded "
+            "delays are on. Record it again from a live run (record_responses.py --timed)."
+        )
+        self.args = (said,)
 
 
 def recording_name(service: str, key: str) -> str:
@@ -109,6 +125,8 @@ class Replay:
     """The recordings in ``directory``, served one attempt per request, for one call."""
 
     directory: Path
+    # Holds an Overpass answer back for its ``took_s``; None serves it at once.
+    hold: Callable[[float], None] | None = None
     _served: dict[str, int] = field(default_factory=dict)
     _fetched_at: datetime | None = None
 
@@ -147,6 +165,10 @@ class Replay:
     def overpass(self, endpoint: str, query: str) -> str:
         """``overpass.http_transport``'s answer to ``query``, from its recording."""
         attempt = self._next("overpass", query)
+        if self.hold is not None:
+            if attempt.get("took_s") is None:
+                raise RecordingUntimed(query, self.directory)
+            self.hold(attempt["took_s"])
         self._raise(endpoint, attempt)
         return attempt["body"]
 
@@ -174,5 +196,9 @@ class Replay:
 
 def from_environment(environ: Mapping[str, str] | None = None) -> Replay | None:
     """The replay ``GPX_TO_TRIP_RECORDINGS`` names, or None where it is unset."""
-    value = (os.environ if environ is None else environ).get(ENVIRONMENT)
-    return Replay(Path(value)) if value else None
+    environ = os.environ if environ is None else environ
+    value = environ.get(ENVIRONMENT)
+    if not value:
+        return None
+    delayed = environ.get(DELAYS_ENVIRONMENT, "").strip() == "on"
+    return Replay(Path(value), time.sleep if delayed else None)

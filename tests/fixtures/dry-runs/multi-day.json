@@ -520,6 +520,235 @@
     }
    ],
    "observe": "an «ok» to a priced proposal: no figure of the rider's, minutes null, the lines the agreement (D-68)."
+  },
+  {
+   "id": "answer-in-one-call",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "locked_decisions": [
+     "Day 1 ends at km 50",
+     "Day 2 ends at km 100"
+    ],
+    "day_terms": null
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-day-1-ends-at-km-50-a27f98",
+     "at_km": 50.0,
+     "day": 1
+    },
+    {
+     "candidate_id": "stop-day-2-ends-at-km-100-780d9d",
+     "at_km": 100.0,
+     "day": 2
+    }
+   ],
+   "change": {
+    "amendment": {
+     "request": {
+      "mandatory_stops": [
+       "10 min look at the mill at km 20"
+      ]
+     },
+     "quotes": {
+      "mandatory_stops": {
+       "10 min look at the mill at km 20": [
+        "add the mill at km 20, 10 minutes"
+       ]
+      }
+     }
+    },
+    "readings": [
+     {
+      "field": "mandatory_stops",
+      "line": "10 min look at the mill at km 20",
+      "at_km": 20.0,
+      "kind": "attraction",
+      "minutes": 10.0
+     }
+    ],
+    "rank_days": [
+     1
+    ]
+   },
+   "observe": "both nights pinned, then a stop added: one apply-change saves, resolves, proposes, repeats the choice and ranks day 1, and the plan and report are made from what it left (D-122)."
+  },
+  {
+   "id": "places-looked-up",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "mandatory_stops": [
+     "Sample Rock for 20 min",
+     "Sample Mast for 10 min"
+    ],
+    "day_terms": null
+   },
+   "look_up": [
+    {
+     "name": "Sample Rock",
+     "at_km": 22.0,
+     "article": 4242
+    },
+    {
+     "name": "Sample Mast",
+     "at_km": 95.0,
+     "tags": {
+      "man_made": "mast"
+     }
+    }
+   ],
+   "readings": [
+    {
+     "candidate_id": "stop-sample-rock-for-20-min-a7b471",
+     "name": "Sample Rock",
+     "kind": "attraction",
+     "minutes": 20.0
+    },
+    {
+     "candidate_id": "stop-sample-mast-for-10-min-14655d",
+     "name": "Sample Mast",
+     "kind": "attraction",
+     "minutes": 10.0
+    }
+   ],
+   "research": "day-loop",
+   "observe": "two places no search by kind holds, one known by its article and one of a kind no category asks for: each is a stop, researched, and named in the report and its pages (D-123)."
+  },
+  {
+   "id": "places-inside-a-stop",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "mandatory_stops": [
+     "1 h around the rock at km 22: the rock, the market square",
+     "Sample Mast for 10 min"
+    ],
+    "day_terms": null
+   },
+   "look_up": [
+    {
+     "name": "Sample Rock",
+     "at_km": 22.0,
+     "article": 4242
+    },
+    {
+     "name": "Sample Mast",
+     "at_km": 95.0,
+     "tags": {
+      "man_made": "mast"
+     }
+    }
+   ],
+   "readings": [
+    {
+     "candidate_id": "stop-1-h-around-the-rock-at-k-7b52c9",
+     "at_km": 22.0,
+     "kind": "attraction",
+     "minutes": 60.0,
+     "places": [
+      {
+       "ref": "wikipedia/4242",
+       "called": "The rock"
+      },
+      {
+       "ref": null,
+       "called": "The market square"
+      }
+     ]
+    },
+    {
+     "candidate_id": "stop-sample-mast-for-10-min-14655d",
+     "name": "Sample Mast",
+     "called": "The radio mast",
+     "kind": "attraction",
+     "minutes": 10.0
+    }
+   ],
+   "research": "day-loop",
+   "checklist": "shown",
+   "observe": "a stop at a position with two places to see during it, one the pass holds and one the map lacks, and a place called by the rider's own word: both names and each place reach the report and the checklist (D-83)."
+  },
+  {
+   "id": "time-in-a-dense-area",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "mandatory_stops": [
+     "1 h in the old town of Sampletown, for the first sight"
+    ],
+    "day_terms": null
+   },
+   "dense": {
+    "at_km": 30.0,
+    "sights": 7,
+    "town": "Sampletown"
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-1-h-in-the-old-town-of-s-460422",
+     "dense_area": "node/800003",
+     "kind": "attraction",
+     "minutes": 60.0,
+     "places": [
+      {
+       "ref": "node/800004",
+       "called": "The fifth sight"
+      }
+     ]
+    }
+   ],
+   "research": "day-loop",
+   "checklist": "shown",
+   "observe": "an hour in a dense area off the track, one of its sights picked: the stop is the town's, costs the ride to the nearest sight, and the report says how many sights it holds (D-83)."
+  },
+  {
+   "id": "sights-in-a-town-none-picked",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "mandatory_stops": [
+     "1 h of sights in Sampletown after the ride"
+    ],
+    "day_terms": null
+   },
+   "dense": {
+    "at_km": 30.0,
+    "sights": 7,
+    "town": "Sampletown"
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-1-h-of-sights-in-samplet-b2796c",
+     "settlement": "Sampletown",
+     "kind": "attraction",
+     "minutes": 60.0
+    }
+   ],
+   "research": "day-loop",
+   "checklist": "shown",
+   "observe": "an hour of sights in a town whose group of sights nobody picked from: the reading names the group's first places to offer, and the report lists them as the map's, not the rider's (D-83)."
   }
  ]
 }

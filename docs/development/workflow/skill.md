@@ -5,8 +5,9 @@ uses; [procedure.md](procedure.md) is the other half, meant to be read beside it
 
 # One day
 
-Drawn from .claude/skills/plan-trip/SKILL.md at package 0.57.0, 2026-12-10,
-after that day's changes to the skill.
+Drawn from .claude/skills/plan-trip/SKILL.md at package 1.5.2, 2026-12-31. A
+change of the request is one `apply-change`, which saves it, resolves and settles
+the stops, proposes, selects and ranks, each only where it is due (D-122).
 Each action names the procedure step it serves; a command is in `code`. The
 notes the planner appends at each step (`append-note`) are left out.
 
@@ -23,7 +24,7 @@ flowchart TB
     Y2[/"§2 ASK the track not the trip described"/]
     Y31[/"§3.1 ASK where a name is, or which of several candidates"/]
     Y4[/"§4 ASK no variant meets the hard limits"/]
-    Y41a[/"§4.1 first round: each day's stops, sights research's selection, a rider's stop, a rest stop told, the room and the fill, dusk told"/]
+    Y41a[/"§4.1 first round: each day's stops, sights research's selection, a rider's stop's place or length, a rest stop told, the room and the fill, dusk told"/]
     Y41b[/"§4.1 second round, in the message delegating the sights: the meal, the services' selection, an only shop, what research does not decide"/]
     Y5b[/"§5 one message after the merge: contradictions, a reduced visit with both forms, the fill priced, added places, sourced durations, the floors"/]
     Y6[/"§6 ASK an only shop removed, a visit longer than its break, a detour longer than its stop"/]
@@ -37,14 +38,15 @@ flowchart TB
     K0["0 · new-run"]
     K1["1 §1 · draft the record, read it back · save-request"]
     K2["2 §2 · inspect-route"]
-    K3a["3 §3 · find-places-along-route, first pass, in the background"]
-    K3b["3 §3 · find-places-along-route again: overnight, extra kinds"]
-    K31["3.1 §3.1 · readings · resolve-stops · settle-stop"]
-    K4["4 §4 · propose-stages · select-variant"]
-    K5a["5a §5 · rank-candidates · prefetch-references, the first round prepared meanwhile"]
-    K41a["4.1 §4.1 first round · fit-stops · save-request --amend"]
+    K3a["3 §3 · find-places-along-route --first-group, in the background"]
+    K3b["3 §3 · find-places-along-route again, in the background: natural, rest, extra kinds"]
+    K3e["3 §3 · prefetch-references --early, in the background"]
+    K31["3.1 §3.1 · apply-change: the readings, a line settled; it proposes the stages · look-up-place: a named place the pass lacks"]
+    K4["4 §4 · apply-change: the pinned nights; then the selection and the days to rank"]
+    K5a["5a §5 · prefetch-references, the picks and the alternatives at once, the first round prepared meanwhile"]
+    K41a["4.1 §4.1 first round · fit-stops · apply-change: the answers, the day ranked again"]
     K5s["5a, 5b §5 · save-research-plan for the sights · research-sights"]
-    K41b["4.1 §4.1 second round · rank-candidates again · save-request --amend"]
+    K41b["4.1 §4.1 second round · apply-change: the answers"]
     K5v["5a, 5b §5 · save-research-plan for the services · research-services"]
     K5m["5c §5 · save-worker-result per result · merge-research once · query-research"]
     K6["6 §6 · adjust-variant · query-break"]
@@ -56,39 +58,45 @@ flowchart TB
 
   Y0 --> K0
   K0 --> K1 & K2 & K3a
-  K1 --> K3b
-  K2 & K3a & K3b --> K31
+  K1 & K3a --> K3b
+  K2 & K3a --> K31
+  K3b -->|"before any break"| K4
+  K3b & K31 -->|"the whole map search in, an outline or a single day"| K3e
+  K3e -.->|"its answers, kept beside the runs"| K5a
   K31 --> K4 --> K5a --> K41a --> K5s --> K5m
   K5s --> K41b --> K5v --> K5m
   K5m --> K6 --> K7 --> K8 --> K9 --> Y10
 
   K1 -.-> Y1 -.->|"save-request --amend"| K1
   K2 -.-> Y2 -.-> K1
-  K31 -.-> Y31 -.->|"settle-stop"| K31
+  K31 -.-> Y31 -.->|"a line settled"| K31
   K4 -.-> Y4 -.->|"a new request version"| K1
   K41a -.-> Y41a -.->|"answers"| K41a
-  K41a -.->|"a stop line changed: resolve, propose, select again"| K31
+  K41a -.->|"the call stopped for a choice"| K4
+
   K41b -.-> Y41b -.->|"answers"| K41b
-  K41b -.->|"a stop line changed: resolve, propose, select again"| K31
+  K41b -.->|"the call stopped for a choice"| K4
+
   K5m -.-> Y5b
-  Y5b -.->|"a yes: save-request, then resolve, propose, select again"| K31
+  Y5b -.->|"a yes: apply-change"| K31
   Y5b -.->|"no change"| K6
   K6 -.-> Y6
-  Y6 -.->|"a longer visit: a request line, resolve, propose, select again"| K31
+  Y6 -.->|"a longer visit: a request line, apply-change"| K31
   K8 -.->|"exit 3: fix, save, validate again"| K7
   K8 -.->|"exit 3 a constraint must change, or still failing"| Y8
   Y10 -->|"accept, or abandon"| K10
   Y10 -->|"a change"| K1
-  K4 -.->|"after a correction, before select-variant"| Y10q
+  K4 -.->|"after a correction, the call stopped before the selection"| Y10q
   Y10q -.-> K4
 ```
 
 ## Steps 0–3.1: the request, the route and the places
 
-Step 0 starts steps 2 and 3 before step 1's read-back; discovery runs in the
-background while the rider reads it, and the opening never waits for it. Where
-the rider's first message says several days, the request is saved before step
-3 starts, so the first pass includes `overnight` (D-84).
+Step 0 starts steps 2 and 3 before the request is read; discovery runs in the
+background, the first group and then the rest (D-84), while the rider reads, and the opening never waits for it: it is
+sent as text of its own once the request is saved, and where it asks nothing the
+nights follow in the same turn. They need the first group only; breaks wait for
+the rest. A ride said to be one day is one search.
 
 ```mermaid
 flowchart TB
@@ -107,7 +115,7 @@ flowchart TB
     P3["§3 read both responses · what discovery left out, for the next message"]
     P3e{"§3 a category empty or failed?"}
     P3s["§3 read the server's status: busy makes it unknown"]
-    P31["§3.1 write the readings: name, settlement, km only where given, kind, minutes"]
+    P31["§3.1 write the readings: name, settlement, km only where given, kind, minutes, the rider's word, the places to see during it"]
     P31r{"§3.1 unresolved?"}
     P31c["§3.1 record the rider's choice"]
     P31p["§3.1 a preference: into the request's interests"]
@@ -115,11 +123,12 @@ flowchart TB
   subgraph K["Commands"]
     K0["new-run"]
     K2["§2 inspect-route"]
-    K3a["§3 find-places-along-route, first pass, background"]
+    K3a["§3 find-places-along-route --first-group, background"]
     K1["§1 save-request"]
-    K3b["§3 find-places-along-route: what the version adds"]
-    K31["§3.1 resolve-stops"]
-    K31s["§3.1 settle-stop"]
+    K3b["§3 find-places-along-route, background: the rest, and what a version adds"]
+    K31["§3.1 apply-change: the readings"]
+    K31s["§3.1 apply-change: a line settled"]
+    K31l["§3.1 look-up-place: the name alone, once the second search is in"]
   end
 
   R0 --> P0 --> K0 --> P0s
@@ -128,17 +137,21 @@ flowchart TB
   R1 -.-> P1s
   P1s -->|"save"| K1
   K1 -->|"refused: ask, never invent the quote"| P1
-  K1 -->|"multi-day or extra kinds"| K3b
+  K1 -->|"extra kinds"| K3b
+  K3a --> K3b
   K2 --> P2
   P2 -->|"a mismatch"| R2
   R2 -.-> P1s
-  K2 & K3a & K3b --> P3 --> P3e
+  K2 & K3a --> P3 --> P3e
   P3e -->|"yes"| P3s --> P31
   P3e -->|"no"| P31
   K1 --> P31
   P31 --> K31 --> P31r
   P31r -->|"clearly one"| K31s
-  P31r -->|"several plausible, or none"| R3
+  P31r -->|"several plausible"| R3
+  P31r -->|"a named place, none matched"| K31l
+  K31l -->|"found: read again"| K31
+  K31l -->|"several, or none"| R3
   R3 -.-> P31c --> K31s
   P31r -->|"names no place"| P31p
   P31p -->|"a new request version, then read again"| K1
@@ -157,7 +170,7 @@ prepared while it runs.
 flowchart TB
   subgraph R["Rider"]
     R4[/"§4 ASK no variant meets the hard limits, the closest miss"/]
-    R41a[/"§4.1 first round: each day's stops, sights research's selection with first lines, a rider's stop, a rest stop told, the room priced, dusk told"/]
+    R41a[/"§4.1 first round: each day's stops, sights research's selection with first lines, a cluster's places to pick from or time there, a sightseeing town's places where none is named, a rider's stop's place or length, a rest stop told, the room priced, dusk told"/]
     R41b[/"§4.1 second round: the meal, the services' selection, an only shop, what research does not decide"/]
   end
   subgraph P["Planner"]
@@ -166,18 +179,18 @@ flowchart TB
     P4s["§4 choose: the variant, the reason, what each other gives up"]
     P41a["§4.1 the sights' selection from the ranking, the fill where the rider's words name it"]
     P41w["§4.1 read the answer into an amendment"]
-    P41r{"§4.1 an answer changed a stop line?"}
+    P41r{"§4.1 the call stopped for a choice?"}
     P41b["§4.1 the services' selection on the day as it now stands"]
   end
   subgraph K["Commands"]
-    K4["§4 propose-stages"]
+    K4["§4 apply-change: request, stops, proposal"]
     K4x{"exit 3?"}
-    K4s["§4 select-variant"]
-    K5r["§5 rank-candidates, per day"]
-    K5f["§5 prefetch-references, background"]
+    K4s["§4 apply-change: selection, rank_days"]
+    K5f["§5 prefetch-references --part picks, and --part alternatives beside it, background"]
+    K5q["§4.1 query-ranking again, both parts ended"]
     K41f["§4.1 fit-stops"]
-    K41s["§4.1 save-request --amend"]
-    K31["§3.1 resolve-stops, or settle-stop"]
+        K41s["§4.1 apply-change: amendment, readings, settled, rank_days"]
+
     S5s(["step 5: the sights' plan and worker"])
     S5v(["step 5: the services' plan and worker"])
   end
@@ -186,16 +199,16 @@ flowchart TB
   K4x -->|"yes"| P4x --> R4
   R4 -.-> P41w
   R4 -.->|"the split kept, in their words: over_limit_accepted"| P4s
-  K4x -->|"no"| P4 --> P4s --> K4s --> K5r --> K5f
-  K5r --> K41f
-  K5f & K41f --> P41a --> R41a
+  K4x -->|"no"| P4 --> P4s --> K4s --> K5f
+  K4s --> K41f
+  K5f & K41f --> P41a --> K5q --> R41a
   R41a -.-> P41w
   R41b -.-> P41w
   P41w --> K41s --> P41r
-  P41r -->|"yes, or a changed limit"| K31 --> K4
+  P41r -->|"yes: other nights, a limit broken"| K4x
+
   P41r -->|"no, after the first round"| S5s
-  S5s --> K5r
-  K5r -->|"ranked again for the second round"| P41b --> R41b
+  S5s -->|"on the ranking the answers' call made"| P41b --> R41b
   P41r -->|"no, after the second round"| S5v
 ```
 
@@ -219,7 +232,8 @@ sequenceDiagram
   end
   Sights-->>Commands: a result in the inbox
   Planner->>Commands: save-worker-result for the sights
-  Planner->>Commands: save-request, then rank-candidates on the day as it now stands
+  Note over Planner,Rider: back while the question is open: saved, told at the head of the next message
+  Planner->>Commands: apply-change: the answers, the day ranked as it now stands
   Planner->>Commands: save-research-plan, the services' topic alone
   Commands-->>Planner: what the sights' plan left of the day's cap, the brief
   Planner->>Services: the brief's path, nothing else
@@ -230,7 +244,7 @@ sequenceDiagram
     Planner->>Commands: fit-stops for the fill
     Planner->>Rider: one message, phrased so that ok is an answer
     Rider-->>Planner: yes or no per item
-    Note over Planner,Commands: a yes is save-request, then resolve-stops, propose-stages, select-variant again
+    Note over Planner,Commands: a yes is one apply-change
   end
 ```
 
@@ -268,7 +282,7 @@ flowchart TB
   K6q -.-> P6
   P6q -->|"yes"| R6
   R6 -.-> P6r
-  P6r -->|"a longer visit: a request line, resolve, propose, select again"| P4(["step 4"])
+  P6r -->|"a longer visit: a request line, apply-change"| P4(["step 4"])
   P6r -->|"undo, or kept"| P6
   P6q -->|"no"| P7 --> K7 --> K8
   K8 -->|"exit 3"| P8 --> K7
@@ -287,16 +301,15 @@ sequenceDiagram
   Planner->>Rider: ASK accept the saved plan?
   alt a change
     Rider->>Planner: the change
-    Planner->>Commands: save-request --amend
-    Planner->>Commands: whatever it reaches: resolve-stops, propose-stages
-    Commands-->>Planner: each variant's days against the last saved plan's stops
+    Planner->>Commands: apply-change: the amendment, its readings
+    Commands-->>Planner: the days against the last saved plan's stops, the choice repeated or left to the planner
     opt a planned place re-applicable or out of reach, a stop's minutes changed
       Planner->>Rider: ASK which planned stops to keep, the break's options and a stop of their own among them
       Note over Planner,Rider: the question ends the turn
       Rider-->>Planner: their choice
     end
-    Planner->>Commands: select-variant, adjust-variant, a kept place as a settle
-    Planner->>Commands: save-plan, validate-plan, save-report
+    Planner->>Commands: a selection where the call stopped, then adjust-variant, a kept place as a settle
+    Planner->>Commands: save-plan, validate-plan, export-days, save-report
     Planner->>Rider: TELL what changed, what was kept, what it exposed, then ASK accept again
   else accepted, or abandoned
     Rider->>Planner: acceptance of the last saved plan, a partial result included
@@ -312,13 +325,14 @@ What the skill runs in the background, against procedure.md's
 | While the rider | The skill runs | The procedure asks for |
 | --- | --- | --- |
 | reads the request back (§1) | `inspect-route`, `find-places-along-route`'s first pass | the same: §2 and §3 beside §1 |
-| waits for §4.1's first round | `prefetch-references`, the readings and `fit-stops` prepared meanwhile | the prefetch before the round |
+| weighs the nights (§4) | `prefetch-references --early`: day 1's likely sights without a link, searched for | none: the harness's own (D-80c) |
+| waits for §4.1's first round | `prefetch-references`: the picks, then the readings and `fit-stops` prepared while the alternatives are searched for | the prefetch before the round |
 | answers §4.1's second round and what research does not decide | the sights worker | the same (§5, D-98) |
 
 # Over several days
 
 Drawn from .claude/skills/plan-trip/SKILL.md at package 0.63.0, 2026-12-14,
-after the day loop (D-106) was written into it; the procedure's multi-day
+after the day loop (D-106) was written into it, its commands as of 1.5.2; the procedure's multi-day
 form is [procedure.md](procedure.md) § *Over several days*, D-103 to D-109.
 A command is in `code`; a behaviour the code still lacks is tagged **[Gn]**,
 listed under § *What the code lacks*.
@@ -345,21 +359,21 @@ flowchart TB
     direction TB
     K0["0 · new-run"]
     K1["1 §1 · save-request: a day's own limits"]
-    K23["2, 3 §2, §3 · inspect-route · find-places-along-route, the overnight kind"]
-    K31["3.1 §3.1 · resolve-stops: a locked day end read as a day and an area · settle-stop"]
-    K4o["4 §4 · propose-stages: the outline"]
-    K4p["4 §4 · save-request --amend: the pins as locked lines, quoting the rider · propose-stages: the split between the pins · select-variant"]
-    K5a["5a §5 · rank-candidates --day N and prefetch-references --day N, every day"]
+    K23["2, 3 §2, §3 · inspect-route · find-places-along-route, first group then the rest"]
+    K31["3.1 §3.1 · apply-change: the readings, a locked day end read as a day and an area"]
+    K4o["4 §4 · the same call: the outline · propose-stages --splits for a split the rider weighs"]
+    K4p["4 §4 · apply-change: the pins as locked lines, quoting the rider, and the split between them · apply-change: the selection, every day ranked"]
+    K5a["5a §5 · prefetch-references --day N, both parts, every day"]
     subgraph DAY["day N, in order: day 1 first, named after the pin; a request about a later day answered in its own turn"]
       direction TB
-      D41["4.1 §4.1 · fit-stops · save-request --amend: a trip's answer applied to later days · rank-candidates again only for the days an answer reaches · a day with no deadline: its time frame its own question, day_end_time a starting figure, never stored"]
+      D41["4.1 §4.1 · fit-stops · apply-change: a trip's answer applied to later days, ranked again only for the days it reaches · a day with no deadline: its time frame its own question, day_end_time a starting figure, never stored"]
       D5["5 §5 · save-research-plan for day N · research-sights, then research-services, briefed for what the trip's research lacks · merge-research: the trip's research, a day still being researched named · query-research --day N"]
       D6["6 §6 · adjust-variant for day N, the earlier days' adjustments kept: the evening at its area, half the overnight detour"]
     end
     K7["7 §9 · save-plan, a judgement per day"]
     K78["8 §7 code's figures across the days and the judgement · §8 validate-plan: each pin a boundary"]
     K9["9 §9 · export-days · save-report"]
-    K10["10 §10 · the days the change reaches, under the pins, said by propose-stages · close-run"]
+    K10["10 §10 · the days the change reaches, under the pins, said by apply-change · close-run"]
   end
 
   Y1 -.-> K1
@@ -388,7 +402,8 @@ rider's shortlist; owner, 2026-12-15: a request about a later day is
 answered in that day's turn). A message is about one day: its first round,
 its second round with its sights worker delegated, then what its research
 found where that asks something; findings that ask nothing are one line at
-the head of the next message. A day's services worker runs while the rider
+the head of the next message. A result that returns while a question is open is
+saved and waits for the answer (D-98). A day's services worker runs while the rider
 answers the next day's first round, so the rider waits on a worker only
 after the last day's second round. Two messages a day before the plan, and
 a third where a day's research asks something.
@@ -403,11 +418,11 @@ sequenceDiagram
 
   Planner->>Rider: 1 the opening, the gaps ASKED
   Rider-->>Planner: answers
-  Planner->>Commands: save-request, resolve-stops, propose-stages: the outline
+  Planner->>Commands: save-request, then apply-change with the readings: the outline
   Planner->>Rider: 2 the outline, one split recommended
   Rider-->>Planner: the pins
-  Planner->>Commands: save-request --amend, propose-stages between the pins, select-variant
-  Planner->>Commands: rank-candidates and prefetch-references --day 1, 2, 3
+  Planner->>Commands: apply-change: the pins; apply-change: the selection, days 1, 2, 3 ranked
+  Planner->>Commands: prefetch-references --day 1, 2, 3, the picks and the alternatives of each
   Planner->>Rider: 3 day 1, first round
   Rider-->>Planner: answers
   par
@@ -436,7 +451,7 @@ sequenceDiagram
   Planner->>Services: day 3's brief
   Planner->>Commands: merge-research, adjust-variant for day 3
   Planner->>Rider: what day 3's research found, where it asks something
-  Planner->>Commands: save-plan, validate-plan (the figures across the days), save-report
+  Planner->>Commands: save-plan, validate-plan (the figures across the days), export-days, save-report
   Planner->>Rider: the plan, the checks, the judgement · ASK accept?
 ```
 
@@ -468,6 +483,6 @@ Each gap is a planned change to the code. G1, G2 and G11 are built and G3 settle
 | G7 | §5 `merge-research` | *Built (2026-12-14):* the trip's one store: each merge joins every saved result and names each plan with a topic still being answered (D-71, amended 2026-12-15); a dated claim merged per date; `adjust-variant` holds back only the open day | — (D-71, D-109) |
 | G8 | §6 `fit-stops`, `adjust-variant` | *Built (2026-12-13):* a stop in the area a day ends in placed as its evening, its part of the day from the rider's words, else the area, else the kilometre; the overnight detour half on each day | — (D-107, MD-8) |
 | G9 | §7 | no figures across days; the skill excludes §7 | per day the load against its start, interests and stops kept, where it ends; on one day too (D-108). *Built (0.63.1):* in `validate-plan`, recorded with the verdict and laid out in the report |
-| G10 | §10 | a correction proposes the whole trip again | the days the change reaches recomputed under the pins, the rest kept, each stop naming the date and plan version its research was done for (D-109); a stop on a new date read again against its schedule from. *Built (0.63.2):* `propose-stages` returns `reach`, the fields changed, the days they reach, the days that differ and those kept; the pins keep the rest. *Built (0.63.3):* the report marks each researched stop with the date and research plan its research was done for, a schedule read for a new date, and names the days a revised plan changed |
+| G10 | §10 | a correction proposes the whole trip again | the days the change reaches recomputed under the pins, the rest kept, each stop naming the date its research was done for (D-109); a stop on a new date read again against its schedule from. *Built (0.63.2):* `propose-stages` returns `reach`, the fields changed, the days they reach, the days that differ and those kept; the pins keep the rest. *Built (0.63.3):* the report marks each researched stop with the date its research was done for, a schedule read for a new date, and names the days a revised plan changed |
 | G11 | §8 `validate-plan` | *Built (2026-12-12):* `pins_are_boundaries`, each pinned night the plan's boundary, or reported | — (MD-6's test) |
 | G12 | §5 `rank-candidates`, `save-research-plan`, the briefs | *Built (2026-12-14):* a place's day as D-107 reads it, a place in a night's area ranked on the arriving day and briefed once for both dates; a claim settled for one date asked again for another; a schedule asked for, kept with `hours` and read again for another date (worker trials run) | — (D-109) |

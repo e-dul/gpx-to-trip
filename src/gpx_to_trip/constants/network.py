@@ -71,6 +71,11 @@ CACHE_FORMAT_VERSION = 1
 TTL_WITH_ELEMENTS = timedelta(days=30)
 TTL_EMPTY = timedelta(days=7)
 
+# How long a Wikipedia geosearch's answer stays usable, whatever it found
+# (D-80c): an article is written or moved seldom, and a place searched for
+# again within the week is the replanned trip.
+TTL_GEOSEARCH = timedelta(days=7)
+
 
 # Wikimedia's budget, one over all its hosts: requests in flight and a minute
 # (D-80).
@@ -80,6 +85,9 @@ WIKIMEDIA_PER_MINUTE = 200
 # The longest Retry-After waited before the one retry (owner, 2026-12-05:
 # "server asking for 10s is still ok, but 30 is not worth it").
 RETRY_CEILING_S = 15.0
+
+# One prefetch request's socket timeout: a summary answers in well under a second.
+FETCH_TIMEOUT_S = 10.0
 
 # A server's refusal, as distinct from a page that is not there.
 REFUSED_STATUSES = frozenset({429, 503})
@@ -100,6 +108,11 @@ MIN_INTERVAL_S = 1.0
 # The variable naming the folder of recorded responses served in place of HTTP
 # (D-100).
 ENVIRONMENT = "GPX_TO_TRIP_RECORDINGS"
+
+
+# The variable that, reading ``on``, holds each recorded map answer back for as
+# long as the server took over it, so a timed run waits as a live one does (D-100).
+DELAYS_ENVIRONMENT = "GPX_TO_TRIP_RECORDED_DELAYS"
 
 
 # The variable that switches the prefetch off for a whole session when it reads

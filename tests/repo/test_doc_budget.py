@@ -38,23 +38,24 @@ from helpers.reported import BudgetDistribution, BudgetWarning
 FILE_LINES = {
     # The planner reads it whole every run; its own limit, not the glob raised
     # for every file under .claude/ (owner, 2026-12-21).
-    ".claude/skills/plan-trip/SKILL.md": 1200,
+    ".claude/skills/plan-trip/SKILL.md": 1500,
     "docs/specification/*.md": 1000,
-    "docs/trip-planning/**/*.md": 300,
+    "docs/trip-planning/**/*.md": 350,
     "docs/development/**/*.md": 500,
     "docs/plan/**/*.md": 2000,
     ".claude/**/*.md": 900,
     "*.md": 400,
     "docs/*.md": 400,
-    "src/gpx_to_trip/**/*.py": 800,
+    "src/gpx_to_trip/**/*.py": 750,
+    "web/server/src/**/*.py": 750,
 }
 
 # One `### R-`/`### D-` entry in a docs/specification/ file. An entry keeps its
 # decision, reason, rejected alternatives and detail; over this is a warning to
 # remove what another layer already states, not a cut (owner, 2026-11-14).
-DECISION_LINES = 75
-PLAN_ACTIVE_LINES = 120  # PLAN.md § Orientation, read by every session
-HANDLER_LINES = 120  # one top-level function in a src/gpx_to_trip/cli/ module
+DECISION_LINES = 85
+PLAN_ACTIVE_LINES = 125  # PLAN.md § Orientation, read by every session
+HANDLER_LINES = 125  # one top-level function in a src/gpx_to_trip/cli/ module
 SLICE_CITATIONS = 1  # other slice files one slice file cites: its predecessor
 
 

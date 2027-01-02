@@ -33,9 +33,9 @@ from gpx_to_trip.arrivals import DayClock, order_mark
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.stops import AREA_OPTIONS
-from gpx_to_trip.hours import hours_sentence
 from gpx_to_trip.legs import km_at_riding_h, part_position, riding_h_at_km, window_km
 from gpx_to_trip.models.stops import StopAlternative, StopSpan
+from gpx_to_trip.place_rules import sources_of
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.stops.decided import decided_place, place_decided
 from gpx_to_trip.stops.match import (
@@ -109,7 +109,7 @@ def place_day_stops(
 
     One pass over both kinds of stop a day has. A rule-placed position is
     resolved against the discovered places, cheapest weighted cost inside the
-    budget taking it (D-25, D-31, D-87). A stop a decision placed -- a
+    budget taking it (D-25, D-86, D-87). A stop a decision placed -- a
     researched visit, something the rider asked for, arriving in the same stop
     documents ``assemble-day`` takes -- keeps the place the decision named and
     has its cost and weight *reported* against the same budget. The decision is
@@ -117,7 +117,7 @@ def place_day_stops(
     overruled that would make research worth less than a bench.
 
     Both come out carrying a ``placement``, so the plan holds the figures the
-    choice was made on rather than prose a reader has to parse. The day's own
+    choice was made on, and no note repeats them (D-40). The day's own
     stops are copied, never edited in place: a step that rewrites another
     step's artifact destroys the evidence of the first (D-22).
 
@@ -147,12 +147,10 @@ def place_day_stops(
     stops = [dict(stop) for stop in (day.get("stops") or []) if isinstance(stop, dict)]
     for index, to_km in (move or {}).items():
         if 0 <= index < len(stops):
-            moved_from = stops[index].get("at_km")
             stops[index]["at_km"] = to_km
             reached = riding_h_at_km(to_km, legs, leg_times)
             if reached is not None:
                 stops[index]["after_h"] = reached
-            stops[index]["moved_from_km"] = moved_from
     if move:
         day = {**day, "stops": stops}
     settle = dict(settle or {})
@@ -385,8 +383,7 @@ def place_day_stops(
                 local_facts,
             )
             if offered is not None:
-                stop["alternatives"], sentence = offered
-                stop["notes"] = f"{stop.get('notes') or ''} {sentence}".strip()
+                stop["alternatives"] = offered
         placed_decided.append(DecidedStop(stop=stop, place=found_place, document=document_path))
         if where in ("before_ride", "after_ride"):
             out[where].append(stop)
@@ -416,14 +413,6 @@ def place_day_stops(
         if match.place is not None:
             _cite_research(rewritten[match.stop.index], match.place, researched)
     for index, stop in enumerate(stops):
-        if "moved_from_km" in stop:
-            moved = rewritten[index]
-            moved.pop("moved_from_km", None)
-            moved["notes"] = (
-                f"Moved by the agent from km {stop['moved_from_km']:.2f} to km "
-                f"{stop['at_km']:.2f} (D-65), at its own {float(stop.get('minutes') or 0):.0f} "
-                "minutes; the breaks after it keep their marks. " + str(moved.get("notes") or "")
-            )
         if reading_h is not None and index not in areas and index not in settle:
             offered = break_reading(
                 stop,
@@ -619,7 +608,7 @@ def _area_stop(
             priority=priority,
             prefer=tuple(stop.get("prefer") or ()),
         )
-        weighed.append((place, weight, reading))
+        weighed.append((place, weight))
     weighed.sort(key=lambda item: (-item[1].value, item[0].offset_m, item[0].at_km))
     present = sorted({place.category for place in found.values()})
     sources = sorted({i for name in present for i in discovered.source_ids.get(name, [])})
@@ -629,7 +618,7 @@ def _area_stop(
     duration = stop.get("minutes") or 0.0
 
     options = []
-    for place, weight, reading in weighed[:AREA_OPTIONS]:
+    for place, _ in weighed[:AREA_OPTIONS]:
         label = survey.place_label(place, CATEGORIES[place.category])
         options.append(
             StopAlternative(
@@ -637,13 +626,7 @@ def _area_stop(
                 kind=kind,
                 minutes=duration,
                 at_km=round(place.at_km, 3),
-                source_ids=list(discovered.source_ids.get(place.category, [])),
-                notes=(
-                    f"{place.category}, {place.offset_m:.0f} m off the track, weighted "
-                    f"{weight.value:.2f}"
-                    + (f" for being {', '.join(weight.components)}." if weight.components else ".")
-                    + hours_sentence(reading)
-                ),
+                source_ids=sources_of(place, discovered.source_ids),
             ).model_dump(mode="json", exclude_none=True)
         )
 
@@ -666,15 +649,6 @@ def _area_stop(
                 source_ids=sources,
             ).model_dump(mode="json"),
             "alternatives": options,
-            "notes": (
-                f"A {float(duration):.0f}-minute break anywhere in km {from_km:.1f}-{to_km:.1f}: "
-                f"{area_h * 60:.0f} riding minutes either side of the riding-time mark at "
-                f"{float(mark):.2f} h (A-18), where {count} {'/'.join(present)} candidate(s) "
-                "are mapped near the track. The best by weight are listed as "
-                "options; which one, if any, is the rider's or the adjust step's to settle. "
-                "Mapped in OpenStreetMap, which is not verification that any exists, is "
-                "open, or is reachable."
-            ),
         }
     )
     if at_time is not None:

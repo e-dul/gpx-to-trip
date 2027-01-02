@@ -7,23 +7,17 @@ recording made from it replays through ``overpass.fetch`` as the run took it.
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import pytest
 from helpers.paths import REPO_ROOT
 
 from gpx_to_trip import overpass
-from gpx_to_trip.overpass_cache import cache_key
 from gpx_to_trip.recorded import Replay, recording_name
-
-SCRIPT = REPO_ROOT / "scripts" / "testing" / "record_responses.py"
-_spec = importlib.util.spec_from_file_location("record_responses", SCRIPT)
-record = importlib.util.module_from_spec(_spec)
-sys.modules["record_responses"] = record
-_spec.loader.exec_module(record)
+from gpx_to_trip.response_cache import cache_key
+from gpx_to_trip_tools import record_responses as record
+from gpx_to_trip_tools.asking import Asker
 
 ENDPOINT = "https://overpass.example/api/interpreter"
 AT = "2026-11-13T18:49:58.000000Z"
@@ -277,14 +271,15 @@ def test_pages_are_recorded_as_answered_and_not_fetched_twice(tmp_path):
 
     asked: list[str] = []
 
-    def get(url: str) -> tuple[int, str, str]:
+    def get(url: str, timeout_s: float) -> tuple[int, str, str]:
         asked.append(url)
         if "gone" in url:
             raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
         return 200, "application/json", url
 
     run, out = _prefetched(tmp_path), tmp_path / "pages"
-    assert record.pages([run], out, "", get, pause_s=0) == (5, 1, 0)
+    asker = Asker(get, sleep=lambda s: None)
+    assert record.pages([run], out, "", asker) == (5, 1, 0, 0)
 
     replay = Replay(out)
     assert replay.prefetch("https://data.example/Q1.json", 1.0)[2] == "https://data.example/Q1.json"
@@ -292,8 +287,33 @@ def test_pages_are_recorded_as_answered_and_not_fetched_twice(tmp_path):
         replay.prefetch("https://gone.example/", 1.0)
 
     asked.clear()
-    assert record.pages([run], out, "", get, pause_s=0) == (0, 0, 5)
+    assert record.pages([run], out, "", asker) == (0, 0, 5, 0)
     assert asked == []
+
+
+def test_a_refusal_is_no_recording_and_the_second_leaves_the_rest(tmp_path, capsys):
+    """A 429 written as a page's answer would be what every replay reads (D-80b)."""
+    import urllib.error
+
+    run, out = tmp_path / "refused", tmp_path / "pages"
+    (run / "workers").mkdir(parents=True)
+    urls = [f"https://pl.wikipedia.org/api/rest_v1/page/summary/{n}" for n in "ABCD"]
+    document = {"fetched": [{"url": url} for url in urls]}
+    (run / "workers" / "prefetch-001.json").write_text(json.dumps(document))
+    asked: list[str] = []
+
+    def get(url: str, timeout_s: float) -> tuple[int, str, str]:
+        asked.append(url)
+        if len(asked) > 1:
+            raise urllib.error.HTTPError(url, 429, "Too Many Requests", None, None)
+        return 200, "application/json", "{}"
+
+    made = record.pages([run], out, "", Asker(get, sleep=lambda s: None))
+    assert made == (1, 0, 0, 3)
+    assert asked == [urls[0], urls[1], urls[1]]
+    assert len(list(out.iterdir())) == 1
+    said = capsys.readouterr().err
+    assert "to ask: 4 Wikipedia and Wikidata, 0 websites" in said and "stopped" in said
 
 
 def test_pages_are_refused_inside_the_repository(capsys):
@@ -352,3 +372,23 @@ def test_a_runs_status_checks_become_one_recording_of_its_status_page(tmp_path):
     assert overpass.read_status(replay.status(status["key"]))[0] == "free"
     with pytest.raises(overpass.urllib.error.HTTPError):
         replay.status(status["key"])
+
+
+def test_a_timed_recording_keeps_how_long_the_query_took(tmp_path):
+    answer = {"elements": [CAFE]}
+    tried = [{"outcome": "failed", "error": "HTTP 504"}, {"outcome": "ok"}]
+    run = _run(tmp_path, {"cafe": (tried, answer)})
+    events = [json.loads(line) for line in (run / "events.jsonl").read_text().splitlines()]
+    events[-1]["duration_ms"] = 41_530.0
+    (run / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+
+    (made,), _ = record.recordings(run, "", timed=True)
+    assert [a["took_s"] for a in made["attempts"]] == [0.0, 41.5]
+    (plain,), _ = record.recordings(run, "")
+    assert all("took_s" not in a for a in plain["attempts"])
+
+
+def test_a_cached_answer_cannot_be_timed(tmp_path):
+    run = _run(tmp_path, {"cafe": ([], {"elements": [CAFE]})})
+    with pytest.raises(ValueError, match="from the cache"):
+        record.recordings(run, "", timed=True)

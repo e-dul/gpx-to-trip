@@ -19,7 +19,9 @@ A worker that searched for a place and found nothing returns no finding,
 only its unsuccessful searches naming the place (``failed_research``); the
 merge keeps findings only. Those searches are research done for the place,
 for the dates its brief asked, with nothing found: not research never done
-(run 20261221T143734Z: a restaurant a worker searched five times).
+(run 20261221T143734Z: a restaurant a worker searched five times). They count
+where no worker has a finding on the place: the prefetch's, which only names
+its article, is no worker's (run 20270102T082147Z).
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from datetime import date
 
+from gpx_to_trip.constants.research import PREFETCH
 from gpx_to_trip.hours import claim_for
 from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.plan import Plan
@@ -83,8 +86,10 @@ def research_done_for(
                         briefed_again[version] = standing_version(version, finding.worker, replaced)
             if day.date is not None and candidate.claim_on("hours", day.date) is None:
                 from_schedule = claim_for(candidate, "hours", day.date) is not None
-        searched = [] if candidate is not None and candidate.findings else fruitless.get(ref, [])
-        for worker, version in searched if ref else []:
+        findings = candidate.findings if candidate is not None else []
+        worked = any(finding.worker != PREFETCH for finding in findings)
+        searched = fruitless.get(ref, []) if ref and not worked else []
+        for worker, version in searched:
             plans.add(version)
             dates.update((asked or {}).get((worker, version, ref)) or ())
             dates.update((asked or {}).get((worker, version, None)) or ())
@@ -99,7 +104,7 @@ def research_done_for(
                 plans=sorted(plans),
                 briefed_again=dict(sorted(briefed_again.items())),
                 unnamed_plan=unnamed,
-                nothing_found=bool(searched),
+                nothing_found=bool(searched) and not findings,
             )
         )
     return done

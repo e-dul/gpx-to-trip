@@ -29,6 +29,7 @@ from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue
 
 __all__ = [
+    "article_searches",
     "fetch_entries",
     "fetch_source",
     "first_lines",
@@ -57,7 +58,7 @@ def fetch_source(fetch: Fetched, source_id: str, names: Mapping[str, str | None]
         claim=f"identity of {served}",
         tier="crowd_sourced" if fetch.kind == "wikipedia" else "unknown",
         limitations=(
-            "Fetched by code from the place's own OpenStreetMap reference (the prefetch, D-80). "
+            "Fetched by code from the place's own reference (the prefetch, D-80). "
             "It says what the page says; nothing about hours or access on the ride "
             "date."
             if fetch.found_by == "tag"
@@ -79,8 +80,9 @@ def fetch_entries(
     So a brief finds each candidate's summary; ``raw`` and ``text`` are where
     the run wrote the response and its readable text, None where it holds none.
     A Wikipedia summary reached by the place's own tag answers ``identity``
-    (``answered``): OpenStreetMap links the object to the article, and the
-    article exists -- the tag and a fetch, no reading of the page (D-11).
+    (``answered``): OpenStreetMap links the object to the article, or the place
+    is known by it (D-123), and the article exists -- the tag and a fetch, no
+    reading of the page (D-11).
     """
     answered = (
         "identity" if fetch.ok and fetch.kind == "wikipedia" and fetch.found_by == "tag" else None
@@ -182,7 +184,7 @@ def top_up_places(
             ref = candidate.place_ref
             if any(p.ref == ref for p in places):
                 continue
-            place = (ranked.place(ref) if ranked else None) or _as_ranked(
+            place = (ranked.place(ref) if ranked else None) or as_ranked(
                 list(discovered.get(candidate.osm_key, [])), ref
             )
             if place is None:
@@ -194,7 +196,7 @@ def top_up_places(
     return places, geosearch, ranking_lang(ranking)
 
 
-def _as_ranked(found: list[Place], ref: str) -> RankedPlace | None:
+def as_ranked(found: list[Place], ref: str) -> RankedPlace | None:
     """A discovered place as the prefetch reads one, for a candidate the ranking does not hold."""
     if not found:
         return None
@@ -300,6 +302,16 @@ def prefetch_record(
     )
 
 
+def wikipedia_pages(calls: Iterable[Prefetch]) -> dict[str, PrefetchedReference]:
+    """Each place's fetched Wikipedia page that says what it is, by reference; ``calls`` newest first."""
+    pages: dict[str, PrefetchedReference] = {}
+    for call in calls:
+        for entry in call.fetched:
+            if entry.ok and entry.kind == "wikipedia" and entry.first_line:
+                pages.setdefault(entry.candidate_ref, entry)
+    return pages
+
+
 def first_lines(calls: Iterable[Prefetch]) -> dict[str, str]:
     """Each candidate's prefetched ``first_line``, by reference; ``calls`` newest first."""
     lines: dict[str, str] = {}
@@ -309,3 +321,20 @@ def first_lines(calls: Iterable[Prefetch]) -> dict[str, str]:
             if entry.ok and entry.first_line and entry.candidate_ref not in lines:
                 lines[entry.candidate_ref] = entry.first_line
     return lines
+
+
+def article_searches(calls: Iterable[Prefetch]) -> dict[str, str]:
+    """How each geosearched candidate's search ended, by reference: ``found``, ``none``, ``failed``.
+
+    ``none`` only where Wikipedia answered and no article near is the place's.
+    A search one call failed and another had answered reads as the answer, so
+    ``failed`` is a place no call has an answer for (D-80c).
+    """
+    ended: dict[str, str] = {}
+    for call in calls:
+        for search in call.geosearches:
+            if search.outcome == "failed":
+                ended.setdefault(search.candidate_ref, "failed")
+            elif ended.get(search.candidate_ref, "failed") == "failed":
+                ended[search.candidate_ref] = "found" if search.outcome == "accepted" else "none"
+    return ended

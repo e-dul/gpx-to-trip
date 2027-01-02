@@ -8,6 +8,8 @@ replaces.
 
 from __future__ import annotations
 
+import itertools
+
 import pytest
 
 from gpx_to_trip.models.request import RiderPreferences, TripRequest
@@ -17,6 +19,8 @@ from gpx_to_trip.request.review import review_request as _review_request
 from gpx_to_trip.request.review import save_issues
 from gpx_to_trip.request.versions import (
     amend_record,
+    assumed_values,
+    assumption_issues,
     day_count_issues,
     line_successors,
     lock_issues,
@@ -647,3 +651,203 @@ def test_an_amendment_leaving_an_invalid_request_is_refused_with_the_models_reas
     assert amended is None
     assert [i.code for i in issues] == ["amend_invalid"]
     assert issues[0].detail["errors"]
+
+
+_RIDERS = ("stated", "derived")
+_ACCOUNTS = (None, "assumed", *_RIDERS)
+_TRIP_AND_DAY = {
+    "buffer": ("limits.buffer_minutes", "day_terms.2.limits.buffer_minutes", 25.0, 10.0),
+    "distance": ("limits.max_distance_km", "day_terms.2.limits.max_distance_km", 80.0, 100.0),
+    "start": ("default_start_time", "day_terms.2.start_time", "08:00:00", "10:00:00"),
+}
+
+
+def _account(kind: str, key: str) -> dict:
+    """One value's account of ``kind``, as a record or an amendment holds it."""
+    words = f"{kind} words for {key}"
+    return {kind: {key: {"from_words": [words], "reasoning": "r"} if kind == "derived" else words}}
+
+
+def _at(path: str, value) -> dict:
+    """The request holding ``value`` at a dotted ``path``."""
+    for part in reversed(path.split(".")):
+        value = {part: value}
+    return value
+
+
+def _giving(path: str, kind: str, value) -> RequestAmendment:
+    return RequestAmendment.model_validate({"request": _at(path, value), **_account(kind, path)})
+
+
+def _bare() -> RequestRecord:
+    """A request whose start is assumed and which sets no limit."""
+    return RequestRecord.model_validate(
+        {
+            "request": {"title": "T", "track": "t.gpx", "default_start_time": "09:00"},
+            "assumed": {"default_start_time": "the usual start"},
+            "source": "conversation",
+        }
+    )
+
+
+def _saved(steps) -> tuple[RequestRecord, bool]:
+    """The last version ``steps`` leave, a refused one not saved, and whether any was refused."""
+    held, refused = _bare(), False
+    for path, kind, value in steps:
+        amended, issues = amend_record(held, _giving(path, kind, value))
+        assert amended is not None, issues
+        errors = [
+            issue
+            for issue in save_issues(amended, held, "v", track_found=True)
+            if issue.severity == "error"
+        ]
+        assert {issue.code for issue in errors} <= {"request_assumption_over_rider"}
+        refused = refused or bool(errors)
+        held = held if errors else amended
+    return held, refused
+
+
+@pytest.mark.parametrize("field", _TRIP_AND_DAY)
+@pytest.mark.parametrize("day_first", [False, True])
+@pytest.mark.parametrize(("trip", "day"), list(itertools.product(_ACCOUNTS, _ACCOUNTS)))
+def test_day_2_is_never_planned_on_an_assumption_over_the_riders_value(field, day_first, trip, day):
+    trip_path, day_path, trip_value, day_value = _TRIP_AND_DAY[field]
+    steps = [
+        step
+        for step in ((trip_path, trip, trip_value), (day_path, day, day_value))
+        if step[1] is not None
+    ]
+    steps = steps[::-1] if day_first else steps
+
+    held, refused = _saved(steps)
+
+    assert refused == (trip in _RIDERS and day == "assumed")
+    # A refused version is not saved: day 2 is planned on what was held before it.
+    values = {path: value for path, _, value in (steps[:-1] if refused else steps)}
+    untouched = "09:00:00" if field == "start" else None
+    planned = held.request.for_day(2)
+    now = (
+        planned.start_time.isoformat()
+        if field == "start"
+        else getattr(planned.limits, trip_path.removeprefix("limits."))
+    )
+    assert now == values.get(day_path, values.get(trip_path, untouched))
+
+
+@pytest.mark.parametrize("path_at", [0, 1])
+@pytest.mark.parametrize("field", _TRIP_AND_DAY)
+@pytest.mark.parametrize("same_value", [False, True])
+@pytest.mark.parametrize(("first", "then"), list(itertools.product(_ACCOUNTS[1:], _ACCOUNTS[1:])))
+def test_an_assumption_never_replaces_the_riders_value_and_their_words_replace_it(
+    path_at, field, same_value, first, then
+):
+    path = _TRIP_AND_DAY[field][path_at]
+    value, other = _TRIP_AND_DAY[field][2:]
+    held, refused = _saved([(path, first, value), (path, then, value if same_value else other)])
+
+    assert refused == (first in _RIDERS and then == "assumed")
+    owner = first if refused else then
+    accounts = {k: getattr(held, k) for k in _ACCOUNTS[1:]}
+    assert [name for name, account in accounts.items() if path in account] == [owner]
+
+
+def test_an_assumed_value_is_confirmed_in_the_riders_words_without_restating_it():
+    assumed, _ = amend_record(_bare(), _giving("limits.buffer_minutes", "assumed", 20))
+
+    confirmed, issues = amend_record(
+        assumed,
+        RequestAmendment(request={}, stated={"limits.buffer_minutes": "20 is fine"}),
+    )
+
+    assert not issues and confirmed is not None
+    assert confirmed.request.limits.buffer_minutes == 20
+    assert confirmed.stated["limits.buffer_minutes"] == "20 is fine"
+    assert "limits.buffer_minutes" not in confirmed.assumed
+    assert not [
+        issue
+        for issue in save_issues(confirmed, assumed, "v", track_found=True)
+        if issue.severity == "error"
+    ]
+
+
+def test_a_refused_assumption_names_the_riders_value_and_words():
+    stated, _ = amend_record(_bare(), _giving("limits.buffer_minutes", "stated", 25))
+    amended, _ = amend_record(stated, _giving("limits.buffer_minutes", "assumed", 10))
+
+    found = assumption_issues(stated, amended, "input/request-record-v2.json")
+
+    assert [(issue.code, issue.severity) for issue in found] == [
+        ("request_assumption_over_rider", "error")
+    ]
+    entry = found[0].detail["entries"][0]
+    assert (entry["field"], entry["value"], entry["riders_value"]) == (
+        "limits.buffer_minutes",
+        10.0,
+        25.0,
+    )
+    assert "'stated words for limits.buffer_minutes'" in found[0].message
+    assert "input/request-record-v2.json" in found[0].message
+    assert "an assumed value stands" in refusal_reason(found)
+
+
+def test_a_whole_field_account_covers_the_values_no_longer_key_names():
+    """'limits' quoted whole is the rider's for each limit but the one assumed by its own key."""
+    record = _record(
+        request={
+            **_record().request.model_dump(mode="json"),
+            "limits": {"max_distance_km": 80, "buffer_minutes": 10},
+        },
+        assumed={"limits.buffer_minutes": "a usual margin"},
+    )
+    assert assumption_issues(None, record) == []
+    assert assumption_issues(record, record) == []
+
+    whole = record.model_copy(
+        update={
+            "stated": {"default_start_time": "nine"},
+            "assumed": {"limits": "usual figures"},
+        }
+    )
+    found = assumption_issues(record, whole)
+    assert [entry["field"] for entry in found[0].detail["entries"]] == ["limits.max_distance_km"]
+
+
+def test_the_assumed_values_are_read_by_the_longest_key():
+    record = _record(
+        request={
+            **_record().request.model_dump(mode="json"),
+            "limits": {"max_distance_km": 80, "buffer_minutes": 10},
+            "day_terms": {"2": {"limits": {"buffer_minutes": 5, "max_distance_km": 40}}},
+        },
+        stated={
+            "limits.max_distance_km": "80 at most",
+            "default_start_time": "nine",
+            "day_terms.2.limits.max_distance_km": "40 on day 2",
+        },
+        assumed={"limits": "usual figures", "day_terms.2": "a short day"},
+    )
+
+    assert assumed_values(record) == {
+        "limits.buffer_minutes",
+        "day_terms.2.limits.buffer_minutes",
+    }
+
+
+def test_a_value_the_rider_gave_up_may_be_assumed_and_a_days_null_restores_the_trips():
+    stated, _ = amend_record(_bare(), _giving("limits.buffer_minutes", "stated", 25))
+    cleared, _ = amend_record(
+        stated, RequestAmendment(request={"limits": {"buffer_minutes": None}})
+    )
+    assumed, _ = amend_record(cleared, _giving("limits.buffer_minutes", "assumed", 10))
+    assert assumption_issues(stated, cleared) == []
+    assert assumption_issues(cleared, assumed) == []
+
+    day, _ = amend_record(_bare(), _giving("day_terms.2.limits.buffer_minutes", "assumed", 10))
+    amendment = _giving("limits.buffer_minutes", "stated", 25)
+    kept, _ = amend_record(day, amendment)
+    assert assumption_issues(day, kept)[0].detail["entries"][0]["held_in"] == "this version"
+    dropped, _ = amend_record(
+        day,
+        amendment.model_copy(update={"request": {**amendment.request, "day_terms": {"2": None}}}),
+    )
+    assert assumption_issues(day, dropped) == []

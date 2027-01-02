@@ -22,20 +22,24 @@ needs and the table of steps.
   (D-68); what a draft of stops costs the day and how many fit its room
   (D-68); a day's stops in one form, the report's timeline, at every stage
   (D-16); the readings of a rider's stop whose place does not serve its
-  purpose, and what is at a rider's rest stop (D-65); a merge that left a
+  purpose, and what is at a rider's rest stop (D-65); a rider's stop nothing
+  gave a length (D-90); a merge that left a
   stretch's only shop to no stop (D-89); each day whose breaks or food fall
   below the effort floor, with the figures and assumptions behind it, and
   which of a day's stops count as its breaks (D-14), which places nothing.
 - **Agent owns:** proposing each round's selection from the ranking, said in
-  the rider's terms; telling what is at a rider's rest stop, and offering no
-  other place where something is; telling a day that ends after dusk as
-  D-75's hint, never a question; turning a meal length the rider gave with no
-  place into a meal line at the model's meal, at their minutes, so the plan
-  holds their figure rather than the model's share (D-90); the fill's places,
-  from the ranking; reading each answer into the request, and where it
-  changes a stop line, having §4 propose again and the choice recorded again
-  before the research it bears on. The rider narrows each round and adds to
-  it.
+  the rider's terms, a cluster as its places in their order with none marked as
+  the pick, and asking which interest the rider (D-78a); suggesting time in a
+  dense area (D-83b), at least one where the day's first ranks hold one, its town,
+  its stretch and its count of sights said and its minutes asked; telling what is at a
+  rider's rest stop, and offering no other place where something is; telling a
+  day that ends after dusk as D-75's hint, never a question; turning a meal
+  length the rider gave with no place into a meal line at the model's meal, at
+  their minutes, so the plan holds their figure rather than the model's share
+  (D-90); the fill's places, from the ranking; reading each answer into the
+  request, and where it changes a stop line, having §4 propose again and the
+  choice recorded again before the research it bears on. The rider narrows each
+  round and adds to it.
 - **Not settled here:** no research is spent on a topic before its round is
   answered; no time is filled but the fill below — where agreed spare time
   goes is §5's proposal; a day below the effort floor is §5's, put after the
@@ -43,7 +47,8 @@ needs and the table of steps.
 - **Done when:** before sights research spends anything, the rider has heard
   each selected day's stops, before anything asked about them, then the
   sights research would spend on, every reading about a stop of theirs (one
-  whose place does not serve its purpose, what is at a rest stop), every day
+  whose place does not serve its purpose, one with no length, what is at a
+  rest stop), every day
   whose room is put to them, and each day ending after dusk, told; before
   services research spends anything, the meal and the services on the day as
   the first round's answers left it — the meal's place and length, every
@@ -84,7 +89,8 @@ first:
 - **What sights research spends on** — the funnel's research question (D-67).
   Show what the first steps left: how many places of each kind, then the
   places research would take, each with what its own reference says it is —
-  labelled as the crowd-sourced line it is — the claims research would settle
+  labelled as the crowd-sourced line it is, and where the look-up failed said
+  to be not looked up, never to have none (D-80c) — the claims research would settle
   about it and what the run already holds on each. Ask what to leave out and
   what to add. An addition and a decline are each a new request version with
   the rider's words (D-42): an added place is researched as the rider's, and a
@@ -94,6 +100,10 @@ first:
   places that do, never a place elsewhere on the route. **A rider's rest at a
   natural place** — a pass, a lake: tell what is at it; where something is,
   the stop serves its rest and no other place is offered (D-65).
+- **A rider's stop with no length** (D-90), which counts as zero: ask how long,
+  with a length suggested and said to be a suggestion, so a yes is an answer.
+  It is asked in the first message that shows its day, wherever in the
+  planning the stop was added.
 - **A day with room** (D-68): whether to fill it, and with how many minutes,
   with a proposal: the ranked places the day holds, first in the dense
   stretch it ends in, each with what it costs the day, priced by code and said
@@ -152,7 +162,7 @@ round's answers left it, in the message that delegates sights research:
 
 ## 5. Research selected stops and services
 
-- **Takes:** the recommended set's days and their spans, the selection §4.1
+- **Takes:** the chosen variant's days and their spans, the selection §4.1
   agreed with the rider, what research's first stages left, and the research
   budget.
 - **Gives:** researched options the chosen days can actually reach, each with

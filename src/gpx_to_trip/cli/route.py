@@ -29,6 +29,7 @@ from gpx_to_trip.examples import (
     example_plan,
     example_report_prose,
     example_request_amendment,
+    example_request_change,
     example_research_plan,
     example_stage_adjustment,
     example_stage_selection,
@@ -40,7 +41,7 @@ from gpx_to_trip.models import MODELS
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.outline import outline
 from gpx_to_trip.request.draft import example_record
-from gpx_to_trip.resolve import stop_lines
+from gpx_to_trip.resolve.lines import stop_lines
 from gpx_to_trip.route import inspect_route
 from gpx_to_trip.runs import open_run, slug_for_track
 from gpx_to_trip.types.result import Issue, Result
@@ -59,6 +60,7 @@ EXAMPLES: dict[str, Callable[[], dict[str, Any]]] = {
     "day-judgement": example_day_judgement,
     "plan": example_plan,
     "request-amendment": example_request_amendment,
+    "request-change": example_request_change,
     "report-prose": example_report_prose,
     "request-record": example_record,
     "research-plan": example_research_plan,
@@ -74,6 +76,10 @@ EXAMPLE_VALIDITY = {
     "plan": (
         "the draft save-plan takes: it fills the days, the request and the run's sources, "
         "so the draft carries none of them"
+    ),
+    "request-change": (
+        "valid against a request holding its lines, the amendment's among them: each reading and "
+        "settled line names its line by its field and its words"
     ),
     "stop-readings": (
         "valid against a request holding its lines: each reading names its line by the "
@@ -95,78 +101,92 @@ def _add_schema(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
         "schema",
-        "Print one of the models a caller writes or reads: an outline by the document's "
-        "paths, the JSON Schema by --field schema.",
+        "Print the models a caller writes or reads: an outline by the document's "
+        "paths, the JSON Schema by --field models.<name>.schema.",
         reads="nothing",
-        writes="nothing; it takes no --run",
+        writes="nothing",
         decisions="D-02, D-92",
     )
     parser.add_argument(
         "--model",
         required=True,
+        action="append",
         choices=sorted(MODELS),
-        help="Which model to describe.",
+        help="A model to describe (repeatable, each under its name in models).",
     )
     parser.add_argument(
         "--example",
         action="store_true",
         help=(
-            "Print a small valid document of the model instead of its schema, built from "
+            "Print a small valid document of each model instead of its schema, built from "
             f"the models: {', '.join(sorted(EXAMPLES))}. Copy its shape, never its "
             "places, which are placeholders."
         ),
     )
+    add_run_option(parser)
     parser.set_defaults(handler=_handle_schema)
 
 
 def _handle_schema(args: argparse.Namespace) -> Result:
-    model = MODELS[args.model]
-    if args.example:
-        build = EXAMPLES.get(args.model)
-        if build is None:
-            return Result.input_error(
-                "schema",
-                "no_example",
-                f"{args.model} has no example; read its schema instead. Models with one: "
-                f"{', '.join(sorted(EXAMPLES))}.",
-                detail={"models_with_example": sorted(EXAMPLES)},
+    """Each model asked, by its name under ``models``: one shape for one or several (D-92)."""
+    names = list(dict.fromkeys(args.model))
+    if not args.example:
+        described = {name: _described(name) for name in names}
+        message = (
+            " ".join(
+                f"{model['class']}, one line a field by its path in the document. Required: "
+                f"{', '.join(model['schema'].get('required', ())) or 'nothing'}."
+                for model in described.values()
             )
-        validity = EXAMPLE_VALIDITY.get(args.model, "valid as it stands")
-        example = build()
-        response = EXAMPLE_RESPONSE.get(args.model)
-        return Result.ok(
-            "schema",
-            f"An example {model.__name__}, {validity}. Copy its shape, never its "
-            "places: they are placeholders."
-            + (
-                " Beside it, response: part of what save-request answers for it."
-                if response
-                else ""
-            ),
-            {
-                "model": args.model,
-                "class": model.__name__,
-                "example": example,
-                **({"response": response(example)} if response else {}),
-            },
+            + " Unknown fields are rejected, so a misspelled field fails rather than being "
+            "dropped. The JSON Schema whole: "
+            + ", ".join(f"--field models.{name}.schema" for name in names)
+            + "."
         )
-    schema = model.model_json_schema()
+        return Result.ok("schema", message, {"models": described})
+    without = [name for name in names if name not in EXAMPLES]
+    if without:
+        return Result.input_error(
+            "schema",
+            "no_example",
+            f"No example of {', '.join(without)}; read the schema instead. Models with one: "
+            f"{', '.join(sorted(EXAMPLES))}.",
+            detail={"models_with_example": sorted(EXAMPLES)},
+        )
+    examples = {name: _example(name) for name in names}
+    message = (
+        " ".join(
+            f"An example {row['class']}, {EXAMPLE_VALIDITY.get(name, 'valid as it stands')}."
+            for name, row in examples.items()
+        )
+        + " Copy the shape, never the places: they are placeholders."
+        + (
+            " Beside the request record, response: part of what save-request answers for it."
+            if any("response" in row for row in examples.values())
+            else ""
+        )
+    )
+    return Result.ok("schema", message, {"models": examples})
 
-    # The outline answers by the document's own paths; the schema whole stays
-    # in the data, out of the short view, for --field (D-92).
-    data = {
-        "model": args.model,
-        "class": model.__name__,
+
+def _described(name: str) -> dict[str, Any]:
+    """A model's outline by the document's own paths, and its schema whole, for --field (D-92)."""
+    schema = MODELS[name].model_json_schema()
+    return {
+        "class": MODELS[name].__name__,
         "outline": outline(schema),
         "schema": schema,
     }
-    required = ", ".join(schema.get("required", ())) or "nothing"
-    message = (
-        f"{model.__name__}, one line a field by its path in the document. Required: "
-        f"{required}. Unknown fields are rejected, so a misspelled field fails rather "
-        "than being dropped. The JSON Schema whole: --field schema."
-    )
-    return Result.ok("schema", message, data)
+
+
+def _example(name: str) -> dict[str, Any]:
+    example = EXAMPLES[name]()
+    response = EXAMPLE_RESPONSE.get(name)
+    return {
+        "class": MODELS[name].__name__,
+        "example": example,
+        **({"response": response(example)} if response else {}),
+    }
 
 
 def _add_inspect_route(subparsers: Any) -> None:

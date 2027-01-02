@@ -23,8 +23,9 @@ no day arrives at. It is why procedure §3 runs before §4.
 **Rule.** `find-places-along-route` queries OpenStreetMap through a public
 Overpass endpoint. Presence in OpenStreetMap is never taken as verification
 that a place exists, is open, or is reachable; absence is a negative search
-result, never evidence that nothing is there. A report built on the data
-attributes OpenStreetMap contributors, the data being under the Open Database
+result, never evidence that nothing is there. One kind of place comes from
+elsewhere: one the rider named that only a Wikipedia article holds (D-123). A
+report built on the data attributes OpenStreetMap contributors, the data being under the Open Database
 License.
 
 **Why.** Authorised deliberately: it is the project's first external data
@@ -90,6 +91,8 @@ reading of the server rests on these timings, no published source.
   queue on the public instance takes longer to clear than one short wait, and
   waiting costs far less than re-querying a category given up on. HTTP 429 is
   retried once, honouring `Retry-After`; a second 429 gives the category up.
+  The next category is then held for the wait that second 429 asked for (owner,
+  2026-12-31), not sent at once.
   A body that is not JSON is not retried, Overpass's error page included. Its
   attempt keeps the server's error text where the body is that page
   (`server_error`, and the error names it), else the body's first 200
@@ -104,17 +107,9 @@ reading of the server rests on these timings, no published source.
   artifact, and every query becomes a `Source` record.
 - A request names itself by the prefetch's user agent, its contact the
   user's (D-80).
-
-What it must never imply:
-
-- Presence in OpenStreetMap is not verification that a place exists, is open, or
-  is reachable. Absence is a negative search result, not evidence that nothing
-  is there — `places_not_found` is worded accordingly, and a failed query
-  reports `null` rather than zero (D-04).
-- `offset_m` is a straight line to the nearest recorded track point, not a
-  detour distance; a detour is D-49's.
-- Data is under the Open Database License. Any report built on it must
-  attribute OpenStreetMap contributors.
+- `places_not_found` is worded as a negative search result, and a failed query
+  reports `null` (D-04). `offset_m` is a straight line to the nearest recorded
+  track point, never a detour (D-49).
 
 ### D-20 — Overpass answers are cached locally once believed, and a hit says how old it is
 
@@ -185,21 +180,11 @@ can be read and later pruned without being matched on.
   attempts (D-21) as `status` with its reading and what the page said, never
   the `Connected as` line, which is the caller's address. A status page that
   is not one, or a 4xx (an instance without it), lets the empty answer stand.
-- **A failure is never cached.** Storing a timeout would turn a transient
-  outage into a persistent "nothing is known here", which is the opposite of
-  what `places_query_failed` means.
-- **A hit is not a fresh retrieval.** The entry's own fetch time travels into
-  the `Source` record's `retrieved_at`, so a report can never present cached
-  evidence as newly checked (R-05, D-12). The retrieval time and the cache
-  flag are the only differences between a hit and a miss, and that is a
-  tested invariant.
-- **An entry expires.** Thirty days for an answer with elements, seven for an
-  empty one, because "nothing found" is the answer most likely to be wrong and
-  the cheapest to ask again. Past that it is a miss, decided by the cache, so
-  no caller weighs an age against a policy.
-- **A damaged entry is a miss, not an error.** An unreadable, truncated or
-  foreign entry is ignored and re-queried; a cache must not be able to fail a
-  planning run.
+- **Why each part of the rule**: a stored timeout would turn a transient outage
+  into a persistent "nothing is known here", the opposite of what
+  `places_query_failed` means; a hit is never presented as newly checked (D-12);
+  "nothing found" is the answer most likely to be wrong and the cheapest to ask
+  again; and a cache must not be able to fail a planning run.
 
 ### D-21 — Every Overpass query is its own event in the run log
 
@@ -380,45 +365,46 @@ pass is the duplication a view exists to remove.
 ### D-83 — A settlement is a category that labels the route, not a service
 
 **Rule.** Discovery queries `place=city|town|village|hamlet` as the category
-`settlement`, at 1.5 km (the `supplies` radius, a starting figure), with
-`place` kept as a tag so the rank is read from the place. It is the one
-category that is not a service, which keeps it out of every reading a service
-feeds: it has no gap of its own, covers no other category's gap, gets no
-density window, and is no stop line's match. It labels the route: a D-27
-window or an area break is called by every named `place` node whose kilometre
-falls inside its span, by rank (city, town, village, hamlet) and then route
-order; a point stop by the nearest node within the settlement radius. No node,
-no label: an empty label is a kilometre range, never a town, and a pass that
-did not search settlements leaves it unknown.
+`settlement`, at 1.5 km, `place` kept as a tag so the rank is read from it. It
+is the one category that is not a service: no gap of its own, no cover for
+another's, no density window, no stop line's match. It labels the route: a D-27
+window or an area break by every named node inside its span, by rank (city,
+town, village, hamlet) then route order; a point stop by the nearest node within
+1.5 km; with no node, by the town most addresses there give, two at least and no
+tie; else by nothing, unknown where settlements were not searched. A town a stop
+line names is D-83a's; the places to see during a stop, and time in a dense
+area, are D-83b's.
 
 **Why.** Three mapped restaurants in a town are still three mapped restaurants
 (D-11, D-29, L-08); the town's name adds no promise, and a count sharpens only
 as far as the mapped hours go: *two of three mapped as open at 12:40, one
 unmapped*, never further.
 
-**Rejected.** An administrative boundary or `addr:city` as membership
-(docs/plan/future/v2.md, the section on a settlement). A radius per `place`
+**Rejected.** An administrative boundary or `addr:city` as membership, a name apart
+(docs/plan/future/v3.md, the section on a settlement). A radius per `place`
 rank in place of 1.5 km from a town's node, the alternative kept in
-docs/plan/future/v2.md.
+docs/plan/future/v3.md.
 
 **Rests on.** D-27.
 
-**Detail.** Cost at D-24's budget: one request on each single-day route — 176
-statements over 64.7 km, 284 over 96.2 km — and two over the 180.9 km
-multi-day track (420 + 80), about a tenth of each pass's statements.
+**Detail.** The 1.5 km is the `supplies` radius, a starting figure. Cost at
+D-24's budget: one request on each single-day route — 176 statements over
+64.7 km, 284 over 96.2 km — and two over the 180.9 km multi-day track (420 + 80),
+about a tenth of each pass's statements.
 
 **The label is span membership.** Beside the label, each searched service
 category gives a count and up to three names — inside the span, or within the
-radius of a point stop, nearest first. A minor kind the pass set aside (D-84)
-is not in it, so it is not counted; one the request asked for is counted and
-never named: the names of two towns had been led by memorials. A window keeps
-its span, its position and its cost: the label adds no reach point and no
-radius. A day's windows carrying one label are grouped under one name, listed
-only where one of its windows is a service's or an attraction's; a group of
-`natural` windows alone — ponds around a village — is left out of the day's
-list, and its windows, stops and area breaks keep the label. A label is one
-name, or several in that order, as in *Name, Name*. On route 1 that
-leaves out five such groups and keeps six, a town's four categories read once.
+radius of a point stop, nearest first. A minor kind the pass set aside (D-84) is
+not in it, so it is not counted; one the request asked for is counted and never
+named: the names of two towns had been led by memorials. A window keeps its
+span, its position and its cost: the label adds no reach point and no radius. A
+day's windows carrying one label are grouped under one name, listed only where
+one of its windows is a service's or an attraction's; a group of `natural`
+windows alone — ponds around a village — is left out of the day's list, and its
+windows, stops and area breaks keep the label. A label is one name, or several
+in that order, as in *Name, Name*; none is a kilometre range, never a town. On
+route 1 that leaves out five such groups and keeps six, a town's four categories
+read once.
 
 **The empty settlement is a result**: a labelled stop whose every searched
 service category counts nothing around it reads *Name: a mapped settlement,
@@ -427,24 +413,98 @@ nothing there, which reads *Nothing mapped here, not even a settlement.* Where
 something is mapped the counts say it, and where nothing was searched nothing
 is said.
 
-**A town in a stop line is a field of its own**, the agent's reading, never
-split out of a name in code — that would guess at the rider's words. The town
-is the `place` node answering the name, folded as every match is (D-55); two
-nodes of one name are a judgement. Its places are those inside the D-27
-windows labelled with it, or, where it has no window, those within 1.5 km of
-its node — a hamlet and a city alike. A line naming a facility is
-matched among the town's places only, by D-55's rule. A line naming no
-facility resolves to a position in the town, with what of its category is
+**The town its addresses give** (owner, 2027-01-01) names the city a track
+enters, whose node lies kilometres off. It is read from the pass's places when
+a label is needed and stored nowhere. Spellings count together. It is a name
+only: a town with a node takes no window its node lies outside of, and an
+overnight area is never named by addresses, since a pin takes the first area
+of its name (D-103). Of 34 stops with no label in 13 recorded runs, 19 gain one.
+
+### D-83a — A town a stop line names is a field of its own, matched among its places
+
+**Rule.** A town in a stop line is a field of its own, the agent's reading,
+never split out of a name in code. The town is the `place` node answering the
+name, or, where the pass holds none, its addresses (D-83). A line naming a
+facility is matched among the town's places only, by D-55's rule. A line naming
+no facility resolves to a position in the town, with what of its category is
 there listed (D-55), no reach test and no detour: the name stands for the
-route's stretch through the town, not for the node. **The position is the
-kilometre the reading gave, where the town holds it** — inside one of its
-windows, or within 1.5 km of its node where it has none — and the node's where
-none was given. A kilometre outside the town is unresolved, the two named:
-*"30min in a town"* read at km 0 had resolved to the node's km 0.52, past the
-start, so a walk before the ride read as a break in it. A planned stop resolved
-so is called by the town and cites the settlement source its node came from.
-On route 1 *"snack in Żabka in a town"* offers the town's 18 Żabkas and none
-from the route's start.
+route's stretch through the town, not for the node.
+
+**Why.** Splitting a name in code would guess at the rider's words. Matched in
+the town only, *"snack in Żabka in a town"* on route 1 offers the town's 18
+Żabkas and none from the route's start.
+
+**Rejected.** The node's kilometre whatever the reading gave: *"30min in a town"*
+read at km 0 had resolved to the node's km 0.52, past the start, so a walk
+before the ride read as a break in it.
+
+**Rests on.** D-83.
+
+**Detail.**
+
+- **The node** is matched by name, folded as every match is (D-55); two nodes of
+  one name are a judgement.
+- **The town's places** are those inside the D-27 windows labelled with it, or,
+  where it has no window, those within 1.5 km of its node — a hamlet and a city
+  alike.
+- **The position is the kilometre the reading gave, where the town holds it** —
+  inside one of its windows, or within 1.5 km of its node where it has none —
+  and the node's where none was given. A kilometre outside the town is
+  unresolved, the two named.
+- **A planned stop resolved so** is called by the town and cites the settlement
+  source its node came from.
+- **A town its addresses give** (owner, 2027-01-01) resolves the line to the
+  middle one of those addresses, or to the kilometre given where they surround
+  it, and cites those places' sources.
+
+### D-83b — A stop may list the places to see during it, or be time in a dense area
+
+**Rule.** A stop may list the places to see during it, by reference and by the
+rider's word: they share its minutes, add no detour, and their findings are read
+when the report is written. A stop may be time in a dense area (D-78a), where
+the rider takes one. The minutes of either are the rider's, never derived from
+a window or an area.
+
+**Why.** On the multi-day track nine sights agreed for two town blocks stood
+only in the request's lines and a copied checklist, so neither stop's row told
+what research had found; on a shorter one a park's row said nothing was found
+while the merge held the visit and the price of the ruin in it.
+
+**Rejected.** For the places to see during a stop: each a stop of no
+minutes, nine rows for two blocks and a detour counted for each; all within a
+radius, which at 300 m missed two of the five agreed and took in memorials
+nobody asked for; the findings stored at the stop, wrong after the next research;
+a text in its note, which no page can lay out and no check can read.
+
+**Rests on.** D-78a, D-83.
+
+**Detail.**
+
+**The places to see during a stop** are the agent's reading of the rider's line,
+or what the rider agreed in the conversation, in the order agreed. The map's name
+is written from the pass beside the rider's word. A reference the pass does not
+hold is refused, and so is a place the request declines. A stop that is itself a
+place carries the rider's word the same way, its own name staying the map's, or
+the rider's word where the map has none. Research prices a visit to one place;
+the stop's minutes stay the rider's for the whole, the two shown side by side.
+
+**Time in a dense area** is a stop at a cluster, suggested beside single sights and
+in the plan only on the rider's yes, its minutes theirs. Which comes first where a
+day has several is the ranking's order: by their count, a hill of 38 caves came
+before a castle's town. It is named by any of its sights and stands where the track
+passes the nearest, whose detour it costs: of the areas on the recorded routes some
+lie 700 m to 2 km off. Its figures are the town, the stretch, and the count of
+named sights, which the report tells with whose the choice is. They are no D-27
+window: a cluster is measured on the ground, and one wholly to one side of the
+track has no length along it. Its town is the one six of its sights stand within
+700 m of, or that their addresses give; a hill or a line of forts has none. Found
+over the whole pass, it may count more than a day's ranking where a night cuts it.
+
+**Sightseeing time with no place picked** (owner, 2027-01-02), in a dense area or in
+a town that has one (its largest), is said when the line is read, as information,
+with the group's first five places in ranked order to offer. Where the rider picks
+none, the report lists those as the map's, each with what is known of it, never as
+picks: an hour in Olkusz, with nine sights mapped there, had shown none.
 
 **A window's time comes from the rider only**: a stop line (*an hour in a
 town*) or a spare-time answer (D-68). A-16's sixty minutes stay a density
@@ -506,6 +566,18 @@ names it in `interest_categories` (D-53); a later request naming one restores it
 is matched among them too, never a nameless line's options, and the stop is
 found by reference. Searched, so never *not searched*.
 
+**The first pass has two groups** (owner, 2027-01-01): what a first proposal is
+made from (`overnight`, `settlement`, `food`, `supplies`, `attraction`), and
+`natural` with `rest`. A call may ask for the first alone; the next call
+carries it (D-84a) and adds the rest. This is when a category is fetched, not
+whether, which stays the request's. Before a request exists the first group
+holds `overnight`, which a single-day request leaves out. A pass of the first
+group alone says so in its row. The days and nights are offered from it; no
+variant is, since its breaks need `natural` and `rest`
+(`breaks_still_searching`), and a line it leaves unresolved is said to be still
+searched (`stops_still_searching`). A second group whose queries failed was
+searched, so it holds nothing up.
+
 ### D-84a — A pass carries what it answered, and says what it did not search
 
 **Rule.** A call carries what the run's newest pass answered and fetches what
@@ -513,7 +585,8 @@ is missing, into a new pass: a category it answered (`ok`) with the same track,
 radius overrides, segment length, query budget and endpoint is carried with its
 source records; one that failed, was not searched or was searched otherwise is
 fetched. The row names `fetched` and `carried_from`, and the pass is derived
-from the carried pass and the request record. A refresh carries nothing. A
+from the carried pass and the request record. A refresh carries nothing but the
+places looked up by name (D-123). A
 category not searched reads as not searched, never as none found (D-04), with
 no figure in the pass or the route table; a category whose query failed stays
 failed, and whoever reads the pass reads it as unknown, as one not searched
@@ -590,6 +663,10 @@ tomorrow's).
 - **A recording:** one per key, an ordered list of attempts, each an answer
   with its status, its body and when it was fetched, an HTTP error, or a lost
   connection, served one per request in that order. It never expires.
+- **Served at once, or as the server was:** with
+  `GPX_TO_TRIP_RECORDED_DELAYS=on` an Overpass answer is held back for the
+  seconds the server took over it, kept as the attempt's `took_s`; an answer
+  that holds none is a miss.
 - **The run records it:** a replayed call's `tool_call` event names the
   recordings, and a source record's `retrieved_at` is the recording's fetch
   time, so replayed evidence never reads as a live retrieval (R-05), as a
@@ -626,11 +703,10 @@ day, so Auchan's `Mo-Sa 08:00-22:00; Su 09:00-21:00; PH off` lost an ordinary
 Friday's verdict, and a value without one read a Dino open on a non-trading
 Sunday the law closed it. The sweep (owner's design rounds, 2026-12-01) found
 the ban works on data the runs hold, and the `PH` fix needs a whole year's
-holidays. Decided by the owner, 2026-12-01; point 4 of the detail, 2026-12-02.
-A fact gained its date (owner, 2026-12-21) when two of the store's four chain
-facts, Dino's and Biedronka's hours on Sunday 6 December 2026, were cited in a
-July 2027 trip's assumptions (`20261221T143734Z-multi-day-alt`): with no date
-the reading could not tell them from a standing rule.
+holidays. A fact gained its date (owner, 2026-12-21) when Dino's and Biedronka's
+hours on Sunday 6 December 2026 were cited in a July 2027 trip's assumptions
+(`20261221T143734Z-multi-day-alt`): with no date the reading could not tell them
+from a standing rule.
 
 **Rejected.** A calendar computed from the statute's rule, or kept by hand; the
 country from OSM's boundaries (a new query and data layer) or from the zone
@@ -643,55 +719,97 @@ write, workers reporting facts typed, a chain's hours derived from OSM
 
 **Detail.**
 
-1. **The ride's country** is on the request beside its zone, as
-   `stretches`: a list of stretches of the route, each a `country` (ISO
-   3166-1 alpha-2) and a `time_zone`, one in V1; a later entry starts at a
-   `from_km`, ascending, and two neighbours never hold the same pair, so PL,
-   CZ, PL is three. The agent fills the country as it fills the zone, from
-   the route's country unless the rider names it (A-03, D-75). A reader asks
-   for the stretch at a kilometre. A request recorded with one `time_zone`
-   reads as one stretch with no country.
-2. **A store of local facts, not a calendar**: one file per country in the
-   package (`src/gpx_to_trip/data/local-facts/<CC>.json`), every fact with
-   its page, title, retrieval date and the run or page it was extracted
-   from. `rules` holds the trading ban: the OSM tags it covers, its days
-   (Sundays not trading Sundays, public holidays), its exceptions.
-   `years.<YYYY>` holds `public_holidays`, `trading_sundays` and
-   `early_closing`, each date with its own page, `complete` only where a
-   page listing the whole year is named (`complete_source`). `chains` is keyed by OSM `brand`. A fact covers its own
-   year. The store's model and a test check every file.
-3. **How a date reads.** In a complete year's list a date is known either
-   way; elsewhere it is unknown (D-04). A `PH` rule of a mapped value
-   applies on a holiday in every category and is dropped on a known
-   non-holiday; where the holiday status is unknown and the rule decides,
-   the whole value is unknown. The places a ban covers read unknown, the
-   reading naming why, on a ban day, an early-closing day, and wherever the
-   status is unknown: no country, no file, a list not complete (strict).
-   Food places and attractions are untouched. A mapped Sunday closure on a
-   trading Sunday reads shut, as mapped.
-4. **Where no rule is stored** — no country, no file, no `rules` — a ban may
-   cover the supplies category (supermarket, convenience, bakery,
-   greengrocer, marketplace), so an unknown ban reads those shops unknown
-   rather than open. The country's stored rule replaces it once extracted.
-5. **A chain's facts are leads**, matched on `brand` (and `brand:wikidata`
-   where both are mapped), added to the hours reading of a shop with no
-   mapped hours or whose mapped hours do not hold that day: never verified,
-   weighing nothing, the reading still unknown, shown with page and date.
-   The services brief carries a candidate's chain facts and, for a shop the
-   date's rule may close, why its hours may not hold, so the worker settles
-   its hours on the date as for any shop whose hours are unknown.
-6. **A plan cites a local fact as a day assumption**: each fact a day's
-   hours readings rest on is held once on the day (`local_facts`, with an
-   id), and the readings cite it by id. Not in the run's sources register:
-   no run retrieved it (D-06d, R-05).
+1. **The ride's `stretches`**: each a `country` (ISO 3166-1 alpha-2) and a
+   `time_zone`, one in V1; a later entry starts at a `from_km`, ascending, and
+   two neighbours never hold the same pair, so PL, CZ, PL is three. The agent
+   fills the country as it fills the zone, from the route's country unless the
+   rider names it (A-03, D-75). A reader asks for the stretch at a kilometre. A
+   request recorded with one `time_zone` reads as one stretch with no country.
+2. **The store's file**: every fact with its page, title, retrieval date and the
+   run or page it was extracted from. `rules` holds the trading ban: the OSM
+   tags it covers, its days (Sundays not trading Sundays, public holidays), its
+   exceptions. `years.<YYYY>` holds `public_holidays`, `trading_sundays` and
+   `early_closing`, each date with its own page, `complete` only where a page
+   listing the whole year is named (`complete_source`). `chains` is keyed by OSM
+   `brand`. A fact covers its own year. Its model and a test check each.
+3. **How a date reads.** A `PH` rule of a mapped value applies on a holiday in
+   every category and is dropped on a known non-holiday; where the holiday
+   status is unknown and the rule decides, the whole value is unknown. A status
+   is unknown with no country, no file or a list not complete (strict). Food
+   places and attractions are untouched. A mapped Sunday closure on a trading
+   Sunday reads shut, as mapped.
+4. **Where no rule is stored**, the supplies shops are supermarket, convenience,
+   bakery, greengrocer and marketplace, until the country's rule is extracted.
+5. **A chain's facts**, matched on `brand` (and `brand:wikidata` where both are
+   mapped), are added to the hours reading of a shop with no mapped hours or
+   whose mapped hours do not hold that day: weighing nothing, the reading still
+   unknown, shown with page and date. The services brief carries a candidate's
+   chain facts and, for a shop the date's rule may close, why its hours may not
+   hold, so the worker settles its hours on the date as for any shop whose hours
+   are unknown.
+6. **The day assumption** is held once on the day (`local_facts`, with an id),
+   and the readings cite it by id.
 7. **`query-local-facts`**, read-only: a country's file, narrowed by
    `--field`; `--date` one date's reading, its status and why; `--run` each
    day and stretch of the run's request.
-8. **The store grows by extraction only**: a development skill, invoked by
-   the owner and never by a planning run, each run of it on the owner's go.
-   After a run closes it checks the countries and ride dates its request
-   names: a date the store cannot place is taken from the run's research,
-   then from the authority's page for the year, fetched (owner,
-   2026-12-02). Or from a page the owner names. `save-local-facts` labels each
-   fact new, held or a conflict and writes it for review; `merge-local-facts`
-   adds the new, never a conflict. Nothing is fetched while a run plans.
+8. **Extraction** is a development skill, each run of it on the owner's go.
+   After a run closes it checks the countries and ride dates its request names:
+   a date the store cannot place is taken from the run's research, then from the
+   authority's page for the year, fetched (owner, 2026-12-02). Or from a page
+   the owner names. `save-local-facts` labels each fact new, held or a conflict
+   and writes it for review; `merge-local-facts` adds the new, never a conflict.
+
+### D-123 — A place the rider names and the pass lacks is looked up, and becomes a place of the run
+
+**Rule.** `look-up-place` takes the name of a place the rider wants to visit
+and looks in four places, in this order, stopping at the first that settles it:
+the newest pass, Wikipedia, the map along the route, and, where the rider said
+where it is, the articles around that kilometre. Only a place carrying the
+**whole name** is taken, and only where it is the one; several, or a name in
+part, are listed for the rider or the planner to choose from, and `--ref` takes
+the one chosen. The place found is added to a new discovery pass (D-22), so it
+is matched, planned, ranked and researched as any other, and every later pass
+keeps it. Nothing found leaves the line a position, and says whether nothing
+was there or a service did not answer (D-04).
+
+**Why.** Discovery searches by kind and distance, so a must-see of another kind,
+or farther off, was missing: on `example/multi-day-alt.gpx` the rider's
+«Okiennik Wielki», 544 m from the track, is on the map under another name. As a
+bare position it could not be researched. Wikipedia first, because it answered
+by name in 0.3 s and the map in 34.5 s (2027-01-01): a name is a pattern to the
+map's server, which is slow (D-51). The whole name, because of 285 names riders
+gave in 34 runs 264 equal a name in the pass, and a rule accepting a name that
+holds all the words would have added the cave «Komin w Okienniku Wielkim» for
+the rock. Approved by the owner, 2027-01-01.
+
+**Rejected.** The nearest map object taken as the article's place: of 125
+linked places whose map name is not the article's title, the nearest named sight
+was the right one in 102, and 52 of 262 articles have a nameless sight within
+50 m. A place kept outside the pass (every reader of places would read two
+documents). Leaving a place only Wikipedia holds unresearched: the rider named
+it (owner, 2027-01-01).
+
+**Rests on.** D-04, D-11, D-19, D-22, D-55, D-84a.
+
+**Detail.**
+
+- **The whole name** is the same words in any order, case and accents aside, in
+  any of an object's name tags; an article's disambiguation in brackets is not
+  part of its title. A town is not a place to visit by its name: D-83a matches it.
+- **Near the route** is 5 km (`LOOKUP_REACH_M`), by the article's coordinate or
+  the map object's centre, a straight line.
+- **An article found** is first compared with the map: an object that links it,
+  in the pass or within 300 m (`LOOKUP_AROUND_M`), is the place. Otherwise the
+  article is, as `wikipedia/<page id>`, at its own coordinate, and the other
+  names the map has beside it go to the worker as a lead: the place may be one
+  of them, and the distance does not say which. The map asked about 300 m
+  answered in 7.2 s.
+- **Its category** is the first whose tags it has, `attraction` where it has
+  none. It is never set aside as a minor kind (D-84): the rider asked for it.
+- **Evidence**: each request is an event of the run, each answer is kept raw, the lookup is a document of the run,
+  and the place has a source of its own. It cites that one, not its category's
+  searches, and no other place cites it.
+- **A place held but set aside** (D-84) is answered as held, with its kind: a stop can
+  be read to it, and research refuses it until the request names the kind.
+- **A first group alone is not added to** (`lookup_while_searching`): the second
+  search is still out, and may hold the place.

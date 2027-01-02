@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 
@@ -98,6 +100,31 @@ def test_write_json_and_text_land_in_the_run(tmp_path):
     text_path = run.write_text("notes.md", "# Notes\n")
     assert json.loads(json_path.read_text(encoding="utf-8"))["distance_km"] == 181.2
     assert text_path.read_text(encoding="utf-8") == "# Notes\n"
+
+
+def test_a_document_is_replaced_whole_or_left_as_it_was(tmp_path, monkeypatch):
+    """Whoever reads a run while it is planned never finds part of a document."""
+    run = create_run("trip", runs_dir=tmp_path)
+    target = run.write_json("a.json", {"n": 1})
+    taking_the_name = os.replace
+    held = []
+
+    def replace(temporary, name):
+        held.append((json.loads(target.read_text()), json.loads(Path(temporary).read_text())))
+        taking_the_name(temporary, name)
+
+    monkeypatch.setattr("gpx_to_trip.runs.os.replace", replace)
+    run.write_json("a.json", {"n": 2})
+    assert held == [({"n": 1}, {"n": 2})]
+
+    def refuse(temporary, name):
+        raise OSError("no room")
+
+    monkeypatch.setattr("gpx_to_trip.runs.os.replace", refuse)
+    with pytest.raises(OSError, match="no room"):
+        run.write_json("a.json", {"n": 3})
+    assert json.loads(target.read_text()) == {"n": 2}
+    assert [p.name for p in run.path.iterdir() if p.name.endswith(".tmp")] == []
 
 
 def test_write_json_creates_nested_directories(tmp_path):

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from helpers.cli_helpers import (
     _bins,
+    _buffer_assumed,
     _found,
     _issue,
     _issue_codes,
@@ -18,9 +19,7 @@ from helpers.cli_helpers import (
     _staged_run,
 )
 
-from gpx_to_trip.cli import main
 from gpx_to_trip.cli.parsing import FIELD_EXAMPLES
-from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
 from gpx_to_trip.models.request import DayTerms, TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.stages import StageProposal
@@ -211,6 +210,23 @@ def test_query_stages_gives_a_variant_or_a_day_as_propose_stages_computed_it(
     assert one["readings"] == [r for r in first["readings"] if r["day"] == 2]
     assert one["spare_time"] == [e for e in first["spare_time"] if e["day"] == 2]
 
+    # Two days in one call are what the two calls give, whatever the order asked.
+    _, first_day = _run(
+        capsys, "query-stages", "--variant", first["variant_id"], "--day", "1", "--run", run
+    )
+    both = ["--day", "2", "--day", "1", "--day", "2"]
+    _, days = _run(capsys, "query-stages", "--variant", first["variant_id"], *both, "--run", run)
+    for key in ("days", "readings", "spare_time"):
+        apart = [*first_day["data"]["variant"][key], *one[key]]
+        assert sorted(days["data"]["variant"][key], key=lambda row: row["day"]) == apart
+    assert days["message"].startswith("Day 1 of") and " Day 2 of" in days["message"]
+    code, unknown = _run(
+        capsys,
+        *("query-stages", "--variant", first["variant_id"], "--run", run),
+        *("--day", "1", "--day", "3", "--day", "4"),
+    )
+    assert code != EXIT_OK and "no day 3, 4." in unknown["message"], unknown["message"]
+
     # So one --field path reads both calls (12-23: days.*.stops.*.name refused).
     path = "variant.days.*.day"
     _, rows = _run(
@@ -231,7 +247,8 @@ def test_query_stages_gives_a_variant_or_a_day_as_propose_stages_computed_it(
     assert rows["status"] == row["status"] == "ok", (rows, row)
 
     # An older proposal by its version, once a newer one is written.
-    _run(capsys, "propose-stages", "--run", run, "--buffer-minutes", "45")
+    _buffer_assumed(run, 30)
+    _run(capsys, "propose-stages", "--run", run)
     _, older = _run(
         capsys, "query-stages", "--variant", first["variant_id"], "--version", "1", "--run", run
     )
@@ -498,7 +515,8 @@ def test_a_split_over_a_hard_limit_kept_on_the_riders_words_is_a_partial_result(
 
 
 def _plan_draft(run: str, tmp_path) -> str:
-    record = json.loads((Path(run) / "input/request-record-v1.json").read_text())
+    row = open_run(run).latest_document("request-record")
+    record = json.loads((Path(run) / row["path"]).read_text())
     draft = tmp_path / "plan.json"
     draft.write_text(json.dumps({"title": "Test", "request": record["request"]}))
     return str(draft)
@@ -605,20 +623,30 @@ def test_the_planners_buffer_reaches_every_day_and_survives_an_adjustment(
         {59: 3},
         pins={1: 60.0},
         extra=cafes,
-        limits={"max_distance_km": 80.0},
+        limits={"max_distance_km": 80.0, "buffer_minutes": 90},
+        day_terms={2: {"limits": {"buffer_minutes": 60}}},
+        assumed={
+            "limits.buffer_minutes": "a long way to the first train",
+            "day_terms.2.limits.buffer_minutes": "a short last day",
+        },
     )
 
-    code, proposed = _run(capsys, "propose-stages", "--buffer-minutes", "90", "--run", run)
+    code, proposed = _run(capsys, "propose-stages", "--run", run)
 
     assert code == EXIT_OK, proposed
     proposal = StageProposal.model_validate_json(Path(proposed["data"]["path"]).read_text())
     for variant in proposal.variants:
         for day in variant.days:
-            assert day.schedule["buffer_h"] == 1.5
+            assert day.schedule["buffer_h"] == {1: 1.5, 2: 1.0}[day.day]
             assert "pacing" not in day.schedule["assumptions"]
     # One pacing per trip, on the proposal (§6).
-    assert proposal.pacing["sources"]["buffer_h"] == "flag"
-    assert open_run(run).latest_document("stages")["parameters"]["buffer_minutes"] == 90
+    assert proposal.pacing["sources"]["buffer_h"] == "assumed"
+    assert proposal.pacing["assumed_buffer_days"] == [2]
+    assert "buffer_minutes" not in open_run(run).latest_document("stages")["parameters"]
+    # The response names both, cut short as it is.
+    shown = proposed["data"]["pacing"]
+    assert (shown["buffer_h"], shown["sources"]["buffer_h"]) == (1.5, "assumed")
+    assert shown["assumed_buffer_days"] == [2]
 
     _select(capsys, tmp_path, run, proposal.variants[0].variant_id)
     draft = tmp_path / "adjustment.json"
@@ -646,16 +674,14 @@ def test_the_planners_buffer_reaches_every_day_and_survives_an_adjustment(
     assert code == EXIT_OK, saved
     plan = json.loads(Path(saved["data"]["path"]).read_text())
     assert saved["data"]["adjustment"] == "stages/adjustment-v1.json"
-    assert {day["schedule"]["buffer_h"] for day in plan["days"]} == {1.5}
-    assert plan["pacing"]["sources"]["buffer_h"] == "flag"
+    assert [day["schedule"]["buffer_h"] for day in plan["days"]] == [1.5, 1.0]
+    assert plan["pacing"] == proposal.pacing
     # The declined place is not taken by the recomputed variant.
     names = [stop["name"] for day in plan["days"] for stop in day["stops"]]
     assert "Bistro" in names and "Bar" not in names
 
 
-def test_the_riders_buffer_is_read_from_the_request_and_the_flag_refused(
-    capsys, tmp_path, single_day_gpx
-):
+def test_the_riders_buffer_is_read_from_the_request(capsys, tmp_path, single_day_gpx):
     """Entry 17: a buffer the rider states is theirs, and the room is measured by it."""
     run = _staged_run(
         capsys,
@@ -676,10 +702,6 @@ def test_the_riders_buffer_is_read_from_the_request_and_the_flag_refused(
     assert entry["buffer_minutes"] == 10
     assert entry["outcome"] == ("ask" if entry["room_minutes"] >= 10 else "suggest")
 
-    code, refused = _run(capsys, "propose-stages", "--buffer-minutes", "30", "--run", run)
-    assert code == EXIT_INPUT_ERROR
-    assert _issue_codes(refused) == {"buffer_stated_by_rider"}
-
 
 def test_a_stated_zero_buffer_is_a_known_zero(capsys, tmp_path, single_day_gpx):
     run = _staged_run(capsys, tmp_path, single_day_gpx, 60, days=1, limits={"buffer_minutes": 0})
@@ -690,15 +712,6 @@ def test_a_stated_zero_buffer_is_a_known_zero(capsys, tmp_path, single_day_gpx):
     proposal = StageProposal.model_validate_json(Path(proposed["data"]["path"]).read_text())
     assert proposal.pacing["buffer_h"] == 0
     assert proposal.pacing["sources"]["buffer_h"] == "request"
-
-
-def test_a_negative_buffer_is_refused(capsys, tmp_path, single_day_gpx):
-    run = _staged_run(capsys, tmp_path, single_day_gpx, 60)
-
-    code, envelope = _run(capsys, "propose-stages", "--buffer-minutes", "-1", "--run", run)
-
-    assert code == EXIT_INPUT_ERROR
-    assert "buffer_invalid" in _issue_codes(envelope)
 
 
 def test_a_report_on_the_area_based_variant_says_it_is_a_proposition_to_refine(
@@ -977,7 +990,8 @@ def _proposed_again(capsys, tmp_path, run: str) -> None:
     The proposal changes (another buffer): an unchanged one is no new version
     (D-44), and the adjustment would stay the current selection's.
     """
-    _, proposed = _run(capsys, "propose-stages", "--buffer-minutes", "25", "--run", run)
+    _buffer_assumed(run, 25)
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
     _select(capsys, tmp_path, run, proposed["data"]["variants"][0]["variant_id"])
 
 
@@ -1003,7 +1017,8 @@ def test_a_settle_whose_place_a_rider_line_now_holds_is_reported_not_carried(
     opened.write_revision(
         "stop-candidates",
         StopCandidates(
-            request_record="input/request-record-v1.json",
+            # The correction's request, which _proposed_again saves.
+            request_record="input/request-record-v2.json",
             places="places/places-001.json",
             candidates=[dino],
         ).model_dump(mode="json"),
@@ -1349,11 +1364,3 @@ def test_the_plans_pass_is_its_proposals_not_its_candidates(capsys, tmp_path, si
 
     assert _check_outcome(checked, "searched_categories_answered") == "pass"
     assert report["data"]["failed_searches"] == []
-
-
-def test_the_buffer_flag_names_the_default_it_leaves_in_place(capsys):
-    """Omitting --buffer-minutes is the default: its help states the figure from the constant."""
-    with pytest.raises(SystemExit):
-        main(["propose-stages", "--help"])
-    text = " ".join(capsys.readouterr().out.split())
-    assert f"the project's default applies, {DEFAULT_BUFFER_H * 60:g} min" in text

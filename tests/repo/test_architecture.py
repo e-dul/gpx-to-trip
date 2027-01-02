@@ -95,7 +95,8 @@ def _graph() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
 GRAPH, EXTERNAL = _graph()
 CLI = {module for module in GRAPH if module == "cli" or module.startswith("cli.")}
 GROUPS = CLI - {"cli", "cli.app", "cli.parsing", "cli.short", "cli.support", "cli.prefetching"}
-CORE = set(GRAPH) - CLI
+STEPS = {module for module in GRAPH if module.partition(".")[0] == "steps"}
+CORE = set(GRAPH) - CLI - STEPS
 
 
 def test_the_graph_is_read():
@@ -130,16 +131,36 @@ def test_the_deterministic_layer_does_not_import_the_cli():
     assert not leaks
 
 
+def test_a_step_runs_without_the_command_line():
+    """A step parses nothing and prints nothing, so any caller can run it (D-102).
+
+    What the steps share is ``steps.reading``; otherwise only ``steps.change``,
+    which runs the others in order (D-122), imports another, and none imports it.
+    """
+    assert {"steps.reading", "steps.request", "steps.stops", "steps.stages"} <= STEPS
+    for module in STEPS:
+        assert not GRAPH[module] & CLI, module
+        assert "argparse" not in EXTERNAL[module], module
+        if module != "steps.change":
+            assert not GRAPH[module] & (STEPS - {"steps.reading"}), module
+        calls = {
+            node.func.id
+            for node in ast.walk(_tree(PATHS[module]))
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        }
+        assert "print" not in calls, module
+
+
 def test_the_cli_is_a_layer_and_not_a_level():
-    """A group imports `cli.parsing`, `cli.support` and the core, never another group, `cli` or `cli.app`; only `cli` re-exports `main`."""
+    """A group imports `cli.parsing`, `cli.support`, the steps and the core, never another group, `cli` or `cli.app`; only `cli` re-exports `main`."""
     assert GRAPH["cli.parsing"] <= CORE
-    assert GRAPH["cli.support"] <= CORE
+    assert GRAPH["cli.support"] <= CORE | STEPS
     # The short view is applied where --field is, by cli.app alone.
     assert not GRAPH["cli.short"] & CLI
     assert {module for module, deps in GRAPH.items() if "cli.short" in deps} == {"cli.app"}
     # The prefetch as the run records it: shared by the two commands that go
     # online for it, and imported by no other group (D-80).
-    assert GRAPH["cli.prefetching"] <= CORE | {"cli.parsing", "cli.support"}
+    assert GRAPH["cli.prefetching"] <= CORE | STEPS | {"cli.parsing", "cli.support"}
     importers = {module for module, deps in GRAPH.items() if "cli.prefetching" in deps}
     assert importers == {"cli.prefetch", "cli.research_plan"}
     for group in GROUPS:
@@ -151,15 +172,17 @@ def test_the_cli_is_a_layer_and_not_a_level():
 def test_only_overpass_and_prefetch_touch_the_network():
     """The rest of the package, and the test suite, run without a connection.
 
-    Two network modules, each fetching what OpenStreetMap holds -- discovery's
-    queries, and the prefetch's fetch of a place's own tagged references (D-80) --
-    each imported by one command group and neither through the other.
+    Two network modules: discovery's queries, and the prefetch's fetch of a
+    place's own tagged references (D-80). Each is imported by one command group,
+    and both by the lookup of a place the rider named (D-123); neither through
+    the other.
     """
     users = {module for module, deps in EXTERNAL.items() if deps & NETWORK}
-    # ``prefetch.geosearch`` builds and reads the search, ``prefetch.page`` resolves
+    # ``lookup`` and ``prefetch.geosearch`` build and read a search, ``prefetch.page`` resolves
     # links and ``prefetch.pace`` reads a URL's host (``urllib.parse``): none opens
     # a connection, which only ``overpass`` and ``prefetch.fetch`` do (``urllib.request``).
     assert users == {
+        "lookup",
         "overpass",
         "prefetch.fetch",
         "prefetch.geosearch",
@@ -173,9 +196,9 @@ def test_only_overpass_and_prefetch_touch_the_network():
     # connection (D-100): ``urllib.error`` is the one network name it imports.
     assert _network_imports(PATHS["recorded"]) == {"urllib.error"}
     importers = {module for module, deps in GRAPH.items() if "overpass" in deps}
-    assert importers <= {"cli.places", "overpass_cache"}
+    assert importers <= {"cli.look_up", "cli.places", "response_cache"}
     importers = {module for module, deps in GRAPH.items() if "prefetch.fetch" in deps}
-    assert importers <= {"cli.prefetch", "cli.prefetching", "prefetch.records"}
+    assert importers <= {"cli.look_up", "cli.prefetch", "cli.prefetching", "prefetch.records"}
     importers = {module for module, deps in GRAPH.items() if "prefetch.geosearch" in deps}
     assert importers <= {"cli.prefetching", "prefetch.fetch", "prefetch.records"}
 
@@ -257,7 +280,14 @@ FILE_IO = {
     "copytree",
     "move",
 }
-FILE_MODULES = {"runs", "gpx_io", "overpass_cache", "recorded", "local_facts_store"}
+FILE_MODULES = {
+    "runs",
+    "gpx_io",
+    "response_cache",
+    "recorded",
+    "local_facts_store",
+    "shared_pace",
+}
 
 
 def _file_calls(path: Path) -> set[str]:
@@ -273,10 +303,10 @@ def _file_calls(path: Path) -> set[str]:
 
 
 def test_only_runs_gpx_io_and_the_cache_read_or_write_files():
-    """The core computes on what it is handed; the command line reads the documents.
+    """The core computes on what it is handed; a step or the command line reads the documents.
 
     ``runs`` names, writes and records a run's documents, ``gpx_io`` reads and
-    writes a track, ``overpass_cache`` keeps the cache, ``recorded`` reads a
+    writes a track, ``response_cache`` keeps the cache, ``recorded`` reads a
     test's recordings (D-100), and ``local_facts_store`` reads the package's store of
     local facts (D-101). A core module that
     opened a document itself would also decide which one it reads, which is the
@@ -323,7 +353,7 @@ def test_the_package_table_lists_each_module_below_what_it_imports():
     section = text.split("## The package", 1)[1].split("\n## ", 1)[0]
     rows = [line.split("`")[1] for line in section.splitlines() if line.startswith("| `")]
     position = {row: index for index, row in enumerate(rows)}
-    listed = {_row(module) for module in GRAPH} - {"cli", "__init__"} - FAMILIES
+    listed = {_row(module) for module in GRAPH} - {"cli", "steps", "__init__"} - FAMILIES
     assert listed == set(position), listed ^ set(position)
     upward = sorted(
         f"{module} -> {dependency}"
@@ -338,7 +368,7 @@ def test_the_package_table_lists_each_module_below_what_it_imports():
 
 
 # The layers (D-102), lowest first: a module imports its own or one before it.
-LAYERS = ("constants", "utils", "models", "types", "core", "cli")
+LAYERS = ("constants", "utils", "models", "types", "core", "steps", "cli")
 SUBPACKAGES = set(LAYERS) - {"core"}
 # The core's families of three or more modules, each a subpackage of the core.
 FAMILIES = {
@@ -350,6 +380,7 @@ FAMILIES = {
     "report",
     "request",
     "research",
+    "resolve",
     "stage",
     "stops",
     "worker",
@@ -452,7 +483,7 @@ def test_no_name_is_imported_through_a_package_init():
         "facade",
         {
             f"{path.relative_to(REPO_ROOT).as_posix()}: {package}"
-            for tree in ("src", "tests", "scripts")
+            for tree in ("src", "tests", "tools", "scripts")
             for path in (REPO_ROOT / tree).rglob("*.py")
             for package in _through_an_init(path)
         },
@@ -461,7 +492,9 @@ def test_no_name_is_imported_through_a_package_init():
 
 # The one name taken from a module that only imports it: the replay harness also
 # runs an earlier commit's package, where ``recorded`` is what holds it (D-102).
-INDIRECT_ALLOWED = {"scripts/testing/replay_scenario.py: gpx_to_trip.recorded.ENVIRONMENT"}
+INDIRECT_ALLOWED = {
+    "tools/src/gpx_to_trip_tools/replay_scenario.py: gpx_to_trip.recorded.ENVIRONMENT"
+}
 
 
 def _reexports(path: Path) -> set[str]:
@@ -504,7 +537,7 @@ def test_a_name_is_imported_from_the_module_that_defines_it():
     """A moved definition leaves no reader on its old path; tests and scripts too."""
     found = {
         f"{path.relative_to(REPO_ROOT).as_posix()}: {name}"
-        for tree in ("src", "tests", "scripts")
+        for tree in ("src", "tests", "tools", "scripts")
         for path in (REPO_ROOT / tree).rglob("*.py")
         for name in _indirect(path)
     }
@@ -512,7 +545,7 @@ def test_a_name_is_imported_from_the_module_that_defines_it():
 
 
 def test_the_new_layers_inits_hold_a_docstring_only():
-    for layer in (*DOCSTRING_ONLY, *sorted(FAMILIES)):
+    for layer in (*DOCSTRING_ONLY, "steps", *sorted(FAMILIES)):
         if not (PACKAGE / layer).is_dir():
             continue
         body = _tree(PACKAGE / layer / "__init__.py").body
@@ -593,3 +626,31 @@ def test_a_core_module_defines_no_public_dataclass():
     """
     found = _core_definitions(_public_dataclasses)
     _check("dataclass", {name for name in found if name.rpartition(".")[0] not in FILE_MODULES})
+
+
+# The scripts that put another version's package first on the path, in a process of its own.
+PATH_ALLOWED = {"scripts/testing/replay_versions.py", "scripts/testing/sweep.py"}
+
+
+def test_no_shared_code_is_found_by_path():
+    """What two callers share is imported from `gpx_to_trip_tools` (D-111), never loaded as a file.
+
+    `state_summary.py` reads the core of the checkout it lies in, whatever is installed.
+    """
+    found = {
+        path.relative_to(REPO_ROOT).as_posix()
+        for tree in ("scripts", "src", "tools/src", "web/server/src")
+        for path in (REPO_ROOT / tree).rglob("*.py")
+        if re.search(r"spec_from_file_location|sys\.path\.", path.read_text(encoding="utf-8"))
+    }
+    assert found == PATH_ALLOWED | {"scripts/repo/state_summary.py"}
+
+
+def test_the_core_imports_no_other_package_of_the_repository():
+    others = re.compile(r"^\s*(?:from|import) gpx_to_trip_(?:tools|web)\b", re.MULTILINE)
+    found = {
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in PACKAGE.rglob("*.py")
+        if others.search(path.read_text(encoding="utf-8"))
+    }
+    assert found == set()

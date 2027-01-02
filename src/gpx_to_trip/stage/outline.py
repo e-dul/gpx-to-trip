@@ -27,7 +27,7 @@ from gpx_to_trip.models.stages import (
     OutlineSplit,
     StageArea,
 )
-from gpx_to_trip.pins import night_by_place
+from gpx_to_trip.resolve.pins import night_by_place
 from gpx_to_trip.stage.proposal import DaySchedules
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import ViewBin

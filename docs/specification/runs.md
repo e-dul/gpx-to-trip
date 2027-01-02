@@ -20,7 +20,7 @@ track is edited. `runs/` is excluded from version control.
 **Rule.** Each run keeps two chronological records beside its artifacts.
 `events.jsonl` is machine-written: the CLI appends one event per call into an
 open run (D-47), with the arguments, duration, response size, status, and issue
-codes. The manifest names the code that produced the run: `tool_version`, and
+codes, and the steps the call ran where it ran several (D-122). The manifest names the code that produced the run: `tool_version`, and
 `source_commit` with `source_dirty` when the run came from a checkout, both
 `null` when it did not. `notes.md` is agent-written through `append-note`: why
 a candidate was rejected, what is still unresolved. Every subcommand takes an
@@ -40,7 +40,8 @@ usable result into an error.
 **Rule.** `manifest.json` carries `status`: `in_progress` from creation until
 `close-run` sets `complete` or `abandoned`. `complete` needs one
 `validate-plan` at exit 0 in the run, beside the other required calls, so a
-run whose every validation failed is mended or closed `abandoned`. `abandoned`
+run whose every validation failed is mended or closed `abandoned`. It also
+needs the newest export to be of the newest plan version (D-93). `abandoned`
 is always open: no check or hook refuses it, and a failed check is a verdict,
 never a gate on the close. One trip is planned at a time (A-08), so the run
 directory needs no grouping above it, and the timestamp in the run id supplies
@@ -91,7 +92,7 @@ Reuse when replanning the same track is wanted, and is deferred rather than
 refused. It needs `derived_from` and a freshness policy that is per claim
 rather than per retrieval, because one page carries a description that never
 changes beside an opening time that changes without notice
-(docs/plan/future/v2.md § *Reusing a previous run's worker results*). A real
+(docs/plan/future/v3.md § *Reusing a previous run's worker results*). A real
 replanning session should set that policy; inventing one before then would be
 speculative.
 
@@ -343,10 +344,13 @@ kilometres already says which they are.
 
 **Rule.** `dialogue.jsonl` in the run holds the session's rider and planner
 text, one row per text block, `{ts, role, text}`, verbatim, in transcript
-order. It is written before `close-run --status complete`, by a logging tool
-the skill runs (`scripts/runtime/export_dialogue.py`), and replaced where it
-runs again. It is a record, not run data: no command reads it and no hook runs
-it.
+order; a planner's row also holds `ends_turn`, whether the planner stopped
+there or went on to a call. It is written before `close-run --status complete`,
+by a logging tool the skill runs (`scripts/runtime/export_dialogue.py`), and
+replaced where it runs again. It is a record, not run data: no command reads it
+and no hook runs it. What was said is read from a transcript by this tool's
+reading alone, wherever it is needed: the web UI (D-113), the measures, the
+trials.
 
 **Why.** A run held tool calls and no conversation. In three recorded runs 0 of
 the 17 planner messages the rider answered and 6 of the rider's 18 multi-word
@@ -372,15 +376,18 @@ and most of it tool output the run holds).
   `note` is one first row, present where the session began after the run was
   created, marking the dialogue partial.
 - **Span:** from the last rider message at or before the session's first
-  record naming the run, to the transcript's end.
+  record naming the run by its own id, to the transcript's end as it stands. The
+  planner's words after the close are therefore in the transcript alone. A line
+  the session is still writing is not read.
 - **Left out:** tool calls and results, thinking, workers, task notifications,
-  worker hand-backs and harness blocks. The event log holds the calls (D-06a).
+  worker hand-backs, harness blocks and the harness's mark of a stopped turn.
+  The event log holds the calls (D-06a).
 - **When:** for a session that ended without a close, the same tool run by
   hand: into the run while it is open, beside it as `<run>-dialogue.jsonl` once
   closed (D-47), never replacing that file.
 - **A record, not run data:** a grader reads it (D-98's first rule), failing on
   a trial runner's record and warning on a driven run's, which may be partial
-  or missing.
+  or missing. The web UI shows a run from it where the transcript is gone.
 - **Privacy:** the file holds the rider's words whole and what research found,
   contacts included. `runs/` stays untracked, and a dialogue is scrubbed before
   it becomes a fixture.

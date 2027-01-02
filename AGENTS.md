@@ -8,7 +8,7 @@ trip planner.
 These instructions are for agents developing the repository, not agents
 executing trip planning.
 
-Every session reads PLAN.md § Orientation, for where V1 stands and which
+Every session reads PLAN.md § Orientation, for where the work stands and which
 slice is active, and the head of the active slice's file under
 docs/plan/: its status and *To pick up*, the lines before its first `##`
 heading (engineering.md holds design notes awaiting the slice that needs them,
@@ -58,9 +58,16 @@ not necessarily implemented.
   | Kind of change | Before building | After building |
   |---|---|---|
   | A rule with interacting inputs (the merge, the floor, a pairing, what is asked) | the rule in a sentence, a sweep over its inputs with a column for each input the rule ignores, a replay; the owner decides what the rider sees or is promised | a replay; a dry-run case for an input shape no scenario holds; the as-built record |
-  | A new field in a stored document or a response, or a new name for a thing shown | its readers listed by grep over `src/`, `scripts/` and `tests/helpers/`, each checked against the new case | a dry-run case carrying it through every command to the report and the graders |
+  | A new field in a stored document or a response, or a new name for a thing shown | its readers listed by grep over `src/`, `tools/`, `scripts/` and `tests/helpers/`, each checked against the new case | a dry-run case carrying it through every command to the report and the graders |
   | A local fix (a severity, a deadline, a crash, a missing check) | one sentence in the task, its *Done when* an outcome | a test, a replay as verification, a few lines in the record |
   | The wording or detail of output that is told, never asked | none: the stated recommendation within the go | a line under *decided while building* |
+
+  A change's claim is written before it is built, in two parts: what changes,
+  as `--expect` patterns (testing § 6), and what keeps holding, as a property,
+  a sweep's relation or a dry-run assertion named in its *Done when*. A change
+  aimed at the model (the procedure, the skill, a field the planner reads)
+  names a planner trial (testing § 5) as its proof, run on the owner's go, or
+  says its effect is unproven until a live run.
 
   A *Done when* names outcomes and relations, never a figure a package
   version moves: those are measured once, in the as-built record. Slice 8e's

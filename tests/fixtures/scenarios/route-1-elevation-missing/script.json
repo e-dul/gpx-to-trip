@@ -28,7 +28,9 @@
     "find-places-along-route",
     "tests/fixtures/scenarios/route-1-elevation-missing/inputs/elevation-part.gpx",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ]
   },
   {
@@ -51,8 +53,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "10",
     "--run",
     "{run}"
    ]
@@ -135,7 +135,9 @@
     "find-places-along-route",
     "tests/fixtures/scenarios/route-1-elevation-missing/inputs/elevation-none.gpx",
     "--run",
-    "{run}"
+    "{run}",
+    "--query-form",
+    "exact"
    ]
   },
   {
@@ -158,8 +160,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "10",
     "--run",
     "{run}"
    ],

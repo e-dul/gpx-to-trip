@@ -20,11 +20,19 @@ stop lines and a research order. Per case, in a fresh run in WORK:
   `validate-plan`, `export-days`, `save-report`. With `"checklist": "shown"`
   the plan's draft holds one checklist item per stop of each day, named as
   `select-variant`'s day view shows it, as a planner names what it showed the
-  rider (D-16). With `adjust`, `adjust-variant` after `query-break`: each
+  rider (D-16). With `change`, a rider's answer: the request-change draft as
+  written, sent to `apply-change` after `select-variant`; the rest of the chain
+  reads what it left (D-122). One that stops before its end stops the case.
+  With `adjust`, `adjust-variant` after `query-break`: each
   entry a break named by `day` and `break` (its index among the day's
   breaks), moved `by_km` or settled at the first place `query-break` listed
   for it, or an entry with a `break_id` sent as written. With `prose`,
-  `save-report --prose` takes it, written for the saved plan's version. With `fit`, one
+  `save-report --prose` takes it, written for the saved plan's version. With
+  `look_up`, over synthetic places, one `look-up-place` by name per entry after
+  discovery, answered by a made-up place at its `at_km`: an article where it
+  gives a page id as `article`, else a map object of its `tags` (D-123). With
+  `dense`, over synthetic places, a town's named sights side by side at its
+  `at_km` (D-83). With `fit`, one
   `fit-stops` call per entry: a stop of `minutes` on `day` at its `start` or
   `end` kilometre or at its `break`'s mark. Neither stops the case, and a
   command that raises is recorded as a `crash` step. A refusal stops the case,
@@ -68,7 +76,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import importlib.util
 import io
 import itertools
 import json
@@ -82,17 +89,18 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.cli import main as cli_main
-from gpx_to_trip.cli.support import read_discovered
 from gpx_to_trip.constants.network import DEFAULT_QUERY_BUDGET, ENVIRONMENT
+from gpx_to_trip.constants.places import DEFAULT_SEGMENT_KM, LOOKUP_REACH_M
 from gpx_to_trip.constants.route import MAX_DAY_COUNTS
 from gpx_to_trip.day.split import day_ends
 from gpx_to_trip.discovery import category_geometry, select_categories
 from gpx_to_trip.gpx_io import load_track
+from gpx_to_trip.lookup import around_query, article_places, name_query, search_url
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import LIST_QUOTE_FIELDS, RequestRecord, list_items
 from gpx_to_trip.models.stop_candidates import StopCandidates
 from gpx_to_trip.models.stops import candidate_id
-from gpx_to_trip.overpass import group_queries
+from gpx_to_trip.overpass_query import group_queries
 from gpx_to_trip.pacing import trip_pacing
 from gpx_to_trip.place_rules import searched_categories
 from gpx_to_trip.recorded import recording, recording_name
@@ -100,9 +108,16 @@ from gpx_to_trip.request.draft import set_fields
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.stage.proposal import build_variant
-from gpx_to_trip.utils.geo import cumulative_distances_m, elevation_stats
+from gpx_to_trip.steps.reading import read_discovered
+from gpx_to_trip.utils.geo import (
+    TrackIndex,
+    cumulative_distances_m,
+    elevation_stats,
+    track_segments,
+)
+from gpx_to_trip_tools import grade_run, record_responses
+from gpx_to_trip_tools.paths import REPO
 
-REPO = Path(__file__).resolve().parents[2]
 FORMAT = 1
 RESEARCH_ORDERS = ("day-by-day", "staged", "last-day", "day-open", "day-loop", "day-again")
 # The research topics a plan delegates, as the procedure's §5 names them.
@@ -118,20 +133,6 @@ ASSUMPTION = (
     "research returned nothing."
 )
 SYNTHETIC_AT = "2026-11-25T00:00:00+00:00"
-
-
-def _script(path: str):
-    """Another script, by its path under `scripts/` without `.py`."""
-    name = path.rsplit("/", 1)[-1]
-    file = Path(__file__).resolve().parents[1] / f"{path}.py"
-    spec = importlib.util.spec_from_file_location(name, file)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules.setdefault(name, module)
-    spec.loader.exec_module(module)
-    return sys.modules[name]
-
-
-grade_run = _script("testing/grade_run")
 
 
 # --- the file ------------------------------------------------------------------------
@@ -178,6 +179,8 @@ def load(path: Path) -> dict:
                 problems.append(
                     f"case {case.get('id')}: a fit entry names a day and at: start, end or break"
                 )
+        if case.get("look_up") and "synthetic" not in discovery:
+            problems.append(f"case {case.get('id')}: look_up goes with synthetic places")
     if problems:
         raise ValueError(f"{path}: " + "; ".join(problems))
     return spec
@@ -220,13 +223,17 @@ def request_record(request: dict) -> dict:
 # --- discovery -----------------------------------------------------------------------
 
 
-def synthetic_recordings(track: Path, request: dict, out: Path, every_km: float) -> int:
+def synthetic_recordings(
+    track: Path, request: dict, out: Path, every_km: float, dense: dict | None = None
+) -> int:
     """Recordings of every query discovery sends, each answered with made-up places.
 
     One place per tag group every ``every_km`` km of the route, on the track,
     named by its category and number; each category starts at its own offset so
     categories do not share a kilometre. An answer with no place is recorded
     twice, since the command confirms an empty answer by asking again.
+    ``dense`` adds that many named ``sights`` side by side about 450 m off the
+    track at ``at_km``, a town's node of the name ``town`` among them (D-83).
     """
     out.mkdir(parents=True, exist_ok=True)
     points = load_track(track).points
@@ -258,6 +265,27 @@ def synthetic_recordings(track: Path, request: dict, out: Path, every_km: float)
                         }
                     )
                 km += every_km
+            held = dense is not None and query.chunk.from_km <= dense["at_km"] < query.chunk.to_km
+            # Once per category: every group of it is asked of the same chunk.
+            if held and query.group == category.groups[0] and name in ("attraction", "settlement"):
+                near = min(
+                    range(len(distances)), key=lambda i: abs(distances[i] - dense["at_km"] * 1000)
+                )
+                named = (
+                    [f"Sample Sight {n + 1}" for n in range(dense["sights"])]
+                    if name == "attraction"
+                    else [dense["town"]]
+                )
+                elements += [
+                    {
+                        "type": "node",
+                        "id": (800_000 if name == "attraction" else 810_000) + n,
+                        "lat": round(points[near].lat + 0.004 + n * 0.0002, 6),
+                        "lon": points[near].lon,
+                        "tags": {key: "town" if name == "settlement" else values[0], "name": what},
+                    }
+                    for n, what in enumerate(named)
+                ]
             body = json.dumps(
                 {
                     "version": 0.6,
@@ -283,6 +311,45 @@ def synthetic_recordings(track: Path, request: dict, out: Path, every_km: float)
             path.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
             written += 1
     return written
+
+
+def lookup_recordings(track: Path, entry: dict, out: Path) -> None:
+    """The answers a lookup of ``entry``'s name meets: its article, or the map's one object.
+
+    The place is about 450 m off the track. Beside an article the map names
+    another thing, as it does on a real one.
+    """
+    points = load_track(track).points
+    index = TrackIndex(points)
+    at = min(range(len(points)), key=lambda i: abs(index.distances_m[i] - entry["at_km"] * 1000))
+    where = {"lat": round(points[at].lat + 0.004, 6), "lon": round(points[at].lon, 6)}
+    pages: dict[str, Any] = {}
+    element = {"type": "node", "id": 900_000 + at, **where, "tags": entry.get("tags") or {}}
+    if entry.get("article"):
+        page = {"pageid": entry["article"], "title": entry["name"], "coordinates": [where]}
+        pages = {"query": {"pages": {str(entry["article"]): {**page, "index": 1}}}}
+        (article,) = article_places(pages, "en", index)
+        query = around_query(article)
+        element["tags"] = {"natural": "cliff", "name": "A name the map has beside it"}
+    else:
+        boxes = track_segments(points, index.distances_m, LOOKUP_REACH_M, DEFAULT_SEGMENT_KM)
+        query = name_query(entry["name"], [segment.box for segment in boxes])
+        element["tags"] = {**element["tags"], "name": entry["name"]}
+    for service, key, body in (
+        ("prefetch", search_url("en", entry["name"]), pages),
+        ("overpass", query, {"version": 0.6, "elements": [element]}),
+    ):
+        attempt = {
+            "status": 200,
+            "body": json.dumps(body, ensure_ascii=False),
+            "fetched_at": SYNTHETIC_AT,
+            "content_type": "application/json",
+        }
+        made = "synthetic: a place looked up by name (scripts/testing/dry_run.py)"
+        document = recording(service, key, [attempt], SYNTHETIC_AT, made)
+        (out / recording_name(service, key)).write_text(
+            json.dumps(document, ensure_ascii=False), encoding="utf-8"
+        )
 
 
 # --- the chain -----------------------------------------------------------------------
@@ -401,14 +468,34 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
         return chain
     if discovery.get("synthetic") is not None:
         recordings = str(work / "recordings")
-        synthetic_recordings(REPO / track, request, Path(recordings), float(discovery["synthetic"]))
-        found = chain.call("find-places-along-route", track, recordings=recordings)
+        synthetic_recordings(
+            REPO / track,
+            request,
+            Path(recordings),
+            float(discovery["synthetic"]),
+            case.get("dense"),
+        )
+        # What is recorded is exact (D-24).
+        found = chain.call(
+            "find-places-along-route", track, "--query-form", "exact", recordings=recordings
+        )
     elif discovery.get("live"):
         found = chain.call("find-places-along-route", track, "--no-cache")
     else:
-        found = chain.call("find-places-along-route", track, recordings=discovery["recordings"])
+        found = chain.call(
+            "find-places-along-route",
+            track,
+            "--query-form",
+            "exact",
+            recordings=discovery["recordings"],
+        )
     if chain.stop(found):
         return chain
+    for entry in case.get("look_up") or []:
+        lookup_recordings(REPO / track, entry, Path(recordings))
+        looked_up = chain.call("look-up-place", "--name", entry["name"], recordings=recordings)
+        if chain.stop(looked_up):
+            return chain
     readings = chain.write("stops/readings.json", {"readings": case.get("readings") or []})
     if chain.stop(chain.call("resolve-stops", readings, input=readings)):
         return chain
@@ -431,6 +518,20 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
     selected = chain.call("select-variant", selection, input=selection)
     if chain.stop(selected):
         return chain
+    if case.get("change") is not None:
+        path = chain.write("input/change-draft.json", case["change"])
+        changed = chain.call("apply-change", path, input=path)
+        if chain.stop(changed):
+            return chain
+        if changed["data"]["stopped"]:
+            chain.stopped = {"seq": len(chain.steps), "command": changed["command"]}
+            return chain
+        selected = {"data": changed["data"]["selection"]}
+        variant = next(
+            v
+            for v in changed["data"]["proposal"]["variants"]
+            if v["variant_id"] == selected["data"]["variant_id"]
+        )
     queried = {}
     for day in variant["days"]:
         for stop in day["stops"]:
@@ -484,7 +585,7 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
 
 
 _DAY_HEADING = re.compile(r"^\*\*Day (\d+)\*\*")
-_PART_MARK = re.compile(r"\s*\*\((?:before|after) the ride\)\*$")
+_PART_MARK = re.compile(r"(?:\s*\*\((?:(?:before|after) the ride|\d+ places?)\)\*)+$")
 
 
 def shown_stops(view: str) -> list[tuple[int, str]]:
@@ -714,7 +815,7 @@ def feasible_splits(run: grade_run.Run, track: Path) -> dict | None:
         if candidates_row
         else []
     )
-    pacing = trip_pacing(request, buffer_minutes=None)
+    pacing = trip_pacing(request)
     view = route_view(run.json(bins_row["path"]).get("bins") or [], pacing.speed, overnight)
     ends = day_ends(view, overnight_areas(view, discovered_places))
     feasible, total, first = 0, 0, None
@@ -866,7 +967,7 @@ def figures(chain: Chain, spec: dict) -> dict[str, dict]:
     out["buffer_h"] = _figure(
         pacing.get("buffer_h", (pacing.get("buffer") or {}).get("buffer_h")),
         True,
-        "DEFAULT_BUFFER_H: the script passes no --buffer-minutes, so the default is what is read.",
+        "DEFAULT_BUFFER_H: the request holds no buffer, so the default is what is read.",
     )
 
     breaks = [
@@ -1063,7 +1164,6 @@ def dry_run(
             chain = run_case(spec, case, work / case["id"], discovery)
             if discovery.get("live"):
                 # Live once: the first case's answers are what every later one reads.
-                record_responses = _script("testing/record_responses")
                 keep = keep or work / "kept"
                 with contextlib.redirect_stdout(io.StringIO()):
                     record_responses.main([chain.run, "--out", str(keep)])

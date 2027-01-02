@@ -89,7 +89,7 @@ FIELD_HELP_SHORT = (
 FIELD_EXAMPLES = {
     "propose-stages": "variants.*.days.*.finish_time",
     "query-stages": "variant.days.*.stops.*.name",
-    "schema": "schema.$defs.DayPlan.properties (with --model plan)",
+    "schema": "models.plan.schema.$defs.DayPlan.properties (with --model plan)",
     "query-local-facts": "chains.Biedronka (with the country PL)",
 }
 

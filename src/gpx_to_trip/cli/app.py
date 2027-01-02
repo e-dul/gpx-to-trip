@@ -38,12 +38,12 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from pydantic import ValidationError
-
 from gpx_to_trip import __version__
 from gpx_to_trip.cli import adjust as cli_adjust
+from gpx_to_trip.cli import change as cli_change
 from gpx_to_trip.cli import deliverables as cli_deliverables
 from gpx_to_trip.cli import local_facts as cli_local_facts
+from gpx_to_trip.cli import look_up as cli_look_up
 from gpx_to_trip.cli import merge_research as cli_merge_research
 from gpx_to_trip.cli import places as cli_places
 from gpx_to_trip.cli import plan as cli_plan
@@ -65,15 +65,13 @@ from gpx_to_trip.cli.parsing import (
 )
 from gpx_to_trip.cli.short import short, widened
 from gpx_to_trip.constants.network import ENVIRONMENT
-from gpx_to_trip.gpx_io import GpxError
-from gpx_to_trip.recorded import RecordingMissing
+from gpx_to_trip.refusals import attempted
 from gpx_to_trip.runs import RunClosedError, open_run
 from gpx_to_trip.types.result import (
     EXIT_CHECKS_FAILED,
     EXIT_INPUT_ERROR,
     EXIT_OK,
     Issue,
-    Refusal,
     Result,
 )
 from gpx_to_trip.utils.output import dumps
@@ -147,42 +145,7 @@ def _closed_run_refusal(args: argparse.Namespace) -> Result | None:
 
 def _dispatch(args: argparse.Namespace) -> Result:
     """Run the subcommand's handler, turning what it raises into a refusal."""
-    command = args.command
-    try:
-        result = args.handler(args)
-    except GpxError as exc:
-        result = Result.input_error(command, "invalid_gpx", str(exc))
-    except Refusal as exc:
-        result = Result.input_error(command, exc.code, exc.message, exc.detail)
-    except ValidationError as exc:
-        result = Result.input_error(
-            command,
-            "invalid_plan",
-            f"The input does not match the expected structure: {exc}",
-        )
-    except FileNotFoundError as exc:
-        result = Result.input_error(command, "not_found", str(exc))
-    except FileExistsError as exc:
-        result = Result.input_error(command, "target_exists", str(exc))
-    except RunClosedError as exc:
-        # Refused at the write (D-47), so the envelope says which rule stopped
-        # it rather than reporting a generic bad input.
-        result = Result.input_error(command, "run_closed", str(exc))
-    except RecordingMissing as exc:
-        # A hole in a test's recordings, never a failed category or fetch (D-100).
-        result = Result.input_error(
-            command,
-            "recording_missing",
-            str(exc),
-            detail={"service": exc.service, "recordings": str(exc.directory)},
-        )
-    except OSError as exc:
-        # Unwritable directories, full disks, read-only filesystems. Without
-        # this the process would exit on a traceback and print no JSON at all.
-        result = Result.input_error(command, "io_error", str(exc))
-    except ValueError as exc:
-        result = Result.input_error(command, "invalid_input", str(exc))
-    return result
+    return attempted(args.command, lambda: args.handler(args))
 
 
 def _run_dir(args: argparse.Namespace) -> Path | None:
@@ -268,12 +231,13 @@ HELP = frozenset({"-h", "--help"})
 COMMAND_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Open the run, take the request (§0, §1)", ("new-run", "save-request", "query-request")),
     ("Inspect the route (§2)", ("inspect-route",)),
-    ("Discover places (§3)", ("find-places-along-route", "query-places")),
+    ("Discover places (§3)", ("find-places-along-route", "query-places", "look-up-place")),
     (
         "Resolve what the rider named (§3.1)",
         ("resolve-stops", "save-stop-candidates", "settle-stop"),
     ),
     ("Propose stages and choose one (§4)", ("propose-stages", "select-variant", "query-stages")),
+    ("Take a rider's answer to a new proposal (§4.1, §10)", ("apply-change",)),
     (
         "Ask the rider, research (§4.1, §5)",
         (
@@ -313,7 +277,9 @@ carried out; 3: the checks ran and did not pass.
 Network: find-places-along-route sends the route's coordinates to a public
 Overpass server (data (c) OpenStreetMap contributors, ODbL);
 prefetch-references and save-research-plan fetch the candidates' own
-Wikipedia and website pages. Every other command is offline.
+Wikipedia and website pages; look-up-place sends a place's name to Wikipedia
+and, where no article has it, to that Overpass server with the route's area.
+Every other command is offline.
 
 <command> --help for a command's arguments; <command> --help --verbose for
 what it reads, writes and implements. docs/development/tools.md holds the
@@ -343,8 +309,10 @@ def _build_parser(verbose: bool = False) -> argparse.ArgumentParser:
     cli_route.add_subcommands(subparsers)
     cli_places.add_subcommands(subparsers)
     cli_query_places.add_subcommands(subparsers)
+    cli_look_up.add_subcommands(subparsers)
     cli_stop_candidates.add_subcommands(subparsers)
     cli_stages.add_subcommands(subparsers)
+    cli_change.add_subcommands(subparsers)
     cli_adjust.add_subcommands(subparsers)
     cli_research.add_subcommands(subparsers)
     cli_prefetch.add_subcommands(subparsers)
@@ -435,6 +403,8 @@ def _record_call(
             message=call.message,
             issue_codes=[issue.code for issue in seen.issues],
             args=_logged_arguments(args),
+            # The steps one call ran, each as its own command would say (D-122).
+            **({"steps": call.steps} if call.steps else {}),
             # The path a projection refused: the codes say that one was (D-02e).
             **({"refused_path": refused} if refused else {}),
             # A call answered from recordings says so, and which (D-100).

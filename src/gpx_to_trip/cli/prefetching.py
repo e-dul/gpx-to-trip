@@ -18,13 +18,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.constants.network import PREFETCH_ENVIRONMENT
+from gpx_to_trip.cli.support import contact_issues, pace_issues, shared_pace_of
+from gpx_to_trip.constants.network import PREFETCH_ENVIRONMENT, TTL_GEOSEARCH
 from gpx_to_trip.constants.research import PREFETCH
 from gpx_to_trip.models.prefetch import Geosearch, Prefetch, PrefetchedReference
 from gpx_to_trip.models.ranking import RankedPlace
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.prefetch.fetch import prefetch_all, store_homepage
+from gpx_to_trip.prefetch.fetch import prefetch_all, search_early, store_homepage
 from gpx_to_trip.prefetch.records import (
     fetch_entries,
     fetch_source,
@@ -33,6 +34,7 @@ from gpx_to_trip.prefetch.records import (
     prefetch_record,
 )
 from gpx_to_trip.recorded import from_environment
+from gpx_to_trip.response_cache import FileCache
 from gpx_to_trip.runs import Run
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.network import Carried, Earlier, Prefetched
@@ -42,6 +44,7 @@ __all__ = [
     "WrittenPrefetch",
     "earlier_in_run",
     "local_facts_of",
+    "search_ahead",
     "switched_off",
     "write_prefetch",
 ]
@@ -61,6 +64,7 @@ class WrittenPrefetch:
     def message(self, candidates: int) -> str:
         d = self.document
         searches = d.geosearches
+        cached = sum(g.cached_at is not None for g in searches)
         return (
             f"Prefetched {d.made} references for {candidates} candidates in {d.elapsed_s:.1f} s, "
             f"{d.failed} failed"
@@ -68,7 +72,8 @@ class WrittenPrefetch:
             + (f", {d.refused} refused by a server" if d.refused else "")
             + (
                 f"; {len(searches)} geosearched, "
-                f"{sum(g.outcome == 'accepted' for g in searches)} found an article."
+                f"{sum(g.outcome == 'accepted' for g in searches)} found an article"
+                + (f", {cached} answered from the cache." if cached else ".")
                 if searches
                 else "."
             )
@@ -123,69 +128,90 @@ def write_prefetch(
     skipped: list[str],
     parameters: dict[str, Any],
     research_plan: str | None = None,
+    planner_waits: bool = True,
 ) -> WrittenPrefetch:
     """Fetch ``places``' references the run does not hold yet, and record the call (D-80).
 
     Pages and geosearches an earlier call answered are carried, each entry
     naming the call it came from; a brand homepage the store covers is left
     (rule 7). The sources are numbered in the order the fetches were planned.
+    Without ``planner_waits`` its searches give way to another command's (D-80b).
     """
     earlier, held, sources_before = earlier_in_run(run)
     started = time.perf_counter()
-    done = _fetch(places, lang, geosearch, earlier, store_homepage(local_facts_of(run)))
+    done = _fetch(
+        run,
+        places,
+        lang,
+        geosearch,
+        earlier,
+        store_homepage(local_facts_of(run)),
+        planner_waits,
+    )
     elapsed = round(time.perf_counter() - started, 3)
-    number = run.next_number(PREFETCH, directory="workers")
     names = {p.ref: p.name for p in places}
-    entries, sources = _store_fetches(run, done, number, names, held, sources_before)
-    geosearches = _store_geosearches(run, done, number, held)
-    document = prefetch_record(
-        done,
-        entries,
-        sources,
-        geosearches,
-        number=number,
-        run_id=run.run_id,
-        created_at=datetime.now(UTC),
-        ranking=ranking,
-        ranking_version=ranking_version,
-        research_plan=research_plan,
-        skipped=skipped,
-        elapsed_s=elapsed,
-    )
-    entries = document.fetched
-    written = run.write_document(
-        PREFETCH,
-        document.model_dump(mode="json"),
-        directory="workers",
-        parameters=parameters,
-        derived_from=[
-            ranking,
-            *([research_plan] if research_plan else []),
-            *dict.fromkeys(
-                path for e in entries if not e.carried_from for path in (e.raw, e.text) if path
-            ),
-            *(g.raw for g in geosearches if g.raw),
-            *dict.fromkeys(e.carried_from for e in entries if e.carried_from),
-        ],
-    )
+    # Two calls of one run can end together, as a day's two parts do.
+    with run.numbered_alone():
+        number = run.next_number(PREFETCH, directory="workers")
+        entries, sources = _store_fetches(run, done, number, names, held, sources_before)
+        geosearches = _store_geosearches(run, done, number, held)
+        document = prefetch_record(
+            done,
+            entries,
+            sources,
+            geosearches,
+            number=number,
+            run_id=run.run_id,
+            created_at=datetime.now(UTC),
+            ranking=ranking,
+            ranking_version=ranking_version,
+            research_plan=research_plan,
+            skipped=skipped,
+            elapsed_s=elapsed,
+        )
+        entries = document.fetched
+        written = run.write_document(
+            PREFETCH,
+            document.model_dump(mode="json"),
+            directory="workers",
+            parameters=parameters,
+            derived_from=[
+                ranking,
+                *([research_plan] if research_plan else []),
+                *dict.fromkeys(
+                    path for e in entries if not e.carried_from for path in (e.raw, e.text) if path
+                ),
+                *(g.raw for g in geosearches if g.raw),
+                *dict.fromkeys(e.carried_from for e in entries if e.carried_from),
+            ],
+        )
     return WrittenPrefetch(
         document,
         written.path,
         written.relative,
         names,
         lang,
-        prefetch_issues(document.made, document.failed, entries),
+        [
+            *prefetch_issues(document.made, document.failed, entries),
+            *contact_issues(run, sent=document.made > 0),
+            *pace_issues(run, done.pace_alone),
+        ],
     )
 
 
 def _fetch(
+    run: Run,
     places: list[RankedPlace],
     lang: str,
     geosearch: set[str],
     earlier: Earlier,
     homepage: Callable[[RankedPlace, str], str | None],
+    planner_waits: bool,
 ) -> Prefetched:
-    """The places' references fetched; a replay answers in place of the HTTP call (D-100)."""
+    """The places' references fetched, a geosearch from the cache beside the runs where it holds it.
+
+    A replay answers in place of the HTTP call, the cache off (D-100).
+    """
     replay = from_environment()
     if replay is not None:
         return prefetch_all(
@@ -198,7 +224,42 @@ def _fetch(
             earlier=earlier,
             homepage=homepage,
         )
-    return prefetch_all(places, lang=lang, geosearch=geosearch, earlier=earlier, homepage=homepage)
+    return prefetch_all(
+        places,
+        lang=lang,
+        geosearch=geosearch,
+        earlier=earlier,
+        homepage=homepage,
+        cache=_geosearch_cache(run),
+        shared=shared_pace_of(run),
+        planner_waits=planner_waits,
+    )
+
+
+def _geosearch_cache(run: Run) -> FileCache:
+    """Wikipedia's answers to geosearches, kept beside the runs (D-80c)."""
+    return FileCache(run.path.parent / ".cache" / "wikipedia", ttl=TTL_GEOSEARCH)
+
+
+def search_ahead(
+    run: Run, places: list[RankedPlace], lang: str
+) -> tuple[dict[str, int], list[Issue]]:
+    """Geosearch ``places`` into the cache beside the runs, and nothing into the run (D-80c).
+
+    A replay has no cache to fill, so it searches for none (D-100).
+    """
+    if from_environment() is not None:
+        return {"searches": 0, "cached": 0, "answered": 0, "failed": 0}, []
+    done = search_early(places, lang=lang, cache=_geosearch_cache(run), shared=shared_pace_of(run))
+    return (
+        {
+            "searches": done.searches,
+            "cached": done.cached,
+            "answered": done.answered,
+            "failed": done.failed,
+        },
+        [*contact_issues(run, sent=done.sent > 0), *pace_issues(run, done.pace_alone)],
+    )
 
 
 def _store_geosearches(run: Run, done: Prefetched, number: int, held: dict) -> list[Geosearch]:

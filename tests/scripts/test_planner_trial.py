@@ -11,7 +11,6 @@ on records written by hand.
 from __future__ import annotations
 
 import asyncio
-import importlib.util
 import json
 import sys
 from contextlib import nullcontext
@@ -23,15 +22,7 @@ from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip import overpass
 from gpx_to_trip.prefetch import fetch
-
-_spec = importlib.util.spec_from_file_location(
-    "planner_trial", REPO_ROOT / "scripts" / "testing" / "planner_trial.py"
-)
-planner_trial = importlib.util.module_from_spec(_spec)
-sys.modules["planner_trial"] = planner_trial
-_spec.loader.exec_module(planner_trial)
-restart_summary = planner_trial.restart_summary
-replay_scenario = planner_trial.replay_scenario
+from gpx_to_trip_tools import planner_trial, replay_scenario, restart_summary
 
 TRIALS = FIXTURES / "trials"
 SCENARIOS = FIXTURES / "scenarios"
@@ -168,13 +159,24 @@ def test_the_summary_lists_the_stops_of_the_selected_variant_or_of_each():
 
 def test_the_step_is_the_last_call_that_moved_the_run():
     calls = [
-        {"command": "propose-stages", "exit_code": 0},
-        {"command": "save-plan", "exit_code": 1},
-        {"command": "append-note", "exit_code": 0},
-        {"command": "query-research", "exit_code": 0},
+        {"kind": "tool_call", "command": "propose-stages", "exit_code": 0},
+        {"kind": "tool_call", "command": "save-plan", "exit_code": 1},
+        {"kind": "tool_call", "command": "append-note", "exit_code": 0},
+        {"kind": "tool_call", "command": "query-research", "exit_code": 0},
     ]
     assert restart_summary.step(calls) == "§4 Propose stages"
     assert restart_summary.step([]) is None
+    # A call that ran several steps is at the last that succeeded.
+    steps = [
+        {"command": "select-variant", "exit_code": 0},
+        {"command": "rank-candidates", "exit_code": 3},
+    ]
+    inside = {"kind": "tool_call", "command": "apply-change", "exit_code": 3, "steps": steps}
+    assert restart_summary.step([*calls, inside]) == "§4 Propose stages"
+    steps.pop()
+    calls.append({"kind": "tool_call", "command": "rank-candidates", "exit_code": 0})
+    assert restart_summary.step(calls) == "§4.1 Ask the rider before research"
+    assert restart_summary.step([*calls, inside]) == "§4 Propose stages"
 
 
 def test_the_summarys_revision_is_its_files_digest():
@@ -1146,3 +1148,28 @@ def test_a_checklist_item_tied_to_the_stop_of_the_named_line_counts(tmp_path):
     plan["verification_tasks"].append({"day": 1, "text": "Check the tower.", "stop": "Wieża"})
     (tmp_path / "plans" / "plan-v1.json").write_text(json.dumps(plan), encoding="utf-8")
     assert planner_trial.checklist_stop(tmp_path, {"day": 1, "text": "Milicz"}, [])
+
+
+@pytest.mark.parametrize(
+    ("items", "met"),
+    [
+        ([("Check that the palace is open on Saturday.", "Pałac Maltzanów")], True),
+        ([("Check that the palace is open on Saturday.", None)], False),
+        (
+            [
+                ("Check that the palace is open on Saturday.", "Pałac Maltzanów"),
+                ("No shop is mapped near the route until Milicz.", None),
+            ],
+            True,
+        ),
+    ],
+)
+def test_the_smoke_label_asks_for_the_palace_and_not_for_its_town(tmp_path, items, met):
+    """An item that names Milicz for another reason is tied to nothing, and rightly (smoke
+    run 20270101T105027Z-multi-day-short); an untied item about the palace still fails."""
+    smoke = FIXTURES / "smoke" / "multi-day-short" / "scenario.json"
+    labels = json.loads(smoke.read_text(encoding="utf-8"))["labels"]
+    (judge,) = [label["judge"] for label in labels if label["id"] == "milicz-item-tied"]
+    tasks = [{"day": 1, "text": text, "stop": stop} for text, stop in items]
+    run, state = _hand_run(tmp_path, [], {"verification_tasks": tasks})
+    assert planner_trial.checklist_stop(run, judge, state) is met

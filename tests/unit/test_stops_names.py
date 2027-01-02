@@ -55,3 +55,16 @@ def test_a_planned_stop_is_named_as_the_day_view_shows_it():
     assert planned_stop_name(town, lines) == "Sightseeing in Olkusz"
     assert planned_stop_name(climb, lines) == "Break at km 72.2"
     assert planned_stop_name(place, lines) == "Lewiatan (convenience shop)"
+
+
+def test_the_riders_word_stands_before_the_maps_name():
+    """D-83: «Fort remains (Relikty …)» without what it is; once where the two are the same."""
+    fort = PlannedStop(
+        name="Relikty założenia obronnego",
+        called="Fort remains",
+        what="historic=archaeological_site",
+    )
+    shop = PlannedStop(name="Biedronka", called="biedronka", what="shop=supermarket")
+
+    assert planned_stop_name(fort, {}) == "Fort remains (Relikty założenia obronnego)"
+    assert planned_stop_name(shop, {}) == "Biedronka (supermarket)"

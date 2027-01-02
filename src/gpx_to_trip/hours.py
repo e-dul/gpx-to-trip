@@ -518,43 +518,6 @@ def read_place(
     )
 
 
-def hours_sentence(reading: StopHours | None, research_ids: Sequence[str] = ()) -> str:
-    """What a stop's note says about its place's mapped hours.
-
-    Said on every reading, including unknown. A note that mentions the hours
-    only when they are inconvenient leaves a reader unable to tell a place
-    checked and open from one never checked at all.
-
-    The reading is of the mapped ``opening_hours`` alone. Where research
-    sources stand behind the stop, the note names them, so an unknown mapped
-    value does not read as the run knowing nothing (a recorded run: a verified
-    opening sat beside "Its opening hours are unknown here").
-    """
-    if reading is None:
-        return ""
-    research = (
-        f" Research sources for this stop, which this reading does not read: "
-        f"{', '.join(research_ids)}."
-        if research_ids
-        else ""
-    )
-    if reading.reading == "unknown":
-        return (
-            f" Its mapped opening hours are unknown: {reading.reason} That is the normal "
-            "case and not a sign the place is shut." + research
-        )
-    if reading.reading == "open":
-        return (
-            f" Its mapped hours have it open when the rider arrives: "
-            f"{reading.reason}. Mapped, not verified -- a crowd-sourced time is a lead." + research
-        )
-    return (
-        f" Its mapped hours say it is shut when the rider arrives: "
-        f"{reading.reason}. Mapped, not verified: the value may be wrong, and it is a lead "
-        "to settle rather than a closure established." + research
-    )
-
-
 def shut_issue(name: str | None, place: Place, reading: StopHours, document: str = "") -> Issue:
     """One finding per stop whose place the run's own data says is shut then."""
     return Issue(

@@ -146,8 +146,11 @@ Workers run concurrently because delegating twice does that; nothing schedules t
 
 ### 4.5 Implementation boundaries
 
-- Do not build a custom agent loop for the initial demonstration.
-- Do not introduce an Agent SDK application or LangGraph initially.
+- The core runs no agent loop and calls no model. The planner runs as the
+  `/plan-trip` skill, in a front end over the Agent SDK, or as code that takes
+  the procedure's steps, outside the core (D-111).
+- Code that takes the procedure's steps is plain Python, with Pydantic AI for
+  the decisions a language model makes; LangGraph only where that falls short.
 - Keep core Python logic and artifact formats independent of Claude.
 - Keep Claude-specific entry points, worker definitions, and configuration in
   `.claude/`.
@@ -224,18 +227,19 @@ by its bare id; the table below says which file holds it, and
 
 | File | Topic | Decisions |
 |---|---|---|
-| [tools.md](tools.md) | Tools and the envelope | 14 |
+| [tools.md](tools.md) | Tools and the envelope | 15 |
 | [runs.md](runs.md) | Runs and their documents | 14 |
 | [route.md](route.md) | The route and its terrain | 5 |
 | [places.md](places.md) | Place discovery | 14 |
 | [ranking.md](ranking.md) | Ranking and the prefetch | 8 |
 | [research.md](research.md) | The research plan, its budget and the days | 9 |
-| [workers.md](workers.md) | Research workers, their sources and claims | 11 |
+| [workers.md](workers.md) | Research workers, their sources and claims | 12 |
 | [request.md](request.md) | The request | 13 |
 | [stages.md](stages.md) | Stages and the day's schedule | 13 |
 | [stops.md](stops.md) | A day's stop time and the merge | 9 |
 | [placement.md](placement.md) | A stop at a place | 10 |
 | [validation.md](validation.md) | Validation and the report | 7 |
+| [web-ui.md](web-ui.md) | The web UI | 11 |
 
 | Id | Decision | File |
 |---|---|---|
@@ -268,7 +272,7 @@ by its bare id; the table below says which file holds it, and
 | D-16 | The report's §9 obligations are carried by a template, and audited | [validation.md](validation.md) |
 | D-17 | A worker's output enters a run only through `save-worker-result` | [workers.md](workers.md) |
 | D-18 | Everything from outside is data, and bounded where it arrives | [tools.md](tools.md) |
-| D-19 | Research searches OSM-derived names only, for now | [ranking.md](ranking.md) |
+| D-19 | What the rider wrote is not sent, except the name of a place looked up | [ranking.md](ranking.md) |
 | D-20 | Overpass answers are cached locally once believed, and a hit says how old it is | [places.md](places.md) |
 | D-21 | Every Overpass query is its own event in the run log | [places.md](places.md) |
 | D-22 | A discovery pass is a numbered call, and a second search destroys nothing | [places.md](places.md) |
@@ -338,6 +342,8 @@ by its bare id; the table below says which file holds it, and
 | D-80c | A linkless sight is geosearched, and matched by a name rule | [ranking.md](ranking.md) |
 | D-81 | The rider's preferences are one submodel, each field saying who reads it | [request.md](request.md) |
 | D-83 | A settlement is a category that labels the route, not a service | [places.md](places.md) |
+| D-83a | A town a stop line names is a field of its own, matched among its places | [places.md](places.md) |
+| D-83b | A stop may list the places to see during it, or be time in a dense area | [places.md](places.md) |
 | D-84 | Discovery searches a first pass; the request fetches the rest, and an unfetched category is not searched | [places.md](places.md) |
 | D-84a | A pass carries what it answered, and says what it did not search | [places.md](places.md) |
 | D-85 | One merge of marks places a day's stops, whichever rule produced them | [stops.md](stops.md) |
@@ -366,6 +372,20 @@ by its bare id; the table below says which file holds it, and
 | D-108 | §7 is code's figures across the days and the planner's judgement, shown with the plan | [validation.md](validation.md) |
 | D-109 | Research belongs to the place, for the whole trip | [research.md](research.md) |
 | D-110 | A climb runs from a low to a top of 20 m prominence, cut at level road, listed by gain times its steepest grade | [route.md](route.md) |
+| D-111 | The web UI lives in `web/`, and the core never depends on it | [web-ui.md](web-ui.md) |
+| D-112 | The web UI's server is FastAPI, run by uvicorn | [web-ui.md](web-ui.md) |
+| D-113 | What the web UI shows is a function of what the run holds | [web-ui.md](web-ui.md) |
+| D-114 | The web UI's client is React with TypeScript, built with Vite | [web-ui.md](web-ui.md) |
+| D-115 | The web UI serves one user on one machine | [web-ui.md](web-ui.md) |
+| D-116 | A message in the web UI is what ends the planner's turn | [web-ui.md](web-ui.md) |
+| D-117 | The web UI draws the route the planner's last message left | [web-ui.md](web-ui.md) |
+| D-118 | The map's background is OpenStreetMap's tiles, on by default | [web-ui.md](web-ui.md) |
+| D-119 | A message is taken when no turn runs and it answers the newest question | [web-ui.md](web-ui.md) |
+| D-120 | The web UI holds the launcher's session, taken up again by the rider | [web-ui.md](web-ui.md) |
+| D-121 | A trip starts in the web UI from a track file and a sentence | [web-ui.md](web-ui.md) |
+| D-122 | A rider's answer goes to a new proposal in one call | [tools.md](tools.md) |
+| D-123 | A place the rider names and the pass lacks is looked up, and becomes a place of the run | [places.md](places.md) |
+| D-124 | A source the worker writes quotes the line that settles its claim | [workers.md](workers.md) |
 
 ## 10. Retired ids
 

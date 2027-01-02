@@ -143,6 +143,10 @@ class Result:
     # unable to say which run it belongs to. Set in one place, after the
     # handler returns, so no handler can forget it.
     run_id: str | None = None
+    # The steps a call ran where it ran several, for its event alone: each
+    # one's command, status, exit code, time and issue codes (D-122). Not part
+    # of the envelope, whose keys are the same for every command.
+    steps: list[dict[str, Any]] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """The response body.

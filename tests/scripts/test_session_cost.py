@@ -2,18 +2,11 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 
 import pytest
-from helpers.paths import REPO_ROOT
 
-_SCRIPT = REPO_ROOT / "scripts" / "measure" / "session_cost.py"
-_spec = importlib.util.spec_from_file_location("session_cost", _SCRIPT)
-cost = importlib.util.module_from_spec(_spec)
-sys.modules["session_cost"] = cost
-_spec.loader.exec_module(cost)
+from gpx_to_trip_tools import session_cost as cost
 
 
 def _call(message_id, model, *, fresh=0, output=0, read=0, write_5m=0, write_1h=0):
@@ -94,6 +87,37 @@ def test_a_model_with_no_price_leaves_the_total_unknown_not_zero(tmp_path):
     assert spends[("session", "some-other-model")].output == 1000
     assert cost.total(spends) is None
     assert "unknown" in cost.render(transcript, spends)
+
+
+def test_each_turn_has_its_own_cost_and_one_with_no_price_is_unknown(tmp_path):
+    transcript = tmp_path / "s.jsonl"
+    _write(
+        transcript,
+        [
+            _call("m1", "claude-sonnet-5-5", fresh=1_000_000),
+            _call("m1", "claude-sonnet-5-5", fresh=1_000_000, output=1_000_000),
+            _call("m2", "some-other-model", output=1000),
+            _call("m3", "<synthetic>"),
+        ],
+    )
+    _write(
+        tmp_path / "s" / "subagents" / "agent-a.jsonl",
+        [_call("w1", "claude-haiku-5-5", output=1000)],
+    )
+
+    costs = cost.turn_costs(transcript)
+
+    assert costs == {"m1": pytest.approx(12.00), "m2": None, "m3": 0.0}
+
+
+def test_a_turn_with_no_token_leaves_the_total_known(tmp_path):
+    transcript = tmp_path / "s.jsonl"
+    _write(
+        transcript,
+        [_call("m1", "claude-sonnet-5-5", fresh=1_000_000), _call("m2", "<synthetic>")],
+    )
+
+    assert cost.total(cost.session_cost(transcript)) == pytest.approx(2.00)
 
 
 def test_a_missing_transcript_exits_2(tmp_path, capsys):

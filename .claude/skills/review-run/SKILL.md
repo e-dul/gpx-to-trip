@@ -62,9 +62,11 @@ In this order, each section present even when empty ("none").
 3. **Coverage of the slice**: the slice the run closes — the active one's
    file, or for a closed slice its text at the commit docs/plan/history.md
    names. One row per task or batch whose outcome a run can show: what it
-   built, what in this run reads it (a call, a document, a figure, a line
-   of the dialogue), and the outcome — *met*, *not met*, *partial* or *not
-   exercised*. A *not met* or *partial* row is also an issue in § 2.
+   built, what in this run reads it (a call, a document, a figure, a line of
+   the dialogue), and the outcome — *met*, *not met*, *partial* or *not
+   exercised*. A task that says its effect is unproven until a live run
+   (AGENTS.md § Working approach) has its claim checked here. A *not met* or
+   *partial* row is also an issue in § 2.
 4. **The owner's feedback**: left empty for the owner, as
    `- ` lines. Read it before the review is closed; a point there that is
    not yet an issue becomes one.
@@ -80,7 +82,7 @@ In this order, each section present even when empty ("none").
    prevented is an issue.
 7. **Missing tools**: where the planner worked around a missing command (a
    file read or a search where a `query-*` command answers, a script over a
-   run document, a figure worked out by hand, a loop in `run_stats`'
+   run document, which `transcript_stats --scripts` lists and counts, a figure worked out by hand, a loop in `run_stats`'
    *Repeated calls*), and what the owner or this review did by hand that a
    script could do. Each with how often, and what the tool would replace. A
    figure from the planner's script that reached the rider, the plan or the

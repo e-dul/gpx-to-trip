@@ -7,13 +7,21 @@ resupply and overnight areas, checked by code.
 ![A three-day plan on the Velo Dunajec track: the request, the research workers, validation, the rider page, and a correction](docs/media/demo.gif)
 
 *Rendered from the session transcript of a live Claude Code run; the rider is
-a model given a brief; shortened and sped up. The planning session took 22 minutes.*
+a model given a brief; shortened and sped up. The planning session took 22 minutes.
+It shows the terminal; the planner also runs behind [a page in the browser](#on-the-page-experimental).*
 
 > **Experimental.** A plan may contain errors, omissions, outdated information
 > and inaccurate estimates. Verify route access and rideability, opening
 > hours, resupply, overnight arrangements and timing yourself before you ride.
 > Sources and validation do not guarantee correctness, availability or
 > safety. A plan is a planning aid, not a confirmed itinerary.
+
+> **Privacy.** Planning a trip sends your GPX track, or data derived from it,
+> to external services: an OpenStreetMap Overpass server, Wikipedia and
+> Wikidata, the websites of places along the route, web search, and Anthropic,
+> which runs the Claude models. A track can show where you live. See
+> [What is shared with external services](#what-is-shared-with-external-services)
+> before you plan with a private one.
 
 ## What it does
 
@@ -94,7 +102,7 @@ steadier routine:
 - a specification of requirements and decisions, each change checked against
   it;
 - work in slices, each with a *Done when* stated before it is built;
-- about 3,600 offline tests and CI on every push;
+- about 4,500 offline tests, 105 more of the page, and CI on every push;
 - replays of recorded runs to see what a change alters;
 - smoke runs, live planning sessions where a model plays the rider from a
   brief, checked against labels.
@@ -106,27 +114,63 @@ in the repository, and about 50 more in separate smoke runs.
 
 You need:
 
+- Linux, macOS, or Windows through WSL 2; developed and tested on Linux only;
 - Python 3.12 or newer and [uv](https://docs.astral.sh/uv/);
-- [Claude Code](https://docs.claude.com/en/docs/claude-code), logged in: the
-  planner and its workers run in it, and its usage is billed to your account;
-- on Linux, [bubblewrap](https://github.com/containers/bubblewrap), for the
-  launcher's sandbox (Claude Code's sandboxing documentation);
+- Node 18.19 or newer, for the page;
+- [Claude Code](https://code.claude.com/docs/en/setup), signed in
+  ([Signing in to Claude](#signing-in-to-claude)): the planner and its workers
+  run in it, and its usage is billed to your account;
+- on Linux and WSL 2, the two programs Claude Code's sandbox uses:
+  `sudo apt-get install bubblewrap socat` on Debian or Ubuntu. Ubuntu may need
+  one more step ([The sandbox on Ubuntu](#the-sandbox-on-ubuntu)); macOS needs
+  nothing;
 - `GPX_TO_TRIP_CONTACT` set to your own e-mail address or a URL. The
   package sends no address of its own: every request to OpenStreetMap's
   Overpass, Wikipedia, Wikidata and the places' websites names yours in its
   User-Agent, as their operators ask. Without it, Wikimedia counts the
   client as unidentified and allows it 10 requests a minute, so some of a
-  run's summaries can fail to fetch.
+  run's summaries can fail to fetch; the run warns of it once.
 
 ```bash
 git clone https://github.com/e-dul/gpx-to-trip.git
 cd gpx-to-trip
 uv sync
+```
+
+### On the page (experimental)
+
+The planner runs behind a page on your machine, with the route, the day being
+planned and the reports beside the chat:
+
+```bash
+npm --prefix web/client ci && npm --prefix web/client run build   # once, and after an update
+export GPX_TO_TRIP_CONTACT=you@example.com
+uv run --package gpx-to-trip-web gpx-to-trip-web                  # then open http://127.0.0.1:8710
+```
+
+Choose a track or add your own GPX file, write a sentence about the ride, and
+start; then answer the planner's questions in the chat. The demo's request, for
+the track `multi-day`:
+
+```text
+Plan this track over three days. Start at 09:00, except on Day 1 when I can leave at 11:00. Prefer around 70 km per day, never exceed 90 km, and leave time for historic sites.
+```
+
+[docs/development/ui.md](docs/development/ui.md) says what the page does and how
+closed runs are played back.
+
+### In the terminal
+
+The same planner, in a Claude Code session:
+
+```bash
 export GPX_TO_TRIP_CONTACT=you@example.com
 scripts/runtime/plan_trip.sh       # --model and --effort optional: Sonnet at high by default
 ```
 
-Then, in the session it opens, the demo's request:
+The first time, Claude Code asks whether you trust this folder, with *No, exit*
+selected: choose *Yes* to go on. Then, in the session it opens, the same request
+after the command and the track:
 
 ```text
 /plan-trip @example/multi-day.gpx Plan this track over three days. Start at 09:00, except on Day 1 when I can leave at 11:00. Prefer around 70 km per day, never exceed 90 km, and leave time for historic sites.
@@ -141,6 +185,47 @@ the web but not your other Claude Code sessions' transcripts, which makes
 each step cheaper than a session opened in an editor; where the sandbox
 cannot start, the session does not start. `/plan-trip` in any Claude
 Code session in this repository works too, without those limits.
+
+### The sandbox on Ubuntu
+
+Ubuntu can stop bubblewrap from starting, and then no trip starts. It does where
+`sysctl kernel.apparmor_restrict_unprivileged_userns` prints `1`. Allow it for
+bubblewrap alone, once:
+
+```bash
+sudo tee /etc/apparmor.d/bwrap > /dev/null <<'EOF'
+abi <abi/4.0>,
+include <tunables/global>
+
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+  include if exists <local/bwrap>
+}
+EOF
+sudo systemctl reload apparmor
+```
+
+`sysctl` still prints `1` afterwards. Only if the sandbox still does not start,
+lift the restriction for every program until the next restart:
+
+```bash
+sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+```
+
+Both are from
+[Claude Code's manual](https://code.claude.com/docs/en/sandbox-troubleshooting#add-an-apparmor-profile-for-bubblewrap),
+which has the newest version.
+
+### Signing in to Claude
+
+Claude Code needs a paid Claude plan or a Claude Console account; the free plan
+does not include it. Run `claude` once and sign in with your own account. An API
+key works too: [Claude Code's manual](https://code.claude.com/docs/en/authentication)
+says how to set up either.
+
+If `ANTHROPIC_API_KEY` is already set in your shell, the page uses it without
+asking, and trips are billed to that key. Run `unset ANTHROPIC_API_KEY` first to
+use your subscription.
 
 [QuickStart.md](QuickStart.md) covers installing uv, running the tests, and
 using the deterministic tools on their own, without a model.
@@ -192,7 +277,7 @@ every file.
 
 ## Limitations
 
-What 1.0.0 does not do:
+What it does not do:
 
 - Plan routes. The track you give is the route, and it never changes it: no
   routes found, no detour routed to a stop off the track, no way around a
@@ -217,8 +302,9 @@ What a plan cannot promise:
 - Validation checks the plan against its own data and your limits, not
   against reality. The review of the whole trip is code's figures across the
   days with the planner's own judgement, not an independent audit.
-- The maps are drawn offline from the track and OpenStreetMap's places: no
-  basemap, nothing interactive.
+- The report's maps are drawn offline from the track and OpenStreetMap's
+  places: no basemap, nothing interactive. The map on the page moves and has a
+  background.
 
 What the project is:
 
@@ -232,6 +318,35 @@ Every report has a *Preparation and verification* checklist: what you
 check yourself before the ride, such as opening hours with no source for the
 date, or an area with no confirmed place to stay.
 
+## What is shared with external services
+
+This project has no server of its own: a run is stored on your machine.
+Planning still sends parts of the track, and data derived from it, to others.
+A service your machine contacts directly also sees your IP address, and each
+may keep what it receives under its own terms.
+
+| Service | What it receives | When |
+|---|---|---|
+| **An Overpass server** (OpenStreetMap data; by default `ovp.dresel.systems`, run by a third party) | coordinates of search areas that follow the whole route, its start and end included | place discovery (`find-places-along-route`) |
+| **Wikipedia and Wikidata** | which places are looked up; for a named sight with no link of its own, its coordinates | prefetch (`prefetch-references`, and `save-research-plan` for a place the rider added) |
+| **Wikipedia, then an Overpass server** | the name of a place you asked to visit that the search along the route did not find, and where needed the search areas along the route or the point where you said it is | a lookup by name (`look-up-place`) |
+| **The websites OpenStreetMap lists for places** | which of their pages is requested | prefetch, and the research workers |
+| **Web search, and the pages it finds** | searches about candidate places: names, towns, and what is checked, such as opening hours or a date | the research workers (`/plan-trip` only) |
+| **Anthropic**, through Claude Code | your messages and request, and the route and run data the agents open, which can include the GPX file itself | the whole `/plan-trip` session |
+| **OpenStreetMap's tile server** (`tile.openstreetmap.org`) | the area of the map on screen, which can show where the track is | the [web UI](docs/development/ui.md), while its map background is on (it is by default; `--no-tiles` or its box turns it off) |
+
+- The package's own requests also carry the contact you set in
+  `GPX_TO_TRIP_CONTACT`.
+- The research workers are instructed to search with the places'
+  OpenStreetMap or Wikipedia names and tags, not your words. No code enforces
+  this.
+- The planner is instructed to look up only a place's name, never your sentence,
+  a private address or a person. No code enforces this either.
+- The other commands make no network requests.
+
+To share less, cut the start and end of a private track before planning with
+it.
+
 ## Sources and attribution
 
 The package queries these sources:
@@ -239,19 +354,10 @@ The package queries these sources:
 - **OpenStreetMap**, through an [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) server (by default `ovp.dresel.systems`): the places along the route. [© OpenStreetMap contributors, Open Database License](https://www.openstreetmap.org/copyright); the reports and maps carry the attribution.
 - **Wikipedia page summaries**: what a place is. [Text under CC BY-SA 4.0](https://en.wikipedia.org/wiki/Wikipedia:Copyrights); the reports carry the attribution where a plan cites a summary.
 - **Wikidata entity data**: a place's identity and links. [CC0](https://www.wikidata.org/wiki/Wikidata:Licensing), no attribution required.
-- **Wikipedia geosearch**: the articles near a sight that has no Wikipedia or Wikidata link of its own. [Same terms as Wikipedia](https://en.wikipedia.org/wiki/Wikipedia:Copyrights).
+- **Wikipedia search and geosearch**: a place you named that OpenStreetMap's search by kind did not find, and the articles near a sight that has no Wikipedia or Wikidata link of its own. [Same terms as Wikipedia](https://en.wikipedia.org/wiki/Wikipedia:Copyrights).
 - **The websites OpenStreetMap lists for places**: the operator's own page, under its own terms.
 
 The package also ships local facts for Poland (`src/gpx_to_trip/data/local-facts/PL.json`): the Sunday trading ban and its exceptions from [zielonalinia.gov.pl](https://zielonalinia.gov.pl), and the shop chains' hours from [biedronka.pl](https://www.biedronka.pl) and [marketdino.pl](https://www.marketdino.pl). Each fact names its page and the date it was read; they are read from the file, never fetched during a run.
-
-Planning a trip sends data to third parties:
-
-- **Place discovery** (`find-places-along-route`) sends the route's coordinates to a third-party Overpass server.
-- **Prefetch** (`prefetch-references`, and `save-research-plan` for a place the rider added) fetches candidate places' own references from Wikipedia, Wikidata, and the websites OpenStreetMap lists for them. For a named sight with no Wikipedia or Wikidata link, it sends the candidate's coordinates to Wikipedia's geosearch. Those servers see which places are requested.
-- **Research workers** (`/plan-trip` only) search the web and open pages about candidate places. They are instructed to search with the places' OpenStreetMap names and tags, not your words; searches also carry what is being checked, such as a town, opening hours, or a date. No code enforces this.
-- **Claude Code** (`/plan-trip` only) sends what the agents read to the model provider: your messages and request, and the route and run data they open.
-
-The other commands make no network requests.
 
 Each report closes with a register of the sources the plan rests on, when each
 was retrieved, and what it informed. Third-party material stays under its own

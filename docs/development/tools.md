@@ -90,7 +90,9 @@ that document's path, and a path
 inside the run is relative to it. `--field` reads the whole data, the omitted
 paths included, and a key the view adds (`checks_passed`, `considered_count`)
 through `cli.short.widened`. A command's own cut is its `Shape` in `cli.short.SHAPES`;
-a command with none prints its data whole but for those two.
+a command with none prints its data whole but for those two. A `Shape` keeps
+what callers go on to ask for: a field left out costs a turn, one too many some
+bytes.
 
 ### Reading one figure: `--field`
 
@@ -155,7 +157,9 @@ uv run gpx-to-trip inspect-route example/multi-day.gpx --run runs/20261031T19224
 
 Each event holds the command, its arguments, how long it took, how large the
 response was, the status, and any issue codes — so a finished run shows what
-planning actually did, not only what it produced. Omit `--run` and the call
+planning actually did, not only what it produced. A call that ran several
+commands' steps lists them in `steps`; a reader asking which commands a run made
+goes through `runs.performed`, one measuring calls reads the events (D-122). Omit `--run` and the call
 simply goes unrecorded. A `--run` that is not a run directory gives you a
 `run_log_unwritable` warning, not a failed call.
 
@@ -181,17 +185,22 @@ records the call, narrows the response if the caller passed `--field`, and
 serialises it with `cli.parsing.emit`, returning the `exit_code`. Handlers
 never choose an exit code themselves.
 
-`cli.app` holds only what belongs to no one command: `main`, the exception
-mapping below, the event-log record every call goes through, and a
+`cli.app` holds only what belongs to no one command: `main`, the event-log record every call goes through, and a
 `_build_parser` that asks each `cli.<group>` module to register its own
 subcommands. A group module owns its parsers, its handlers, and the prose of
 its responses; `cli.parsing` holds the parser every group builds on --
 `emit`, `JsonArgumentParser`, `add_command`, the shared options
 (`add_run_option`, `add_places_option`, `add_bin_km_option`,
 `add_ascent_threshold_option`), and the `--field` projection
-(`add_field_option`, `project`) -- and `cli.support` what a handler reads a
-run through. Both are separate so a group can use them
-without importing the module that imports it.
+(`add_field_option`, `project`) -- `cli.support` the small pieces groups share, and
+`steps.reading` what a handler reads a run through. They are separate so a
+group can use them without importing the module that imports it.
+
+Eight commands are thin: `save-request`, `resolve-stops`, `save-stop-candidates`,
+`settle-stop`, `propose-stages`, `select-variant`, `rank-candidates` and
+`apply-change`, which runs the others' functions in order (D-122). The
+handler reads the agent's draft and calls a function of `steps/`, which reads the
+run, calls the core, writes the document and returns the `Result` (D-102).
 
 What is *not* in a group module is any rule. A handler parses its arguments,
 resolves its inputs through `runs`, calls the one core function that owns the
@@ -237,7 +246,9 @@ the run's newest of that kind, resolved through `run_inputs.document_read`, refu
 when it comes from outside the run where `runs._TOOL_WRITTEN_ROLES` says so,
 and recorded in the row's `derived_from` and in the response. A path written
 inside the draft would be a second statement of which version was read, and
-the one nothing resolves.
+the one nothing resolves. `apply-change` takes several commands' drafts in one,
+each part its command's own type and checked by its step's code, and names a stop
+line by its words, since a line the same draft adds has no id yet.
 
 **A revision runs the check its creation ran**, through the same core
 function: a save path with a weaker check is a way round the rule the compute
@@ -246,16 +257,22 @@ not the computation: a revision records the choice the computation exists to
 refuse to make.
 
 `schema` is the one subcommand that answers a question about the interface
-rather than about a trip. It takes no `--run`, for the same reason `--help` and
-`--version` do not: it describes the tool instead of doing planning work, so
-there is nothing about a run to record. Its `--model` uses `choices=sorted(MODELS)`,
+rather than about a trip, so it reads no run and works without one. Its `--run`
+is optional and only records the call, as on every calculation tool (D-92). Its `--model` uses `choices=sorted(MODELS)`,
 which makes an unknown name an argparse failure and so already an
 `invalid_arguments` response — no code of its own.
 It answers an outline of the model by the document's own paths (`outline`),
 one line a field, and keeps the JSON Schema in its data out of the short view,
-for `--field schema…` (D-92).
+for `--field models.<name>.schema…` (D-92). `--model` repeats: `models` holds
+each model by its name, a single one too.
 
-`main` translates exceptions into `Result.input_error` with a stable code:
+`refusals.shape_problems` words a pydantic `ValidationError` for whoever wrote
+the document: each field by its path, what was wrong and the value given or its
+length, without pydantic's own text (D-92). A command refusing a draft itself
+uses it through `refusals.unread`.
+
+`refusals.attempted` translates exceptions into `Result.input_error` with a stable
+code, for `main` and for each step `apply-change` runs:
 
 | Exception | Code |
 |---|---|

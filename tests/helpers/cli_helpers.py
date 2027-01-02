@@ -216,6 +216,7 @@ def _staged_run(
     overnight=None,
     extra=(),
     pins: dict[int, float] | None = None,
+    assumed: dict[str, str] | None = None,
     **request,
 ):
     """A run with a pass, the route-bins table built from it, and a request record.
@@ -223,7 +224,8 @@ def _staged_run(
     What propose-stages reads, built through the run's helpers rather than a
     planning run (D-61). ``pins`` maps a day to the kilometre the rider pins
     its night at: a locked line each, read as a day's end by resolve-stops
-    (D-103), so a split over more than one day is assessed in full.
+    (D-103), so a split over more than one day is assessed in full. ``assumed``
+    is the record's, for a value the planner supplied (D-42).
     """
     overnight = overnight or {}
     places = [
@@ -255,7 +257,7 @@ def _staged_run(
     )
     opened.write_revision(
         "request-record",
-        RequestRecord(request=trip, source="test").model_dump(mode="json"),
+        RequestRecord(request=trip, assumed=assumed or {}, source="test").model_dump(mode="json"),
         directory="input",
     )
     if pins:
@@ -278,6 +280,21 @@ def _staged_run(
         code, envelope = _run(capsys, "resolve-stops", str(readings), "--run", run)
         assert code == 0, envelope
     return run
+
+
+def _buffer_assumed(run: str, minutes: float) -> None:
+    """The run's request again with the trip's buffer the planner's: a new version (D-74)."""
+    opened = open_run(run)
+    row = opened.latest_document("request-record")
+    record = RequestRecord.model_validate_json((opened.path / row["path"]).read_text())
+    limits = record.request.limits.model_copy(update={"buffer_minutes": minutes})
+    again = record.model_copy(
+        update={
+            "request": record.request.model_copy(update={"limits": limits}),
+            "assumed": {**record.assumed, "limits.buffer_minutes": "the planner's"},
+        }
+    )
+    opened.write_revision("request-record", again.model_dump(mode="json"), directory="input")
 
 
 def _pin_line(day: int, km: float) -> str:

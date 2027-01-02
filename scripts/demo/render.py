@@ -66,7 +66,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import html
-import importlib.util
 import json
 import re
 import shutil
@@ -83,24 +82,7 @@ from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.report.map import report_maps, track_profile
 from gpx_to_trip.report.profile import profile_svg
 from gpx_to_trip.report.svg import map_svg
-
-
-def _script(path: str):
-    """Another script, by its path under `scripts/` without `.py`."""
-    name = path.rsplit("/", 1)[-1]
-    if name in sys.modules:
-        return sys.modules[name]
-    file = Path(__file__).resolve().parents[1] / f"{path}.py"
-    spec = importlib.util.spec_from_file_location(name, file)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-export_dialogue = _script("runtime/export_dialogue")
-pages = _script("inspect/pages")
-dev_page = _script("inspect/dev_page")
+from gpx_to_trip_tools import dev_page, export_dialogue, pages
 
 WIDTH, HEIGHT = 1280, 720
 FPS = 10

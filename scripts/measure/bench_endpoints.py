@@ -17,7 +17,7 @@ What it measures, and why each figure is here:
   question, however fast either is.
 - **Parity**, as the set of ``(osm_type, osm_id)`` each instance returns for
   one identical query. This is the figure the rotation decision rests on:
-  ``overpass_cache.cache_key`` hashes the endpoint, so making responses
+  ``response_cache.cache_key`` hashes the endpoint, so making responses
   interchangeable means taking the endpoint out of the key, and that is sound
   only where the sets agree.
 - **Latency**, per query, over ``--repeats`` attempts, reported as the median
@@ -86,7 +86,6 @@ import statistics
 import sys
 import time
 import urllib.error
-import urllib.request
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -98,9 +97,9 @@ from gpx_to_trip.constants.network import (
 )
 from gpx_to_trip.constants.places import CATEGORIES, Category
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.overpass import filter_count, http_transport
+from gpx_to_trip.overpass import http_status, http_transport, status_url
+from gpx_to_trip.overpass_query import filter_count
 from gpx_to_trip.utils.geo import Point, TrackIndex, cumulative_distances_m, decimate_indices
-from gpx_to_trip.utils.network import user_agent
 
 # The circles' vertex spacing as a fraction of the radius, as the package sent
 # them before rectangles replaced them (D-11). Bench-only, so the two forms
@@ -278,7 +277,7 @@ def build_around_query(category: Category, line: list[Point], radius_m: float) -
 
 
 def build_regex_query(category: Category, line: list[Point]) -> str:
-    """``overpass.build_query`` with each value list as one regex, as before D-51.
+    """``overpass_query.build_query`` with each value list as one regex, as before D-51.
 
     Bench-only: kept so the measurement that retired it can be repeated.
     Everything but the filter -- the header, ``nwr``, the ``around`` per
@@ -409,7 +408,7 @@ def build_bbox_query(
     boxes: list[tuple[float, float, float, float]],
     filters: list[str] | None = None,
 ) -> str:
-    """``overpass.build_query``'s header, filters and output, with boxes for circles.
+    """``overpass_query.build_query``'s header, filters and output, with boxes for circles.
 
     ``filters`` replaces the category's own, as ``NAMED_FILTERS`` gives them.
     """
@@ -513,12 +512,9 @@ def read_status(endpoint: str) -> Status:
     The endpoint is derived from the interpreter URL rather than configured,
     because the two are the same instance by definition.
     """
-    url = endpoint.rsplit("/", 1)[0] + "/status"
-    request = urllib.request.Request(url, headers={"User-Agent": user_agent()})
     status = Status(endpoint=endpoint)
     try:
-        with urllib.request.urlopen(request, timeout=30.0) as response:
-            body = response.read().decode("utf-8", errors="replace")
+        body = http_status(status_url(endpoint), timeout_s=30.0)
     except (urllib.error.HTTPError, urllib.error.URLError, OSError) as exc:
         status.error = f"{type(exc).__name__}: {exc}"
         return status
@@ -706,7 +702,7 @@ def report(statuses: list[Status], attempts: list[Attempt], queries: list[BenchQ
         "endpoint's answer to the same query, and the digest is a hash of that set: "
         "equal counts with different digests is not parity. Both zero is parity for "
         "that query; anything else is a difference to record before the endpoint "
-        "leaves `overpass_cache.cache_key`. *Data until* is the instance's own "
+        "leaves `response_cache.cache_key`. *Data until* is the instance's own "
         "`timestamp_osm_base`, and a difference there explains a difference above."
     )
     coverage = coverage_table(attempts, queries)

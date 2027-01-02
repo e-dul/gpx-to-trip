@@ -2,9 +2,10 @@
 
 Setup and the deterministic tools available today.
 
-**To plan a trip, you do not call these.** Start `scripts/runtime/plan_trip.sh`
-and run `/plan-trip <track.gpx>` with a sentence about the ride — see
-[README.md](README.md) § Quick start. This file is the layer underneath:
+**To plan a trip, you do not call these.** Plan it on a page in the browser, or
+start `scripts/runtime/plan_trip.sh` and run `/plan-trip <track.gpx>` with a
+sentence about the ride — see [README.md](README.md) § Quick start for both.
+This file is the layer underneath:
 the route, schedule, placement, validation and export tools, each usable on its
 own without an LLM, and what the planning skill calls one at a time.
 
@@ -12,6 +13,7 @@ own without an LLM, and what the planning skill calls one at a time.
 
 - Python 3.12 or newer.
 - [uv](https://docs.astral.sh/uv/) for dependency management.
+- Node 18.19 or newer, for the web UI alone.
 
 Install uv if you do not have it:
 
@@ -40,7 +42,8 @@ uv sync
 `uv sync` creates `.venv/` and installs the project with its development
 dependencies. It resolves from the committed `uv.lock`, so you get the same
 versions these tests were run against. To pick up newer dependencies, run
-`uv lock --upgrade`.
+`uv lock --upgrade`. The web UI's server is left out; the command that starts it
+installs it ([docs/development/ui.md](docs/development/ui.md)).
 
 ## Verify
 
@@ -51,6 +54,15 @@ uv run pytest
 All tests run offline against the public-safe tracks in `example/`. The
 repository checks in `tests/repo/` (documents, citations, module boundaries) run
 by default; `uv run pytest -m "not repo and not network"` leaves them out.
+
+The web UI has tests of its own, on the client and on the server:
+
+```bash
+npm --prefix web/client ci
+npm --prefix web/client test
+npm --prefix web/client run build
+uv run --package gpx-to-trip-web pytest web/server
+```
 
 Linting and formatting:
 
@@ -147,8 +159,16 @@ one exact-match statement per value, as the package sends (D-51, the
 default), and with the value-list regex it sent before. Only the filter
 differs.
 
+`bench_plan_forms.py` compares today's one query per kind of place with queries
+that combine them. It prints the queries unless given `--send`, which for the pilot sends 26
+timed requests and 25 small ones between them, over half an hour:
+
+```bash
+uv run python scripts/measure/bench_plan_forms.py --session pilot   # print the queries, send nothing
+```
+
 ## What this file does not cover
 
 Planning a trip, with the planner and its research workers on Claude Code, is
-[README.md](README.md) § Quick start; what 1.0.0 does not do is its
-§ Limitations, and what is planned after it [docs/plan/future/](docs/plan/future/).
+[README.md](README.md) § Quick start; what it does not do is its
+§ Limitations, and what is planned next [docs/plan/future/](docs/plan/future/).

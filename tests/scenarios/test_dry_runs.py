@@ -170,6 +170,83 @@ def test_each_day_is_split_by_its_own_finish_window(multi_day):
     assert feasible["value"]["compliant_variants"] > 0
 
 
+def test_places_looked_up_by_name_are_stops_briefed_and_named_in_the_report(multi_day):
+    """D-123: one known by its article, one a map object of a kind no search asks for."""
+    case = multi_day["cases"]["places-looked-up"]
+    _reached_the_report(case)
+    run = Path(case["run"])
+    text = (run / "report" / "report-v1.md").read_text(encoding="utf-8")
+    briefed = {
+        candidate["name"]: candidate
+        for path in (run / "workers").glob("brief-*.json")
+        for candidate in json.loads(path.read_text(encoding="utf-8"))["candidates"]
+    }
+
+    for name, kind in (("Sample Rock", "wikipedia"), ("Sample Mast", "node")):
+        ref = briefed[name]["ref"]
+        assert ref.startswith(f"{kind}/")
+        # Each rests on its own lookup, and no other place does.
+        own = f"lookup-attraction-{ref.replace('/', '-')}"
+        assert briefed[name]["source_ids"] == [own]
+        assert [n for n, c in briefed.items() if own in c["source_ids"]] == [name]
+        assert f"| {name} | yours |" in text and f"{name}, looked up by name" in text
+        assert (run / "report" / "report-v1.html").read_text(encoding="utf-8").count(name) >= 2
+
+
+def test_the_places_inside_a_stop_and_the_riders_word_reach_the_report(multi_day):
+    """D-83: from the readings through every command to the report, its page and the checklist."""
+    case = multi_day["cases"]["places-inside-a-stop"]
+    _reached_the_report(case)
+    report = Path(case["run"]) / "report"
+    text = (report / "report-v1.md").read_text(encoding="utf-8")
+    page = (report / "report-v1.html").read_text(encoding="utf-8")
+
+    assert "| Sightseeing at km 22.0 *(2 places)* | yours | 60 |" in text
+    assert "\n  - The rock (Sample Rock): " in text
+    assert "\n  - The market square: not researched\n" in text
+    # Both names in the day's table, the research and the checklist.
+    assert text.count("The radio mast (Sample Mast)") >= 3
+    assert "The rock (Sample Rock)" in page and "The radio mast (Sample Mast)" in page
+
+
+def test_time_in_a_dense_area_is_a_stop_priced_to_its_nearest_sight_and_told_in_the_report(
+    multi_day,
+):
+    """D-83: one of its seven sights picked; the nearest is some 450 m off the track."""
+    case = multi_day["cases"]["time-in-a-dense-area"]
+    _reached_the_report(case)
+    run = Path(case["run"])
+    plan = json.loads(next((run / "plans").glob("plan-v*.json")).read_text(encoding="utf-8"))
+    (stop,) = [s for day in plan["days"] for s in day["stops"] if s.get("dense_area")]
+    assert (stop["dense_area"]["ref"], stop["dense_area"]["sights"]) == ("node/800000", 7)
+    assert (stop["town"], stop["minutes"]) == ("Sampletown", 60)
+    assert stop["detour_min"] > 2 and stop["source_ids"]
+
+    # The day's ranking offers the same area, and lifts the picked sight as the rider's.
+    ranked = json.loads(
+        next((run / "places").glob("ranking-day-1-v*.json")).read_text(encoding="utf-8")
+    )
+    sights = next(t for t in ranked["topics"] if t["funnel"] == "places_to_see")
+    assert [c["settlement"] for c in sights["clusters"]] == ["Sampletown"]
+    assert [p["ref"] for p in sights["places"] if p["trigger"] == "rider"] == ["node/800004"]
+
+    text = (run / "report" / "report-v1.md").read_text(encoding="utf-8")
+    assert "| Sightseeing in Sampletown *(1 place)* | yours | 60 |" in text
+    assert "60 min: 7 named sights mapped close together, km 29.9; those you picked:" in text
+
+
+def test_sights_in_a_town_with_none_picked_are_offered_and_told_as_the_maps(multi_day):
+    """D-83: the reading says what to offer, and the report never calls them the rider's."""
+    case = multi_day["cases"]["sights-in-a-town-none-picked"]
+    _reached_the_report(case)
+    assert any("stop_without_places" in {c for c, _ in step["codes"]} for step in case["steps"])
+
+    text = (Path(case["run"]) / "report" / "report-v1.md").read_text(encoding="utf-8")
+    assert "which of them you see is yours to choose there. The first on the map:" in text
+    assert text.count("\n  - Sample Sight ") == 5
+    assert "those you picked" not in text
+
+
 def test_a_day_planned_before_the_next_keeps_its_brief(multi_day):
     case = multi_day["cases"]["research-staged"]
     assert "worker_brief_mismatch" not in _codes(case, "save-worker-result")
@@ -381,3 +458,22 @@ def test_a_draft_folding_a_settled_break_is_answered(multi_day):
     assert adjusted["status"] == "ok"
     assert fit["status"] in ("ok", "warning"), fit["message"]
     assert ("settle_not_carried", "warning") in {tuple(c) for c in fit["codes"]}, fit
+
+
+def test_an_answer_taken_in_one_call_reaches_the_report(multi_day):
+    """D-122: the plan is made from what apply-change left, and every grader passes."""
+    case = multi_day["cases"]["answer-in-one-call"]
+    _reached_the_report(case)
+    (call,) = _steps(case, "apply-change")
+    assert call["status"] != "error", call["message"]
+    events = [json.loads(line) for line in (Path(case["run"]) / "events.jsonl").open()]
+    (event,) = [e for e in events if e.get("command") == "apply-change"]
+    assert [step["command"] for step in event["steps"]] == [
+        "save-request",
+        "resolve-stops",
+        "propose-stages",
+        "select-variant",
+        "rank-candidates",
+    ]
+    (report,) = Path(case["run"]).glob("report/report-v*.md")
+    assert "| Sightseeing at km 20.0 | yours | 10 |" in report.read_text(encoding="utf-8")

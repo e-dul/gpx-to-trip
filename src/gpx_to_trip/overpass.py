@@ -1,17 +1,10 @@
-"""Querying OpenStreetMap through the Overpass API.
+"""Asking OpenStreetMap through the Overpass API: a query sent, retried, checked and cached.
 
 One of the two network modules (the other is ``prefetch.fetch``), imported by
-``cli.places`` alone. What it returns is parsed by ``survey``, which stays
+``cli.places`` and ``cli.look_up``. What it returns is parsed by ``survey``, which stays
 testable without a connection.
 
-A corridor is a union of padded rectangles, one per ``DEFAULT_SEGMENT_KM`` of
-track (D-11): each stretch's bounding box widened by the category's radius,
-which covers the radius on any track shape. The answer holds more than the
-corridor and is filtered back to the radius by the caller. ``nwr`` with
-``out center``, because campsites and guest houses are often ways or
-relations. One query per tag group per chunk of rectangles: a combined query
-would lose every category to one timeout. A ``Chunk``'s ``from_km``/``to_km``
-are route kilometres, the span its rectangles cover. ``fetch_cached`` returns a
+The query's text is ``overpass_query``'s. ``fetch_cached`` returns a
 ``FetchResult`` carrying ``retrieved_at`` and ``cached``; a caller takes the
 retrieval time from it rather than a clock, since on a hit it is the entry's
 own fetch time (D-20).
@@ -25,10 +18,9 @@ runs offline against recorded responses.
 
 Server limits this works within: requests are rate-limited per IP and refused
 with HTTP 429, and each request is capped by run time and memory, defaulting to
-180 seconds. Queries therefore declare their own timeout, long routes are split
-into chunks of a bounded statement count. A gateway status or a lost
-connection is retried up to three times at doubling waits, a 429 once at the
-server's ``Retry-After``, before the category is given up on (D-11). An empty
+180 seconds, so a query declares its own timeout and is bounded in size
+(``overpass_query``). A gateway status or a lost connection is retried up to
+three times at doubling waits, a 429 once at the server's ``Retry-After``, before the category is given up on (D-11). An empty
 answer's confirmation is a request of its own, with the same retries (D-20),
 and an empty answer confirmed is checked once against the server's
 ``/status``: a status page that fails as a gateway fails says the server is at
@@ -43,26 +35,22 @@ from __future__ import annotations
 
 import html
 import json
-import math
 import re
+import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
-from typing import Any, Protocol
+from typing import Any
 
 from gpx_to_trip.constants.network import (
     BODY_HEAD_CHARS,
-    DEFAULT_QUERY_BUDGET,
-    DEFAULT_QUERY_TIMEOUT_S,
     DEFAULT_RETRY_AFTER_S,
     RETRY_DELAYS_S,
     SERVER_ERROR_CHARS,
     STATUS_TIMEOUT_S,
 )
-from gpx_to_trip.constants.places import Category, TagGroup
-from gpx_to_trip.types.network import CachedResponse, Chunk, FetchResult, GroupQuery
-from gpx_to_trip.utils.geo import BoundingBox, Segment
+from gpx_to_trip.types.network import FetchResult, ResponseCache
 from gpx_to_trip.utils.network import user_agent
 
 # Local socket timeout, generous enough to let the server reach its own.
@@ -88,6 +76,27 @@ class OverpassError(RuntimeError):
     Raised rather than returned as an empty result, because "no places" and "no
     answer" must not be the same value anywhere in this codebase (D-04).
     """
+
+
+class Hold:
+    """The wait a server asked for, shared by every query of a pass (D-11).
+
+    A query whose retry was refused too fails alone, and the next one would be
+    sent at once: this keeps it back until the server's ``Retry-After`` is over.
+    """
+
+    def __init__(self, monotonic: Callable[[], float] = time.monotonic):
+        self._monotonic = monotonic
+        self._until: float | None = None
+
+    def ask(self, seconds: float) -> None:
+        self._until = self._monotonic() + seconds
+
+    def wait(self, sleep: Callable[[float], None]) -> None:
+        """Wait out what is left of it, once."""
+        until, self._until = self._until, None
+        if until is not None and (left := until - self._monotonic()) > 0:
+            sleep(left)
 
 
 class OverpassRateLimited(OverpassError):
@@ -135,152 +144,6 @@ class OverpassIncomplete(OverpassError):
         else:
             message = f"Overpass did not finish the query: {remark}"
         super().__init__(message)
-
-
-class ResponseCache(Protocol):
-    """What ``fetch_cached`` needs of a cache, and nothing more.
-
-    Declared here, beside ``Transport``, so this module stays free of the
-    filesystem: the seam is network code's, the implementation is
-    ``overpass_cache``'s. A cache applies its own expiry, so ``get`` returning
-    an entry means that entry is usable and this module never weighs its age.
-    """
-
-    def get(
-        self, endpoint: str, query: str, now: datetime | None = None
-    ) -> CachedResponse | None: ...
-
-    def put(
-        self,
-        endpoint: str,
-        query: str,
-        body: str,
-        *,
-        empty: bool,
-        meta: Mapping[str, Any] | None = None,
-        now: datetime | None = None,
-    ) -> str: ...
-
-
-def max_boxes_for(category: Category | TagGroup, query_budget: int = DEFAULT_QUERY_BUDGET) -> int:
-    """How many rectangles of a tag group fit in one request (D-24).
-
-    ``build_query`` emits one statement per exact filter per rectangle. The
-    budget is per request and global, because the limit it stands for is the
-    server's rather than the category's.
-    """
-    filters = filter_count(category)
-    if query_budget < filters:
-        raise ValueError(
-            f"A query budget of {query_budget} cannot hold one rectangle of {filters} tag filters"
-        )
-    return query_budget // filters
-
-
-def chunk_segments(segments: Sequence[Segment], max_boxes: int) -> list[Chunk]:
-    """Consecutive ``segments`` grouped into requests of at most ``max_boxes`` rectangles.
-
-    Filled in order rather than equalised in size: both take the same number
-    of requests, so equalising would change every query's text, and with it
-    every cache key, for no saving (D-24).
-    """
-    if max_boxes < 1:
-        raise ValueError("max_boxes must be at least 1")
-    return [
-        Chunk(
-            index=number,
-            from_km=part[0].from_km,
-            to_km=part[-1].to_km,
-            boxes=[segment.box for segment in part],
-        )
-        for number, start in enumerate(range(0, len(segments), max_boxes), start=1)
-        for part in [segments[start : start + max_boxes]]
-    ]
-
-
-def filter_count(category: Category | TagGroup) -> int:
-    """Exact-match filters per rectangle: one per value, one for a key-only filter."""
-    return sum(len(values) if values else 1 for _, values in category.tags)
-
-
-def build_query(
-    category: Category | TagGroup,
-    boxes: Sequence[BoundingBox],
-    timeout_s: int = DEFAULT_QUERY_TIMEOUT_S,
-) -> str:
-    """An Overpass QL query for ``category`` inside ``boxes`` (D-11).
-
-    One exact-match statement per value per rectangle, never a value regex
-    (D-51): the two select the same objects, and the regex was the dominant
-    cost measured. A rectangle's edges are rounded outward to the sixth
-    decimal, so the rounding never takes a point out of it.
-
-    ``nwr`` and ``out center`` rather than ``node`` and ``out``: campsites and
-    many guest houses are mapped as ways or relations, and a node-only query
-    would miss most of them. ``center`` gives each one a single coordinate to
-    position against the route.
-    """
-    if not boxes:
-        raise ValueError("Cannot build a query for no rectangle")
-    statements = "\n".join(
-        f"  nwr{tag_filter}({_bounds(box)});"
-        for tag_filter in _tag_filters(category)
-        for box in boxes
-    )
-    return f"[out:json][timeout:{timeout_s}];\n(\n{statements}\n);\nout center tags;"
-
-
-def _bounds(box: BoundingBox) -> str:
-    """``south,west,north,east`` at six decimals, each rounded away from the box's inside."""
-
-    def down(value: float) -> str:
-        return f"{math.floor(value * 1e6) / 1e6:.6f}"
-
-    def up(value: float) -> str:
-        return f"{math.ceil(value * 1e6) / 1e6:.6f}"
-
-    return f"{down(box.min_lat)},{down(box.min_lon)},{up(box.max_lat)},{up(box.max_lon)}"
-
-
-def _tag_filters(category: Category | TagGroup) -> list[str]:
-    """The category's filters in Overpass QL, one exact match per value.
-
-    A key with no value list accepts any value, which is how ``historic=*``
-    covers the many kinds of historic site without listing them; it is a
-    key lookup, not a regex, so it stays one filter. A filter's narrowing --
-    a key it must carry, a value it must not -- is appended to its own
-    statement and adds none (D-84).
-    """
-    groups = category.groups if isinstance(category, Category) else (category,)
-    return [
-        (f'["{key}"]' if value is None else f'["{key}"="{value}"]')
-        + "".join(f'["{required}"]' for required in narrowing.required)
-        + "".join(f'["{other}"!="{excluded}"]' for other, excluded in narrowing.excluded)
-        for group in groups
-        for key, values in group.tags
-        for value in (values or [None])
-        for narrowing in [group.narrowing_for(key, value)]
-    ]
-
-
-def group_queries(
-    category: Category,
-    segments: Sequence[Segment],
-    query_budget: int = DEFAULT_QUERY_BUDGET,
-    timeout_s: int = DEFAULT_QUERY_TIMEOUT_S,
-) -> list[GroupQuery]:
-    """Every request one category's pass sends, group by group (D-24).
-
-    ``segments`` are the category's rectangles, padded by its radius. Each
-    group is chunked from its own filter count, so a group's chunk boundaries
-    and query text depend on that group alone: a group added to a category
-    adds its own requests and changes no other's (D-24).
-    """
-    return [
-        GroupQuery(group, chunk, build_query(group, chunk.boxes, timeout_s))
-        for group in category.groups
-        for chunk in chunk_segments(segments, max_boxes_for(group, query_budget))
-    ]
 
 
 def http_transport(
@@ -340,6 +203,7 @@ def fetch(
     sleep: Callable[[float], None] | None = None,
     attempts: list[dict[str, str]] | None = None,
     status: StatusReader = http_status,
+    hold: Hold | None = None,
 ) -> tuple[dict[str, Any], str]:
     """Run ``query`` and return the parsed response and its raw body.
 
@@ -353,7 +217,8 @@ def fetch(
     its queue takes longer to clear than one short wait. A 429 is retried once,
     honouring ``Retry-After`` when the server supplies it; a second 429 ends
     the request, since waiting longer would make one polite tool hold a slot
-    the server is asking it to release.
+    the server is asking it to release. ``hold`` keeps the next query of the
+    same pass back for the wait that second 429 asked for.
 
     An empty answer is asked for a second time before it is believed. A server
     at capacity returns HTTP 200 with an empty element list and no remark,
@@ -388,11 +253,17 @@ def fetch(
     Retrying a request the server understood and declined only doubles the load.
     """
     log = [] if attempts is None else attempts
-    parsed, body = _request(endpoint, query, transport, sleep, log)
-    if parsed["elements"]:
-        return parsed, body
-
-    parsed, body = _confirm_empty(endpoint, query, transport, sleep, log)
+    if hold is not None:
+        hold.wait(sleep or _sleep)
+    try:
+        parsed, body = _request(endpoint, query, transport, sleep, log)
+        if parsed["elements"]:
+            return parsed, body
+        parsed, body = _confirm_empty(endpoint, query, transport, sleep, log)
+    except OverpassRateLimited as exc:
+        if hold is not None:
+            hold.ask(_retry_delay(exc.__cause__))
+        raise
     if not parsed["elements"]:
         _check_status(endpoint, status, log)
     return parsed, body
@@ -519,6 +390,7 @@ def fetch_cached(
     attempts: list[dict[str, str]] | None = None,
     clock: Callable[[], datetime] | None = None,
     status: StatusReader = http_status,
+    hold: Hold | None = None,
 ) -> FetchResult:
     """``fetch``, served from ``cache`` when it already holds this query.
 
@@ -534,7 +406,7 @@ def fetch_cached(
 
     ``refresh`` forces a miss and rewrites the entry. A failed query raises and
     nothing is written, so an outage never becomes a cached "nothing here".
-    ``attempts`` and ``status`` are ``fetch``'s; a hit sends nothing and adds none.
+    ``attempts``, ``status`` and ``hold`` are ``fetch``'s; a hit sends nothing and adds none.
     ``clock`` says when the answer arrived, now by default; a replayed answer
     takes its recording's fetch time (D-100).
     """
@@ -544,7 +416,13 @@ def fetch_cached(
             return hit
 
     parsed, body = fetch(
-        endpoint, query, transport=transport, sleep=sleep, attempts=attempts, status=status
+        endpoint,
+        query,
+        transport=transport,
+        sleep=sleep,
+        attempts=attempts,
+        status=status,
+        hold=hold,
     )
     retrieved_at = clock() if clock is not None else datetime.now(UTC)
     if cache is not None:
@@ -642,7 +520,7 @@ def _confirm_empty(
     return _request(endpoint, query, transport, sleep, attempts)
 
 
-def _retry_delay(error: Exception) -> float:
+def _retry_delay(error: BaseException | None) -> float:
     """How long to wait before the retry, from the server's own header."""
     header = getattr(error, "headers", None)
     value = header.get("Retry-After") if header is not None else None
@@ -653,6 +531,4 @@ def _retry_delay(error: Exception) -> float:
 
 
 def _sleep(seconds: float) -> None:
-    import time
-
     time.sleep(seconds)

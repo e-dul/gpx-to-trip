@@ -17,6 +17,7 @@ from helpers.cli_helpers import (
 )
 
 from gpx_to_trip.constants.result import REQUIRED_NOTICE
+from gpx_to_trip.constants.runs import REQUIRED_FOR_COMPLETE
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.runs import open_run
@@ -144,6 +145,46 @@ def test_export_days_takes_the_boundaries_from_the_runs_plan(capsys, tmp_path, m
     assert again["data"]["export"] == 2
     assert again["data"]["days"][0]["path"].endswith("day-1-001.gpx")
     assert not (Path(run) / "exports" / "day-1-002.gpx").exists()
+
+
+def test_a_run_whose_export_is_of_an_older_plan_does_not_close_complete(
+    capsys, tmp_path, multi_day_gpx
+):
+    """D-06b: refused while the run is open, since a closed one takes no export (D-47)."""
+    run, _ = _validated_run(capsys, tmp_path)
+    for command in REQUIRED_FOR_COMPLETE:
+        open_run(run).append_event("tool_call", command=command, status="ok", exit_code=0)
+    close = ("close-run", "--run", run, "--status", "complete")
+    _run(capsys, "export-days", str(multi_day_gpx), "--run", run)
+    _run(capsys, "save-plan", _three_day_plan(tmp_path, "Again"), "--run", run)
+
+    code, refused = _run(capsys, *close)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(refused) == {"export_of_another_plan"}
+    assert refused["issues"][0]["detail"] == {
+        "plan": "plans/plan-v2.json",
+        "export": "exports/exports-001.json",
+        "exported": ["plans/plan-v1.json"],
+    }
+    assert open_run(run).read_json("manifest.json")["status"] == "in_progress"
+
+    _run(capsys, "export-days", str(multi_day_gpx), "--run", run)
+    code, closed = _run(capsys, *close)
+
+    assert code == EXIT_OK, closed
+
+
+def test_an_export_of_an_older_plan_does_not_keep_a_run_from_being_abandoned(
+    capsys, tmp_path, multi_day_gpx
+):
+    run, _ = _validated_run(capsys, tmp_path)
+    _run(capsys, "export-days", str(multi_day_gpx), "--run", run)
+    _run(capsys, "save-plan", _three_day_plan(tmp_path, "Again"), "--run", run)
+
+    code, _ = _run(capsys, "close-run", "--run", run, "--status", "abandoned")
+
+    assert code == EXIT_OK
 
 
 def test_export_days_without_a_plan_or_boundaries_is_refused(capsys, tmp_path, multi_day_gpx):

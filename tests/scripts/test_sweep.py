@@ -91,7 +91,7 @@ def test_a_rider_stop_of_one_minute_under_a_five_minute_rhythm_gives_no_less_tha
 
     legs = [Leg(from_km=float(k), to_km=float(k + 1), ascent_m=0.0) for k in range(80)]
     request = TripRequest.model_validate(sweep._request(sweep.SHAPES["5-min rhythm"]))
-    pacing = trip_pacing(request, buffer_minutes=None)
+    pacing = trip_pacing(request)
 
     def off(minutes: float) -> float:
         stop = StopAddition(

@@ -21,7 +21,9 @@ The manifest describes the run and is written at ``create_run`` and
 never rewritten, so a write costs one line however many the run holds, and two
 processes writing one run (a worker's result beside a coordinator's command)
 cannot drop each other's row. A document's number is counted off the files on
-disk, so a document no row records still cannot be overwritten.
+disk, so a document no row records still cannot be overwritten. A call that
+names several files by one number takes it and writes them in
+``numbered_alone``, so another process doing the same gets the next.
 ``Run.documents`` and ``latest_document`` read the rows back, which is what
 makes the newest document of a kind definable without a glob; ``cli.support.call_parameters`` turns a
 parser namespace into a row's parameters, so this module never depends on the
@@ -37,8 +39,10 @@ is its own process.
 from __future__ import annotations
 
 import json
+import os
 import shutil
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -49,6 +53,11 @@ from gpx_to_trip.constants.runs import DEFAULT_RUNS_DIR, REQUIRED_FOR_COMPLETE
 from gpx_to_trip.types.runs import Document
 from gpx_to_trip.utils.output import dumps
 from gpx_to_trip.utils.text import slug
+
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None  # type: ignore[assignment]
 
 _MANIFEST_NAME = "manifest.json"
 _DOCUMENTS_NAME = "documents.jsonl"
@@ -120,21 +129,24 @@ class Run:
 
     def write_json(self, relative_path: str, data: Any) -> Path:
         """Write ``data`` as JSON inside the run directory."""
-        self._refuse_if_closed(relative_path)
-        target = self.path / relative_path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(
-            dumps(data) + "\n",
-            encoding="utf-8",
-        )
-        return target
+        return self.write_text(relative_path, dumps(data) + "\n")
 
     def write_text(self, relative_path: str, text: str) -> Path:
-        """Write ``text`` inside the run directory."""
+        """Write ``text`` inside the run directory.
+
+        To a temporary file that then takes the name, so whoever reads the run
+        while it is planned finds the old document or the new one, never part
+        of one.
+        """
         self._refuse_if_closed(relative_path)
         target = self.path / relative_path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
+        temporary = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+        try:
+            temporary.write_text(text, encoding="utf-8")
+            os.replace(temporary, target)
+        finally:
+            temporary.unlink(missing_ok=True)
         return target
 
     def _refuse_if_closed(self, relative_path: str) -> None:
@@ -280,6 +292,27 @@ class Run:
         stem = f"{_slugify(kind)}" + (f"-{_slugify(discriminator)}" if discriminator else "")
         folder = "" if directory in ("", ".") else directory.strip("/")
         return self._next_number(folder, stem, suffix, numbering)
+
+    @contextmanager
+    def numbered_alone(self) -> Iterator[None]:
+        """Hold off every other process numbering a call's files this way, until this one's are written.
+
+        The lock is on the run's directory, so it leaves no file, and a process
+        that dies releases it. Where the system or the disk has no such lock,
+        the call goes on without one.
+        """
+        handle = None
+        if fcntl is not None:
+            try:
+                handle = os.open(self.path, os.O_RDONLY)
+                fcntl.flock(handle, fcntl.LOCK_EX)
+            except OSError:
+                pass
+        try:
+            yield
+        finally:
+            if handle is not None:
+                os.close(handle)
 
     def documents(self, kind: str | None = None, discriminator: str | None = None) -> list[dict]:
         """The run's document rows, oldest first, optionally narrowed to one series.
@@ -547,6 +580,28 @@ class Run:
         return sum(1 for line in lines if line.strip()) + 1
 
 
+def performed(events: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The commands ``events`` ran, in order: each ``tool_call``, one that ran steps as its steps.
+
+    For a reader asking what a run did, or how far it is, to which a step
+    inside ``apply-change`` is the command it stands for (D-122). A step has
+    its call's ``ts`` and ``seq``, its own command, status, exit code, time and issue
+    codes, and the call's command as ``within``. A call refused before any
+    step is itself. A reader measuring calls reads the events.
+    """
+    out: list[dict[str, Any]] = []
+    for event in events:
+        if event.get("kind") != "tool_call":
+            continue
+        steps = event.get("steps")
+        if not steps:
+            out.append(dict(event))
+            continue
+        shared = {key: event.get(key) for key in ("kind", "seq", "ts")}
+        out += [{**shared, "within": event.get("command"), **step} for step in steps]
+    return out
+
+
 def missing_required_commands(run: Run) -> list[str]:
     """The required commands this run's event log holds no ``tool_call`` for.
 
@@ -555,12 +610,20 @@ def missing_required_commands(run: Run) -> list[str]:
     per command in ``validate-plan``: a plan is not where a run's own
     completeness belongs, and `validate` is not the place every lesson lands.
     """
-    called = {
-        event.get("command")
-        for event in run.events()
-        if event.get("kind") == "tool_call" and event.get("exit_code") == 0
-    }
+    called = {call.get("command") for call in performed(run.events()) if call.get("exit_code") == 0}
     return [command for command in REQUIRED_FOR_COMPLETE if command not in called]
+
+
+def export_of_another_plan(run: Run) -> dict[str, Any] | None:
+    """The newest export and the newest plan, where the export is not of that plan.
+
+    None where they agree, or where the run holds no plan or no export.
+    """
+    plan = run.latest_document("plan")
+    export = run.latest_document("exports")
+    if plan is None or export is None or plan["path"] in (export.get("derived_from") or []):
+        return None
+    return {"plan": plan["path"], "export": export["path"], "exported": export["derived_from"]}
 
 
 def create_run(
@@ -573,6 +636,7 @@ def create_run(
     source_dirty: bool | None = None,
     planner_model: str | None = None,
     planner_effort: str | None = None,
+    planner_session: str | None = None,
 ) -> Run:
     """Create a timestamped run directory and copy the inputs into it.
 
@@ -585,9 +649,10 @@ def create_run(
     manifest records them as ``null`` -- a run from a deployed package has no
     commit to name, and ``tool_version`` is what identifies the code there.
 
-    ``planner_model`` and ``planner_effort`` are the coordinator's, as the
-    launcher that started its session gave them; unset where no launcher
-    did, and the manifest records them as ``null``.
+    ``planner_model``, ``planner_effort`` and ``planner_session``, the
+    session's id, are the coordinator's, as the launcher that started its
+    session gave them; unset where no launcher did, and the manifest records
+    them as ``null``.
     """
     timestamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
     run_id = f"{timestamp}-{_slugify(slug)}"
@@ -631,6 +696,7 @@ def create_run(
             "tool_version": __version__,
             "planner_model": planner_model,
             "planner_effort": planner_effort,
+            "planner_session": planner_session,
             "source_commit": source_commit,
             "source_dirty": source_dirty,
             "status": "in_progress",

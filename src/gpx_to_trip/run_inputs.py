@@ -3,7 +3,7 @@
 ``document_read`` is the document a call reads: the one named, or the run's
 newest of a kind (D-43). ``inputs_outside`` is the containment every command
 reading a run document applies (D-06d), as rows that
-``cli.support.outside_run_issues`` turns into ``input_outside_the_run`` (an
+``steps.reading.outside_run_issues`` turns into ``input_outside_the_run`` (an
 error, for a document only a tool writes) and ``input_not_in_the_run`` (a
 warning); the rows are data so this module keeps no dependency on ``Issue``.
 ``superseded_inputs`` names the documents a document was built from that the

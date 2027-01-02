@@ -12,11 +12,9 @@ closes replayed from scrubbed fixtures.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import io
 import json
 import shutil
-import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -27,12 +25,7 @@ from helpers.paths import FIXTURES, REPO_ROOT
 from gpx_to_trip.cli import main
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.runs import create_run, open_run
-
-SCRIPT = REPO_ROOT / "scripts" / "testing" / "grade_run.py"
-_spec = importlib.util.spec_from_file_location("grade_run", SCRIPT)
-grade = importlib.util.module_from_spec(_spec)
-sys.modules["grade_run"] = grade
-_spec.loader.exec_module(grade)
+from gpx_to_trip_tools import grade_run as grade
 
 TRACK_KM = 64.651
 STOP_LINE = "Zamek Grodno, 20 min"
@@ -810,3 +803,15 @@ def test_a_source_minutes_stop_citing_a_finding_passes(run):
     _edit(run, "plans/plan-v1.json", _source_minutes)
     _merged(run, ["research-1"], 20)
     assert _outcome(run, "source_minutes_cite_a_finding").outcome == "pass"
+
+
+def test_a_place_inside_a_stop_no_pass_holds_fails(run):
+    def inside(plan):
+        _stop(plan, "Zamek Grodno")["places"] = [{"ref": "way/999999999", "called": "Ruins"}]
+
+    _edit(run, _plan(run), inside)
+
+    outcome = _outcome(run, "ids_resolve")
+
+    assert outcome.outcome == "fail"
+    assert "'Zamek Grodno' lists way/999999999" in outcome.message

@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Kozia_G%C3%B3ra_%28Pieniny%29",
+ "recorded_at": "2026-12-15T14:08:38.794386Z",
+ "note": "An authored stand-in for a page no recorded run fetched.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Kozia Góra (Pieniny)\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-15T14:08:38.794386Z"
+  }
+ ]
+}

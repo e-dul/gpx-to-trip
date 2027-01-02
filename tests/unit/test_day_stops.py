@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import date, time
+from typing import get_args
 
 import pytest
 from helpers.place_helpers import _place
@@ -11,7 +12,7 @@ from helpers.stage_helpers import _pins
 
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.day.stops import label_stops
-from gpx_to_trip.models.base import PlaceRef
+from gpx_to_trip.models.base import PlaceRef, StopKind
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.request import DailyLimits, StopRhythm, TripRequest
 from gpx_to_trip.models.stop_candidates import (
@@ -21,13 +22,14 @@ from gpx_to_trip.models.stop_candidates import (
     StopReading,
     UnresolvedResolution,
 )
-from gpx_to_trip.models.stops import PlannedStop, StopSpan, candidate_id
+from gpx_to_trip.models.stops import PlaceInside, PlannedStop, StopSpan, candidate_id
 from gpx_to_trip.stage.proposal import DaySchedules, propose_variants
 from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.route import ViewBin
 from gpx_to_trip.types.stops import StopContext
 from gpx_to_trip.validate import validate_plan
+from gpx_to_trip.variants import stops_without_minutes
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
 
@@ -373,17 +375,17 @@ def test_a_point_stop_takes_the_nearest_town_and_an_area_break_its_span():
     assert labelled_area.settlements == ["Pieszyce", "Kamionki"]
 
 
-def test_a_stop_in_a_settlement_with_nothing_mapped_says_so_in_its_notes():
+def test_a_stop_in_a_settlement_with_nothing_mapped_is_labelled_with_empty_counts():
     discovered = Discovered(
         places=[_place(30.2, "settlement", 9, name="Jemna", tags={"place": "village"})],
         radius_m={"food": 1200.0, "supplies": 1500.0, "settlement": 1500.0},
         source_ids={},
     )
-    stop = PlannedStop(name="rest at km 30", kind="rest", at_km=30.0, derived=True, notes="x.")
+    stop = PlannedStop(name="rest at km 30", kind="rest", at_km=30.0, derived=True)
 
     (labelled,) = label_stops([stop], discovered)
 
-    assert labelled.notes == "x. Jemna: a mapped settlement, nothing mapped in it."
+    assert labelled.settlements == ["Jemna"]
     assert labelled.near["food"].count == 0
 
 
@@ -511,7 +513,7 @@ def test_a_fold_gives_a_stop_the_longer_lengths_origin():
 
 @pytest.mark.parametrize("minutes", [0, 10])
 def test_a_lines_stated_minutes_stand_through_a_fold(minutes):
-    """Through the proposal: the stop, its note and the day's load (D-85)."""
+    """Through the proposal: the stop and the day's load (D-85)."""
     context = StopContext(_discovered(_place(40.0, "attraction", 4, name="Jezioro")))
     line = _line("Jezioro", 40.0, 4, minutes=minutes)
     (variant,) = [
@@ -524,7 +526,6 @@ def test_a_lines_stated_minutes_stand_through_a_fold(minutes):
     lake = next(s for s in day.stops if s.name == "Jezioro")
     assert "meal" in lake.purposes
     assert (lake.minutes_origin, lake.minutes) == ("rider", float(minutes))
-    assert "it keeps" not in lake.notes
     assert day.schedule["stop_addition_minutes"] == minutes
 
 
@@ -596,11 +597,36 @@ def test_a_meal_line_without_minutes_takes_the_days_meal_length(
     bar = next(s for s in day.stops if s.name == "Bar")
     assert (bar.minutes_origin, bar.minutes) == expected
     assert day.schedule["stop_addition_minutes"] == expected[1]
-    if kind == "meal":
-        assert f"takes the day's meal length, {expected[1]:.0f} minutes" in bar.notes
-        assert "it keeps" not in bar.notes
-    else:
-        assert "counts as 0" in bar.notes
+
+
+@pytest.mark.parametrize("kind", get_args(StopKind))
+@pytest.mark.parametrize("minutes", [None, 0, 15])
+def test_a_riders_stop_left_at_zero_with_no_length_given_is_reported(kind, minutes):
+    """D-90: exactly the stops at 0 nobody chose, wherever in the day the line falls."""
+    for at_km in (0.0, 5.0, 16.0, 20.0, 40.0, 63.0, 80.0):
+        line = _line("Bar", at_km, 4, minutes=minutes)
+        line = line.model_copy(update={"reading": line.reading.model_copy(update={"kind": kind})})
+        context = StopContext(_discovered(_place(at_km, "attraction", 4, name="Bar")))
+        variants = propose_variants(
+            DaySchedules(_view(80), _request(), PACING, [line], context), [1]
+        )
+        left = [
+            v.variant_id
+            for v in variants
+            for s in v.days[0].stops
+            if s.candidate_id == line.candidate_id and s.minutes == 0 and minutes is None
+        ]
+
+        issues = stops_without_minutes(variants, [line])
+
+        reported = [row for issue in issues for row in issue.detail["stops"]]
+        assert [v for row in reported for v in row["variants"]] == left, at_km
+        assert {i.severity for i in issues} <= {"warning"}
+        if kind == "meal" or minutes is not None:
+            assert issues == []
+        elif at_km in (5.0, 80.0):
+            assert (reported[0]["line"], reported[0]["day"]) == (line.reading.line, 1)
+            assert line.reading.line in issues[0].message
 
 
 def test_the_limit_check_reads_the_day_the_proposal_timed():
@@ -712,3 +738,34 @@ def test_a_days_areas_are_those_holding_its_ends():
     assert day_areas(areas, 0.0, 71.0, last=False) == (None, lgotka)
     assert day_areas(areas, 71.0, 124.0, last=False) == (lgotka, rabsztyn)
     assert day_areas(areas, 124.0, 189.5, last=True) == (rabsztyn, None)
+
+
+def test_the_places_inside_a_stop_and_the_riders_word_reach_the_planned_stop():
+    """D-83: copied from the reading; the stop's own name stays the map's."""
+    line = "Radio mast, km 42.2"
+    mast = StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", line),
+        reading=StopReading(
+            field="mandatory_stops",
+            line=line,
+            kind="attraction",
+            at_km=42.2,
+            minutes=5,
+            called="Radio mast",
+            places=[PlaceInside(ref=None, called="the gate")],
+        ),
+        outcome=PlaceResolution(
+            osm_type="node",
+            osm_id=7,
+            name="Maszt",
+            category="attraction",
+            at_km=42.21,
+            offset_m=80.0,
+        ),
+    )
+    context = StopContext(_discovered(_place(42.21, "attraction", 7)))
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, [mast], context), [1])
+
+    (stop,) = [s for s in named.days[0].stops if s.candidate_id == mast.candidate_id]
+    assert (stop.name, stop.called) == ("Maszt", "Radio mast")
+    assert [place.called for place in stop.places] == ["the gate"]

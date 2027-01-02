@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import datetime as dt
+from dataclasses import replace
 
 from helpers.place_helpers import _place
+from helpers.ranking_helpers import _rank, _sights
 
 from gpx_to_trip.brief import derive_brief, spending_order
 from gpx_to_trip.models.prefetch import Prefetch, PrefetchedReference
@@ -396,6 +398,7 @@ def test_a_candidates_address_contact_and_nearest_settlement_are_leads():
         "attraction",
         1,
         name="Zamek",
+        lat=49.0,
         tags=TAGS,
         contact={"addr:street": "Zamkowa", "phone": "+48 1"},
     )
@@ -509,3 +512,30 @@ def test_hours_a_schedule_answers_for_the_new_date_are_not_asked_again():
     brief, _ = derive_brief(_topic(), _inputs(_topic(), merged=merged), "/tmp/out.json")
 
     assert brief.candidates[0].claims == ["access"]
+
+
+def test_only_the_place_that_stands_for_a_cluster_is_asked_what_its_centre_offers():
+    """A member the rider picked is asked about itself (D-78a)."""
+    places = [
+        _place(5.0 + i * 0.1, "attraction", 100 + i, name=f"Sight {i}", offset_m=5.0)
+        for i in range(8)
+    ]
+    ranking = _rank(places)
+    (cluster,) = _sights(ranking).clusters
+    topic = ResearchTopic(
+        name="sights",
+        worker="research-sights",
+        depth="deep",
+        claims=["identity"],
+        candidates=[
+            ResearchCandidate(osm_type="node", osm_id=100, cluster=cluster.id),
+            ResearchCandidate(osm_type="node", osm_id=103, cluster=cluster.id, selected_by="rider"),
+        ],
+    )
+    inputs = replace(_inputs(topic), ranking=ranking, discovered=place_reference(places))
+
+    brief, _ = derive_brief(topic, inputs, "/tmp/out.json")
+
+    assert cluster.representative == "node/100"
+    asked = {c.ref: c.cluster and c.cluster.id for c in brief.candidates}
+    assert asked == {"node/100": cluster.id, "node/103": None}

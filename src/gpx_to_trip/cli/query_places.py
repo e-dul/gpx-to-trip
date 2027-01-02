@@ -7,13 +7,15 @@ import json
 from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_places_option, add_run_option
-from gpx_to_trip.cli.support import newest_request, outside_run_issues, read_discovered
 from gpx_to_trip.constants.research import FUNNELS
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS, STRETCH_BREAK_KM
 from gpx_to_trip.discovery import check_categories, places_answer, query_span, stretch_view
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.steps.reading import newest_request, outside_run_issues, read_discovered
+from gpx_to_trip.survey import kind_tags
 from gpx_to_trip.types.result import Result
+from gpx_to_trip.utils.geo import Point, haversine_m
 
 __all__ = ["add_subcommands"]
 
@@ -32,6 +34,17 @@ def _tag_filter(text: str) -> tuple[str, str | None]:
     return key, value or None
 
 
+def _coordinate(text: str) -> Point:
+    """``LAT,LON`` in degrees, refused where it is not a position on the globe."""
+    try:
+        lat, lon = (float(part) for part in text.split(","))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not LAT,LON in degrees") from None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise argparse.ArgumentTypeError(f"{text!r} is outside the range of LAT,LON in degrees")
+    return Point(lat, lon)
+
+
 def _service_stretches(args: argparse.Namespace, run: Run) -> Result:
     """Where along the route a rider can resupply, and where not (D-67).
 
@@ -40,12 +53,12 @@ def _service_stretches(args: argparse.Namespace, run: Run) -> Result:
     (``discovery.stretch_view``).
     """
     command = "query-places"
-    if args.name or args.tag or args.at_km is not None:
+    if args.name or args.tag or args.ref or args.near or args.at_km is not None:
         return Result.input_error(
             command,
             "query_stretches_and_filters",
-            "--stretches rolls up every place of its categories; --name, --tag and --at-km "
-            "ask about places, so give one or the other.",
+            "--stretches rolls up every place of its categories; --name, --tag, --ref, --near "
+            "and --at-km ask about places, so give one or the other.",
         )
     categories = list(args.category or SERVICE_CATEGORIES)
     check_categories(categories)
@@ -121,7 +134,7 @@ def _add_query_places(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
         "query-places",
-        "List the places a discovery pass found, by category, stretch, name or tag.",
+        "List the places a discovery pass found, by category, stretch, point, name, id or tag.",
         reads="a pass (--places), the route bins with --stretches, the request",
         writes="nothing",
         decisions="D-02c, D-55, D-86, D-88",
@@ -139,13 +152,35 @@ def _add_query_places(subparsers: Any) -> None:
         "--at-km",
         type=float,
         default=None,
-        help="A point on the route: places are ranked by D-31's reach cost from it.",
+        help=(
+            "A point on the route: where the list is cut, the places quickest to reach stay, "
+            "and of two with one detour the nearest to it (D-86)."
+        ),
     )
     parser.add_argument(
         "--within-km",
         type=float,
         default=None,
-        help="With --at-km: how far along the route either side of it to look.",
+        help=(
+            "With --at-km: how far along the route either side of it to look. With --near: how "
+            "far around it, in a straight line."
+        ),
+    )
+    parser.add_argument(
+        "--near",
+        type=_coordinate,
+        default=None,
+        metavar="LAT,LON",
+        help=(
+            "A coordinate, with --within-km: the places around it, each with its from_near_m. "
+            "Write a negative latitude as --near=LAT,LON."
+        ),
+    )
+    parser.add_argument(
+        "--ref",
+        action="append",
+        default=None,
+        help="A place by its id, as node/123 (repeatable: a place matching any).",
     )
     parser.add_argument(
         "--name",
@@ -202,7 +237,8 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         )
     categories = list(args.category or [])
     check_categories(categories)
-    from_km, to_km = query_span(args.at_km, args.within_km, args.from_km, args.to_km)
+    near, refs = args.near, list(dict.fromkeys(args.ref or []))
+    from_km, to_km = query_span(args.at_km, args.within_km, args.from_km, args.to_km, near)
     request, _ = newest_request(run)
     answer = places_answer(
         discovered.places,
@@ -214,7 +250,13 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         at_km=args.at_km,
         speed_kmh=request.rider.avg_speed_kmh if request is not None else None,
         limit=MAX_REPORTED_ITEMS,
+        refs=refs,
+        near=near,
+        near_m=args.within_km * 1000.0 if near is not None else 0.0,
     )
+    # An id the pass does not hold at all, apart from one another filter left out.
+    held = {place.place_ref for place in discovered.places}
+    absent = [ref for ref in refs if ref not in held]
     matched, listed, breakdown, cut = answer.matched, answer.listed, answer.breakdown, answer.cut
     speed = answer.speed_kmh
     message = f"{len(matched)} place(s) match"
@@ -222,11 +264,14 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         named = ", ".join(f"{pair} {n}" for pair, n in breakdown[:BREAKDOWN_IN_MESSAGE])
         more = len(breakdown) - BREAKDOWN_IN_MESSAGE
         message += (
-            f", the {len(listed)} quickest to reach listed along the route. By tag: {named}"
+            f", the {len(listed)} {'nearest' if near is not None else 'quickest to reach'} "
+            f"listed along the route. By tag: {named}"
             + (f" and {more} more" if more > 0 else "")
             + "; narrow with --tag"
         )
     message += "."
+    if absent:
+        message += f" Not in this pass: {', '.join(absent)}."
     data = {
         "places_read": read.to_dict(),
         "filters": {
@@ -234,10 +279,14 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
             "from_km": from_km,
             "to_km": to_km,
             "at_km": args.at_km,
+            "near": {"lat": near.lat, "lon": near.lon} if near is not None else None,
+            "within_km": args.within_km,
+            "refs": refs,
             "names": list(args.name or []),
             "tags": [f"{k}={v}" if v is not None else k for k, v in args.tag or []],
         },
         "counts": {"matched": len(matched), "listed": len(listed)},
+        "refs_absent": absent,
         # Every match counted, not only the listed ones; empty where nothing
         # was cut. Capped like any list a response carries, the cut declared.
         "breakdown": [{"tag": pair, "count": n} for pair, n in breakdown[:MAX_REPORTED_ITEMS]],
@@ -245,17 +294,29 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         # The discovery source each listed category cites, so a brief or a
         # plan stop names it without reading the register (D-41).
         "source_ids": {
-            name: list(discovered.source_ids.get(name, []))
-            for name in sorted({place.category for place, _ in listed})
+            key: list(discovered.source_ids.get(key, []))
+            for key in [
+                *sorted({place.category for place, _ in listed}),
+                # A place looked up by name rests on its own (D-123).
+                *sorted({p.place_ref for p, _ in listed if p.place_ref in discovered.source_ids}),
+            ]
         },
         "detour_speed_kmh": speed,
         "places": [
             {
                 # No address or contact: the worker's, not the planner's (D-79).
                 "ref": place.place_ref,
-                **{k: v for k, v in place.to_dict().items() if k not in ("lat", "lon", "contact")},
+                **{k: v for k, v in place.to_dict().items() if k != "contact"},
+                # What kind of place it is, as --tag takes it, and its hours as written.
+                "kind": kind_tags(place),
+                "opening_hours": place.tags.get("opening_hours"),
                 # Out and back in minutes, a straight-line lower bound (D-86).
                 "detour_min": round(detour, 1),
+                **(
+                    {"from_near_m": round(haversine_m(near, Point(place.lat, place.lon)), 1)}
+                    if near is not None
+                    else {}
+                ),
             }
             for place, detour in listed
         ],
