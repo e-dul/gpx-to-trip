@@ -349,6 +349,10 @@ def test_settling_names_one_place_of_the_pass_or_refuses():
     with pytest.raises(Refusal) as ambiguous:
         settled_outcome(place=("node", 7), position=None, category=None, places=both, pass_name="p")
     assert ambiguous.value.code == "settle_place_ambiguous"
+    # Each caller's own way: the command's option, and the draft's key.
+    assert "food, supplies" in str(ambiguous.value)
+    assert "`--category` on `settle-stop`" in str(ambiguous.value)
+    assert "`category` beside `place`" in str(ambiguous.value)
     with pytest.raises(Refusal) as absent:
         settled_outcome(place=("node", 8), position=None, category=None, places=both, pass_name="p")
     assert absent.value.code == "stop_place_not_in_pass"

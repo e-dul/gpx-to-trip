@@ -1,10 +1,10 @@
 # Slice 18 — consolidation, and the page on `main`
 
-**Status: A and B built (2027-01-02), C to E designed.** 25 items: A's eight, B's three and 17 done, 12 dropped. The scope is
+**Status: A to C built (2027-01-02), D and E designed.** 25 items: A's eight, B's three, 11 and 17 done, 12 dropped. The scope is
 the owner's of 2026-12-30 and -31 (docs/plan/future/v2.md § *The slices*), filled in from the
 registers, from measurements at `95030a08` (core 1.11.1, web UI 0.1.11) and from the triage.
 
-**To pick up:** C, item 11 (§ *Design*, C), then D. Read § *What it holds*, § *Settled by the owner*, § *What is already known*
+**To pick up:** D (§ *Design*, D), then E. Read § *What it holds*, § *Settled by the owner*, § *What is already known*
 and § *Built*.
 
 ## What it is for
@@ -690,6 +690,20 @@ describe the code.
 *Seen and not built:* v2.md and v3.md each name `resolve.py` once, in a note of their own.
 
 *Tool candidates:* a test file split by the module each case exercises, done by a scratch script (once).
+
+### C. One small change of behaviour (2027-01-02)
+
+Core 1.11.2, a patch: one message's text. **11.** `settle_place_ambiguous` says both ways to give the category, as
+designed. Shown by the unit test of the refusal, and by one of `apply_change`: a place held under two
+categories is refused with nothing written, then taken with the key added.
+
+- *Readers looked for:* `settle_place_ambiguous` and «name one with» over `src/`, `tests/`, `tools/`, `scripts/`,
+  `web/`, the skill and the documents: the message's own line, its test, and v2.md's note that asked for it. Nothing
+  reads the text.
+- *The replay* against `436822ec`: no difference in the 16 scenarios, none of which holds this refusal. So
+  the closing replay shows none from it either.
+
+*Tool candidates:* none.
 
 ## The triage
 

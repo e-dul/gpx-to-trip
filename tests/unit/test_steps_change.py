@@ -9,6 +9,7 @@ from itertools import combinations
 import pytest
 from helpers.change_helpers import (
     CASTLE,
+    MUSEUM,
     NIGHT,
     OTHER_NIGHT,
     PARTS,
@@ -266,6 +267,33 @@ def test_a_refused_draft_leaves_the_run_as_it_was(run, draft, code):
     assert result.status == "error" and result.data is None and result.steps is None
     assert "nothing was written" in result.message
     assert _paths(run) == held
+
+
+def test_a_settled_place_held_under_two_categories_is_taken_once_the_draft_names_one(run):
+    """A recorded run: the refusal named an option of another command, and a draft has none."""
+    passed = run.path / run.latest_document("places")["path"]
+    document = json.loads(passed.read_text(encoding="utf-8"))
+    (museum,) = [p for p in document["places"] if p["osm_id"] == 2]
+    document["places"].append({**museum, "category": "overnight"})
+    passed.write_text(json.dumps(document), encoding="utf-8")
+    line = {"field": "mandatory_stops", "line": MUSEUM, "place": "node/2"}
+    held = _paths(run)
+
+    refused = _apply(run, settled=[line])
+
+    (issue,) = refused.issues
+    assert issue.code == "settle_place_ambiguous" and "`category` beside `place`" in issue.message
+    assert _paths(run) == held
+
+    taken = _apply(run, settled=[{**line, "category": "overnight"}])
+
+    assert "settle-stop" in _ran(taken), taken.to_dict()
+    (stop,) = [
+        c
+        for c in run.read_json(run.latest_document("stop-candidates")["path"])["candidates"]
+        if c["reading"]["line"] == MUSEUM
+    ]
+    assert stop["decided"] and stop["outcome"]["category"] == "overnight"
 
 
 # --- the draft's parts over what the run holds --------------------------------

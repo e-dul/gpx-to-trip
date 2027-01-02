@@ -305,8 +305,9 @@ def settled_outcome(
     if len(matching) > 1:
         raise Refusal(
             "settle_place_ambiguous",
-            f"{named} is in the pass as {', '.join(sorted(p.category for p in same))}; "
-            "name one with --category.",
+            f"{named} is in the pass as {', '.join(sorted(p.category for p in same))}. "
+            "Give the category with the place: `--category` on `settle-stop`, or `category` "
+            "beside `place` in the draft's `settled` line.",
         )
     if not matching:
         raise Refusal(
