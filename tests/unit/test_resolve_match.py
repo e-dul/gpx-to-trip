@@ -16,10 +16,10 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import StopSpan, candidate_id
-from gpx_to_trip.resolve import (
+from gpx_to_trip.resolve.match import stop_window_km
+from gpx_to_trip.resolve.stops import (
     resolve_stops,
 )
-from gpx_to_trip.resolve_match import stop_window_km
 from gpx_to_trip.types.places import Place
 
 

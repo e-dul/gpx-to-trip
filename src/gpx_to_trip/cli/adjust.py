@@ -34,6 +34,7 @@ from gpx_to_trip.steps.reading import (
     read_model,
     read_selected,
     research_plans,
+    researched_sources,
     revision_unchanged,
     rider_picks,
     worker_result_paths,
@@ -207,7 +208,8 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
     variant, adjustment = current_variant(run, selected)
     source = adjustment or str(selected.selection_read.row["path"])
     day, stop, kind, at_km, placement = break_at(variant, args.break_id)
-    researched = _researched(run)
+    # What the newest merge settled something about (D-87).
+    researched = set(researched_sources(document_read(run, MERGED_CANDIDATES).path))
     # The places the rider picked for research weigh as their interest (D-67).
     held = [*(placement.get("priority") or ()), *rider_picks(run)]
     placement = {**placement, "priority": list(dict.fromkeys(held))}
@@ -256,20 +258,6 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
         "places": [_in_reach_row(entry, taken, minutes) for entry in listed],
     }
     return Result.from_issues(QUERY_BREAK, message, data, [])
-
-
-def _researched(run: Run) -> set[tuple[str, int]]:
-    """The OSM references the run's newest research merge settled something about (D-87)."""
-    path = document_read(run, MERGED_CANDIDATES).path
-    if path is None:
-        return set()
-    try:
-        merged = MergedCandidates.model_validate_json(path.read_text(encoding="utf-8"))
-        return set(merge.researched(merged).source_ids)
-    except (OSError, ValueError) as exc:
-        raise Refusal(
-            "research_unreadable", f"Could not read the run's research from {path}: {exc}."
-        ) from exc
 
 
 def _in_reach_row(

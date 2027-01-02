@@ -187,9 +187,16 @@ def _cut(entry: RankedPlace, funnel: Funnel, declined: frozenset[str]) -> str | 
 
 
 def _named_clusters(
-    entries: Sequence[RankedPlace], priority: Sequence[str], discovered: Sequence[Place]
+    entries: Sequence[RankedPlace],
+    priority: Sequence[str],
+    discovered: Sequence[Place],
+    holding: str | None = None,
 ) -> list[RankedCluster]:
-    """The clusters among ``entries``, each with the town it is in (D-78a, D-83)."""
+    """The clusters among ``entries``, each with the town it is in (D-78a, D-83).
+
+    With ``holding``, only the one that sight is in: finding a town reads every
+    settlement of the route, so a cluster nobody asked for is not named.
+    """
     by_ref = {e.ref: e for e in entries}
     return [
         cluster.model_copy(
@@ -203,6 +210,7 @@ def _named_clusters(
             }
         )
         for cluster in find_clusters(entries, priority)
+        if holding is None or holding in cluster.members
     ]
 
 
@@ -239,7 +247,9 @@ def sights_around(
     ]
     groups = [
         c
-        for c in _named_clusters(entries, priority, discovered)
+        for c in _named_clusters(
+            entries, priority, discovered, holding=ref if town is None else None
+        )
         if (ref is not None and ref in c.members)
         or (town is not None and c.settlement is not None and fold(c.settlement) == fold(town))
     ]

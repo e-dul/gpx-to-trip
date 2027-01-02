@@ -20,8 +20,9 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import candidate_id
-from gpx_to_trip.pins import checked_pins, night_by_place, night_km, resolve_day_end
-from gpx_to_trip.resolve import read_lines, resolve_stops
+from gpx_to_trip.resolve.lines import read_lines
+from gpx_to_trip.resolve.pins import checked_pins, night_by_place, night_km, resolve_day_end
+from gpx_to_trip.resolve.stops import resolve_stops
 
 LINES = ["Day 1 ends in Szczawnica", "Day 2 ends near Gródek", "Day 2 ends at km 90"]
 

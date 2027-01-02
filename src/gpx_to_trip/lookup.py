@@ -27,7 +27,7 @@ from gpx_to_trip.constants.places import (
     LOOKUP_REACH_M,
     SETTLEMENT_RANKS,
 )
-from gpx_to_trip.resolve_match import place_names
+from gpx_to_trip.resolve.match import place_names
 from gpx_to_trip.survey import place_from_element
 from gpx_to_trip.types.places import CategoryResult, Place
 from gpx_to_trip.utils.geo import BoundingBox, Point, TrackIndex, haversine_m

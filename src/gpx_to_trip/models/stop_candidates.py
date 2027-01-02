@@ -51,7 +51,7 @@ class LinePlace(StrictModel):
     The closest existing type is :class:`LineReadingParts`, a stop's reading,
     and it cannot hold the invariant this exists for: **a place read apart
     from what the line is for** -- a stop or a day's end (D-103) is matched
-    against the pass by the same parts (``resolve_match``).
+    against the pass by the same parts (``resolve.match``).
 
     Every part is optional. A line that names neither a place nor a kilometre
     is still read: it comes back unresolved and the agent decides what it is

@@ -41,7 +41,7 @@ from gpx_to_trip.models import MODELS
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.outline import outline
 from gpx_to_trip.request.draft import example_record
-from gpx_to_trip.resolve import stop_lines
+from gpx_to_trip.resolve.lines import stop_lines
 from gpx_to_trip.route import inspect_route
 from gpx_to_trip.runs import open_run, slug_for_track
 from gpx_to_trip.types.result import Issue, Result

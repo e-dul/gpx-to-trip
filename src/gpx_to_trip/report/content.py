@@ -31,7 +31,7 @@ from gpx_to_trip.report.gaps import day_service_gaps
 from gpx_to_trip.report.inside import inside_rows
 from gpx_to_trip.report.map import report_maps
 from gpx_to_trip.report.register import source_register
-from gpx_to_trip.resolve import stop_lines
+from gpx_to_trip.resolve.lines import stop_lines
 from gpx_to_trip.stops.names import (
     both_names,
     line_texts,

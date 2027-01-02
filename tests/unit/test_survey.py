@@ -13,8 +13,8 @@ import pytest
 from helpers.paths import FIXTURES as TEST_FIXTURES
 from helpers.place_helpers import _candidate, _fixture, _line, _place
 
-from gpx_to_trip.cli.places import _water_sentence
 from gpx_to_trip.constants.places import CATEGORIES, CENTRE_TOLERANCE_FRACTION
+from gpx_to_trip.steps.places import _water_sentence
 from gpx_to_trip.survey import (
     category_summary,
     centre_tolerance_for,

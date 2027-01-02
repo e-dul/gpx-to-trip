@@ -21,12 +21,10 @@ from gpx_to_trip.cli.support import call_parameters, contact_issues, progress
 from gpx_to_trip.constants.network import DEFAULT_ENDPOINT, DEFAULT_QUERY_BUDGET
 from gpx_to_trip.constants.places import (
     CARRY_PARAMETERS,
-    CATEGORIES,
     DEFAULT_GAP_WARNING_KM,
     DEFAULT_QUERY_FORM,
     DEFAULT_SEGMENT_KM,
     FIRST_GROUP,
-    MINOR_KIND_DESCRIPTIONS,
     MINOR_KIND_NAMES,
     QUERY_FORMS,
     SECOND_GROUP,
@@ -43,7 +41,6 @@ from gpx_to_trip.discovery import (
     place_issues,
     search_categories,
     select_categories,
-    water_source_names,
 )
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.lookup import with_looked_up
@@ -58,16 +55,22 @@ from gpx_to_trip.overpass import (
     filter_count,
     group_queries,
 )
-from gpx_to_trip.place_rules import searched_categories, set_aside_counts
+from gpx_to_trip.place_rules import searched_categories
 from gpx_to_trip.recorded import from_environment
 from gpx_to_trip.response_cache import FileCache, cache_key
 from gpx_to_trip.runs import Run, open_run
-from gpx_to_trip.steps.places import looked_up_places, write_pass, write_route_bins
+from gpx_to_trip.steps.places import (
+    fetch_sentence,
+    left_out,
+    looked_up_places,
+    places_message,
+    set_aside_sentence,
+    write_pass,
+    write_route_bins,
+)
 from gpx_to_trip.steps.reading import discovery_register, newest_request, read_discovered
 from gpx_to_trip.survey import (
-    category_summary,
     survey_dict,
-    water_summary,
 )
 from gpx_to_trip.types.network import Chunk, FetchResult, GroupQuery
 from gpx_to_trip.types.places import CategoryAnswer, CategoryResult, Place, PlaceSurvey, Searched
@@ -273,13 +276,13 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         "derived_from": places_doc.row["derived_from"],
     }
     data["route_bins"] = _write_route_bins(args, run, track.points, results, places_doc)
-    data["left_out"] = _left_out(results)
+    data["left_out"] = left_out(results)
 
     return Result.from_issues(
         "find-places-along-route",
-        _places_message(survey)
-        + _set_aside_sentence(results)
-        + _fetch_sentence(evidence.fetch_log, len(carried), carried_from),
+        places_message(survey)
+        + set_aside_sentence(results)
+        + fetch_sentence(evidence.fetch_log, len(carried), carried_from),
         data,
         [
             *place_issues(survey),
@@ -745,130 +748,6 @@ def _age_phrase(answer: FetchResult) -> str:
     if hours < 48.0:
         return f"{hours:.0f} h ago"
     return f"{hours / 24.0:.0f} days ago"
-
-
-def _places_message(survey: PlaceSurvey) -> str:
-    """The outcome in figures, including what was not retrieved."""
-    summary = category_summary(survey)
-    found = [f"{entry['found']} {name}" for name, entry in summary.items() if entry["found"]]
-    failed = [name for name, entry in summary.items() if entry["status"] == "failed"]
-
-    worst_name, worst = max(
-        (
-            (name, entry.get("longest_gap"))
-            for name, entry in summary.items()
-            if entry.get("longest_gap")
-        ),
-        key=lambda item: item[1]["length_km"],
-        default=(None, None),
-    )
-    gap = (
-        f" Longest {worst_name} gap {worst['length_km']:.1f} km "
-        f"(km {worst['from_km']:.0f}-{worst['to_km']:.0f})."
-        if worst is not None
-        else ""
-    )
-    missing = f" Not retrieved: {', '.join(failed)}." if failed else ""
-    # Not asked for, which is neither a failure nor nothing found (D-04).
-    unasked = [name for name, entry in summary.items() if entry["status"] == "not_searched"]
-    missing += f" Not searched: {', '.join(unasked)}." if unasked else ""
-
-    total = len(survey.places)
-    return (
-        f"{total} place{'' if total == 1 else 's'} along {survey.length_km:.1f} km"
-        f"{': ' + ', '.join(found) if found else ''}.{gap}{_water_sentence(survey)}{missing}"
-    )
-
-
-def _left_out(results: Sequence[CategoryResult]) -> list[dict[str, Any]]:
-    """What the pass leaves out unless the request asks, each with what it holds (D-84).
-
-    The categories not searched, then the minor kinds set aside with their
-    count: what §1's first summary says in one line, from the code rather
-    than from the procedure.
-    """
-    unsearched = [
-        {"name": r.name, "kind": "not_searched", "description": CATEGORIES[r.name].description}
-        for r in results
-        if not r.searched
-    ]
-    counts: dict[str, int] = {}
-    for result in results:
-        for kind, count in set_aside_counts(result).items():
-            counts[kind] = counts.get(kind, 0) + count
-    aside = [
-        {
-            "name": kind,
-            "kind": "set_aside",
-            "description": MINOR_KIND_DESCRIPTIONS[kind],
-            "count": counts[kind],
-        }
-        for kind in MINOR_KIND_NAMES
-        if kind in counts
-    ]
-    return unsearched + aside
-
-
-def _set_aside_sentence(results: Sequence[CategoryResult]) -> str:
-    """The minor kinds set aside, by name and count, for the message (D-84)."""
-    aside = [entry for entry in _left_out(results) if entry["kind"] == "set_aside"]
-    if not aside:
-        return ""
-    named = ", ".join(f"{entry['count']} {entry['name']}" for entry in aside)
-    return f" Set aside unless asked for: {named}."
-
-
-def _fetch_sentence(
-    log: Mapping[str, Sequence[tuple[bool, float, float]]], carried: int, carried_from: str | None
-) -> str:
-    """What the call fetched, as the message says it (D-84).
-
-    A category whose every chunk came from the cache is *from cache*, with the
-    entries' age range; one with any chunk sent to the endpoint is *queried*,
-    with the time its chunks took. The per-chunk lines and ``events.jsonl``
-    hold the detail; this is what an agent reads, and a pass it calls cached
-    must have sent nothing.
-    """
-    cached = {name: chunks for name, chunks in log.items() if all(c for c, _, _ in chunks)}
-    queried = {name: chunks for name, chunks in log.items() if name not in cached}
-    parts = []
-    if cached:
-        ages = [age for chunks in cached.values() for _, age, _ in chunks]
-        low, high = _age_words(min(ages)), _age_words(max(ages))
-        parts.append(f"{len(cached)} from cache ({low if low == high else f'{low}-{high}'} old)")
-    if queried:
-        seconds = sum(elapsed for chunks in queried.values() for _, _, elapsed in chunks)
-        parts.append(f"{len(queried)} queried ({seconds:.0f} s)")
-    if carried:
-        parts.append(f"{carried} carried from {carried_from}")
-    total = len(log) + carried
-    if not total:
-        return ""
-    return f" {total} categor{'y' if total == 1 else 'ies'}: {', '.join(parts)}."
-
-
-def _age_words(seconds: float) -> str:
-    """A cache entry's age in the unit a reader compares by."""
-    hours = seconds / 3600.0
-    if hours < 1.0:
-        return "under 1 h"
-    if hours < 48.0:
-        return f"{hours:.0f} h"
-    return f"{hours / 24.0:.0f} days"
-
-
-def _water_sentence(survey: PlaceSurvey) -> str:
-    """The water row as the message says it (D-35)."""
-    row = water_summary(survey)
-    if row is None or not row["answered_from"]:
-        return ""
-    worst = row["longest_gap"]
-    sentence = f" Water: from {water_source_names(row['answered_from'])}" + (
-        f", longest gap {worst['length_km']:.1f} km" if worst is not None else ""
-    )
-    if row["water_points"] == "not_searched":
-        sentence += ", water points not searched"
-    return sentence + "."
 
 
 def add_subcommands(subparsers: Any) -> None:

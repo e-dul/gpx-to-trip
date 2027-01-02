@@ -11,7 +11,7 @@ from gpx_to_trip.constants.stops import LOCKED_DECISIONS
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.request.draft import drafted_record, refusal_reason, set_fields
 from gpx_to_trip.request.review import save_issues
-from gpx_to_trip.resolve import stop_lines
+from gpx_to_trip.resolve.lines import stop_lines
 from gpx_to_trip.runs import (
     Run,
 )

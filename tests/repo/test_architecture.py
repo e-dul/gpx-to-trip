@@ -380,6 +380,7 @@ FAMILIES = {
     "report",
     "request",
     "research",
+    "resolve",
     "stage",
     "stops",
     "worker",

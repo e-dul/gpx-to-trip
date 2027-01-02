@@ -247,7 +247,7 @@ def apply_adjustments(
         selected.candidates,
         selected.discovered,
         adjustments,
-        researched=_researched(research_path),
+        researched=researched_sources(research_path),
         picks=rider_picks(run),
         locate=track_locator(request),
     )
@@ -276,13 +276,13 @@ def apply_adjustments_to_day(
         selected.discovered,
         adjustments,
         day,
-        researched=_researched(research_path),
+        researched=researched_sources(research_path),
         picks=rider_picks(run),
         locate=track_locator(request),
     )
 
 
-def _researched(research_path: Path | None) -> dict[tuple[str, int], list[str]]:
+def researched_sources(research_path: Path | None) -> dict[tuple[str, int], list[str]]:
     """The places the merged research at ``research_path`` answered, with their sources."""
     if research_path is None:
         return {}

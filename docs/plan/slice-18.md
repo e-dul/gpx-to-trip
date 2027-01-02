@@ -1,10 +1,10 @@
 # Slice 18 — consolidation, and the page on `main`
 
-**Status: A built (2027-01-02), B to E designed.** 25 items: A's eight and 17 done, 12 dropped. The scope is
+**Status: A and B built (2027-01-02), C to E designed.** 25 items: A's eight, B's three and 17 done, 12 dropped. The scope is
 the owner's of 2026-12-30 and -31 (docs/plan/future/v2.md § *The slices*), filled in from the
 registers, from measurements at `95030a08` (core 1.11.1, web UI 0.1.11) and from the triage.
 
-**To pick up:** B, in the order 10, 8, 9 (§ *Design*, B). Read § *What it holds*, § *Settled by the owner*, § *What is already known*
+**To pick up:** C, item 11 (§ *Design*, C), then D. Read § *What it holds*, § *Settled by the owner*, § *What is already known*
 and § *Built*.
 
 ## What it is for
@@ -656,6 +656,40 @@ Now 8 are placed. The ninth, on Smoleń castle, is *nowhere*: the worker correct
 misspelling «poddanu», so it is not the page's wording.
 
 *Tool candidates:* none.
+
+### B. Code structure (2027-01-02)
+
+No version moved: against `67cd922d` the replay shows no difference in any document or response of the
+16 scenarios, and every one holds.
+
+| # | Shown by |
+|---|---|
+| 10 | The band in `label_group`, and `sights_around` naming only the group that holds the sight it is asked about. A unit test compares the town with the one the distances alone give, for a node and for addresses, inside, near, at and beyond the reach, north and south; with the band 0.1% too narrow it fails. Times below |
+| 8 | `resolve/` with the six modules designed, 133 to 503 lines as moved; `cli/places.py` 755. `dev/page.py` stays at 806 with its warning |
+| 9 | The root goes from 36 modules to 33; `FAMILIES` and architecture.md name the family. One reader of the merged research is left, `researched_sources` in `steps/reading.py`, which `query-break` now uses |
+
+The two largest scenarios together, in seconds, medians of 2 rounds (`multi-day-alt` against `67cd922d` of 3):
+
+| | Slice 16's close | Before | With the mend |
+|---|---:|---:|---:|
+| `resolve-stops` | 6.5 | 10.5 | 7.8 |
+| `rank-candidates` | 3.2 | 5.4 | 4.0 |
+| `save-report` | 3.3 | 5.7 | 4.1 |
+| All commands | 48.8 | 56.1 | 53.2 |
+
+*Readers looked for:* `label_group`, `_named_clusters` and `sights_around` over the whole repository: the
+first has one caller, and `sights_around`'s three callers pass a sight or a town, never both. The moved
+modules' old names: none left in `src/`, `tests/`, `tools/`, `scripts/` or the documents that
+describe the code.
+
+*Decided while building* (the owner may overrule):
+
+- `test_resolve.py`'s cases are split over the family's modules by what each exercises, since the suite asks for
+  a test file a module; the same cases run, and their builders are in `tests/helpers/resolve_helpers.py`.
+
+*Seen and not built:* v2.md and v3.md each name `resolve.py` once, in a note of their own.
+
+*Tool candidates:* a test file split by the module each case exercises, done by a scratch script (once).
 
 ## The triage
 

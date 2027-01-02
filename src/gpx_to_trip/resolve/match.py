@@ -7,8 +7,8 @@ line's window (`stop_window_km`, D-86); anything that needs judgement comes
 back unresolved with the options it considered, ordered and capped, because
 procedure §3.1 leaves a doubtful match to the rider.
 
-`resolve` reads the lines, checks the candidates and carries the decisions;
-this module is the match rule alone. Pure: nothing here touches the network
+The rest of the family reads the lines, checks the candidates and carries the
+decisions; this module is the match rule alone. Pure: nothing here touches the network
 or the filesystem.
 """
 

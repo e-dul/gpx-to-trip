@@ -45,7 +45,7 @@ stays in core only in a module that reads or writes files (`runs.Run`,
 `recorded.Replay`).
 
 A family of three or more core modules is a subpackage (`stops`, `day`, `stage`,
-`checks`, `research`, `ranking`, `prefetch`, `request`, `worker`, and `dev`, a family by its one
+`checks`, `research`, `ranking`, `prefetch`, `request`, `resolve`, `worker`, and `dev`, a family by its one
 reader, `scripts/inspect/dev_page.py`), its `__init__` a docstring only;
 the table lists its modules by their dotted names.
 
@@ -91,8 +91,11 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `stops.readings` | What could serve a stop better, read and never applied: where a break could move, what serves a rider's stop's purpose (D-65) |
 | `stops.decided` | A stop a decision placed, keeping the place the decision named; its cost and weight reported, not ranked (D-40) |
 | `stops.placement` | The one placement step: a day's stops placed against the position, the reach cost and the candidate weight (D-40) |
-| `resolve_match` | §3.1's match rule: one line's reading against a pass's places, folded equality in the line's window, or the options considered (D-55, D-86) |
-| `pins` | §3.1's pin: a locked line read as a day's end, resolved to an overnight area or a position, and the pins checked as a set (D-103); an off-ride stop's day checked against the trip's as a pin's is (D-107) |
+| `resolve.lines` | The lines §3.1 reads, each with the id a reading names it by, and a draft's readings of them, repaired where the run determines the repair (D-55, D-96) |
+| `resolve.match` | §3.1's match rule: one line's reading against a pass's places, folded equality in the line's window, or the options considered (D-55, D-86) |
+| `resolve.pins` | §3.1's pin: a locked line read as a day's end, resolved to an overnight area or a position, and the pins checked as a set (D-103); an off-ride stop's day checked against the trip's as a pin's is (D-107) |
+| `resolve.checks` | The structural checks on §3.1's readings and candidates, a creation's and a revision's alike, and the sources a stop's minutes cite (D-55) |
+| `resolve.revise` | A decision on a stop line: carried to a new version, settled on one place of the pass, or revised (D-55) |
 | `day.split` | §4's day counts and where each day ends: the nights a day may end at, a count's starting split, the counts offered and ruled out (D-57) |
 | `day.stops` | A variant's day: its schedule assessed, its stops placed through `stops.placement` and labelled, a rule break named (D-58, D-61, D-83) |
 | `stage.readings` | What a proposal says about its variants: the density windows, each day's spare time, the sun's times, the call's one verdict (D-58, D-68, D-75) |
@@ -118,7 +121,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `name_rule` | The name rule: whether an article's title, or another object's name, names the place a name names; how many of the sights' first ranks are picks (D-80, D-78) |
 | `ranking.order` | The order of a topic's ranked places (the rider's interest, a starting point), the clusters, dense cores of sights on the ground, the one a position stands in, the places the rider is shown of each and its figures as an area to spend time in, each sight pick's alternative, and the pass-by list (D-78) |
 | `ranking.cut` | The cut and the funnels of the research funnel: per topic over a day, the cut, the rider's stops at the head, the services' triggers, the spans filled round-robin; the dense area a sight stands in and a town's largest, over the whole pass (D-78, D-83) |
-| `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
+| `resolve.stops` | §3.1: the stops the rider named, resolved against a discovery pass where no judgement is needed; time in a dense area, and the places inside a stop (D-55, D-83) |
 | `ranking.selection` | A ranking read back and applied: the page the planner reads, a plan's departures from it, the day a ranking is for and its issues (D-78) |
 | `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, what a response shows of a variant (D-57, D-65) |
 | `stage.selected` | What is decided once a variant is chosen: a selection's checks, a break's reach, the variant its adjustments leave, the research an adjustment waits for (D-57, D-60, D-71, D-86) |
@@ -155,7 +158,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `dev.page` | The dev page: a run's documents read into one HTML file in the procedure's step order, its maps and profile inline, no script; for development, never the rider (`scripts/inspect/dev_page.py`) |
 | `research.done_for` | What each researched stop's research was done for, worked out from the newest merge: the dates its findings were asked for, a schedule read for the stop's date, the research plans and any whose worker a later plan of its day briefed again (D-109, D-71); `types.research.DoneFor` |
 | `steps.reading` | What a step or a command reads a run through: the run's selection read once for every caller acting on it (`read_selected`), a discovery pass read with the register its row names (`read_discovered`), the run's sources, picks and research documents, the issues of an input outside the run |
-| `steps.places` | The discovery pass as a step reads and writes it: the newest pass whole (`newest_pass`), a pass's three documents, the places looked up that a later pass keeps, and a pass with one added (`add_looked_up`, D-123) |
+| `steps.places` | The discovery pass as a step reads and writes it: the newest pass whole (`newest_pass`), a pass's three documents, the places looked up that a later pass keeps, a pass with one added (`add_looked_up`, D-123), and the words a search's outcome is told in |
 | `steps.request` | `save_request`, and its checks apart from the write (`checked_request`) |
 | `steps.stops` | `resolve_readings`, with its readings' checks apart (`checked_readings`), `save_candidates` and `settle_line` (§3.1, D-55); a draft's readings and settled lines checked together, unwritten (`check_stops`) |
 | `steps.stages` | `propose_stages` and `select_variant` (§4) |
@@ -251,7 +254,7 @@ bytes, with about 4 bytes to a token.
 | §2 | `inspect-route` (`route`, `utils.geo`) | tool | the track | `route/profile-<track>.json` | 27 KB | 4.8 KB |
 | §3 | `find-places-along-route` (`discovery`, `survey`, `overpass`, `route_table`) | tool | the track, the request, the cache | `places/places-001.json`, `route-bins-001.json`, `sources-001.json`, raw answers | 353 + 46 + 7 KB, raw 427 KB | 10.1 KB |
 | §3.1 | reading the rider's stop lines | LLM | the request record | `stops/readings.json` | 0.4 KB | — |
-| | `resolve-stops` (`resolve`, `pins`) | tool | the readings, the request, the pass, its route-bins table | `stops/stop-candidates-v<N>.json` | 1.5 KB | 3.3 KB, 2 calls |
+| | `resolve-stops` (`resolve.stops`, `resolve.pins`) | tool | the readings, the request, the pass, its route-bins table | `stops/stop-candidates-v<N>.json` | 1.5 KB | 3.3 KB, 2 calls |
 | §4 | `propose-stages` (`stage.proposal`, `stage.outline`, `variants`, `stops.placement`, `day.load`, `pacing`) | tool | the request, the route bins, the pass, the stop candidates | `stages/stages-v<N>.json` | 189–197 KB ×2 | 22.0 KB, 2 calls |
 | | choosing a variant | LLM | the proposal's response | `stages/selection-draft.json` | 1.0 KB | — |
 | | `select-variant` (`variants`) | tool | the draft, the proposal | `stages/selection-v<N>.json` | 1.0 KB | 1.2 KB, 2 calls |

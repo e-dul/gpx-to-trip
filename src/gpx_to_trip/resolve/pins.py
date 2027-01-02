@@ -31,7 +31,7 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import StopSpan
-from gpx_to_trip.resolve_match import resolve_one, stop_window_km
+from gpx_to_trip.resolve.match import resolve_one, stop_window_km
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue
 

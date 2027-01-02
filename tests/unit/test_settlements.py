@@ -18,7 +18,7 @@ from gpx_to_trip.settlements import (
     nearest,
     town_sources,
 )
-from gpx_to_trip.utils.geo import Point
+from gpx_to_trip.utils.geo import Point, haversine_m
 
 
 def _town(name: str, at_km: float, rank: str, osm_id: int, offset_m: float = 200.0):
@@ -278,3 +278,29 @@ def test_a_group_is_called_by_the_town_enough_of_it_stands_in():
     assert label_group([hamlet], points, 700.0, 6) is None
     shops = [_shop(30.3, 10, "City"), _shop(30.4, 11, "City")]
     assert label_group([hamlet, *shops], points, 700.0, 6) == "City"
+
+
+@pytest.mark.parametrize("side", [-1, 1], ids=["south", "north"])
+@pytest.mark.parametrize("by", ["node", "address"])
+@pytest.mark.parametrize(
+    ("lat_off_m", "east_deg"),
+    [(0.0, 0.0), (699.0, 0.0), (700.0, 0.0), (701.0, 0.0), (5000.0, 0.0), (0.0, 0.02)],
+    ids=["inside", "near-the-reach", "at-the-reach", "beyond", "far", "beyond-to-the-east"],
+)
+def test_a_group_has_the_town_its_distances_alone_give(side, by, lat_off_m, east_deg):
+    """The latitude band leaves out only what no distance would have kept."""
+    group = Point(49.5, 20.0)
+    # The reach is the measured distance itself, so "at the reach" is exactly at it.
+    at_reach = Point(49.5 + side * 700.0 / 111_195.0, 20.0)
+    reach_m = haversine_m(at_reach, group)
+    here = {"lat": 49.5 + side * lat_off_m / 111_195.0, "lon": 20.0 + east_deg}
+    places = (
+        [_place(1.0, "settlement", 1, name="Town", tags={"place": "town"}, **here)]
+        if by == "node"
+        else [_place(1.0, "food", n, contact={"addr:city": "Town"}, **here) for n in (1, 2)]
+    )
+
+    held = haversine_m(Point(**here), group) <= reach_m
+
+    assert held == (lat_off_m <= 700.0 and not east_deg)
+    assert label_group(places, [group] * 6, reach_m, 6) == ("Town" if held else None)

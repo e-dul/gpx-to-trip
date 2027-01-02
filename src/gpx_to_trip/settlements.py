@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from math import hypot
+from math import degrees, hypot
 
 from gpx_to_trip.constants.places import (
     LABEL_CATEGORIES,
@@ -30,7 +30,7 @@ from gpx_to_trip.constants.places import (
 from gpx_to_trip.models.stops import NearbyPlaces, SettlementGroup, StopSpan
 from gpx_to_trip.place_rules import minor_kind
 from gpx_to_trip.types.places import Place
-from gpx_to_trip.utils.geo import Point, haversine_m
+from gpx_to_trip.utils.geo import EARTH_RADIUS_M, Point, haversine_m
 from gpx_to_trip.utils.text import fold
 
 __all__ = [
@@ -49,6 +49,9 @@ __all__ = [
 # How many addresses have to give a town before it names anything.
 _LEAST_ADDRESSES = 2
 
+
+# About a tenth of a millimetre: more than rounding can move a latitude.
+_BAND_MARGIN_DEG = 1e-9
 
 # How many names a category's entry carries; the count carries the rest.
 _MAX_NAMES = 3
@@ -167,9 +170,20 @@ def label_group(
     node, the highest rank first and then the one with most of them: a hamlet
     beside one end of a long group names nothing. With none, the town most
     addresses within that reach of ``least`` of them give.
+
+    The places are the whole route's: one out of reach of every point by its
+    latitude alone is left out before a distance is measured.
     """
+    if not points:
+        return None
+    # Rounded outwards, so a place at the reach itself is always measured.
+    band = degrees(reach_m / EARTH_RADIUS_M) + _BAND_MARGIN_DEG
+    south = min(point.lat for point in points) - band
+    north = max(point.lat for point in points) + band
 
     def among(place: Place) -> int:
+        if not south <= place.lat <= north:
+            return 0
         here = Point(place.lat, place.lon)
         return sum(1 for point in points if haversine_m(here, point) <= reach_m)
 

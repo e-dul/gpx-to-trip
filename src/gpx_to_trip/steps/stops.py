@@ -23,20 +23,19 @@ from gpx_to_trip.models.stop_candidates import (
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.request.versions import line_successors
 from gpx_to_trip.research.merge import prefetch_names
-from gpx_to_trip.resolve import (
+from gpx_to_trip.resolve.checks import minutes_source_issues
+from gpx_to_trip.resolve.lines import read_lines, stop_lines
+from gpx_to_trip.resolve.match import stop_window_km
+from gpx_to_trip.resolve.revise import (
     check_candidate,
-    minutes_source_issues,
     named_by_research,
     parse_place_ref,
-    read_lines,
-    resolve_stops,
     revise_candidates,
     revised_ids,
     settled,
     settled_outcome,
-    stop_lines,
 )
-from gpx_to_trip.resolve_match import stop_window_km
+from gpx_to_trip.resolve.stops import resolve_stops
 from gpx_to_trip.route_table import density_bins_from_rows, pass_areas
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run
