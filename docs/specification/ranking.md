@@ -81,7 +81,7 @@ The funnel's five steps, by name:
     resolved to a place lifts that place as its own entry, a cluster's member
     included; resolved to a position in reach of a cluster it lifts the
     cluster, by its representative (D-78a); a position out of reach of every
-    cluster lifts nothing. The places to see during a stop (D-83) are lifted each
+    cluster lifts nothing. The places to see during a stop (D-83b) are lifted each
     as its own entry, and then no cluster is; time in a dense area with none of
     them picked lifts that area's own. A place the cut keeps out stays cut, and a
     declined one is never a stop. A break is one of them, one rule.
@@ -106,7 +106,7 @@ reach of a core one is its edge, which extends it no further. A cluster is one
 ranking entry, by its representative. The rider is shown its first
 `_CLUSTER_SHOWN` (10) places in ranked order and the count of the rest, none
 marked as a pick, and is asked which interest them, or whether to spend time
-there (D-83): those picked are researched, the representative only where it is
+there (D-83b): those picked are researched, the representative only where it is
 among them or the rider does not say. «None of these» leaves the cluster out of
 the day's research and declines no place. A place the rider named before is its
 own entry, neither shown nor counted.
@@ -375,12 +375,13 @@ calls, so geosearch is accepted as intermediate: the record is what its review
 reads.
 
 **Rejected.** The nearest article within 50 m (a wrong page reaches the worker
-as the place's own); one to three nearby articles as leads (past 50 m they
-were villages and parishes); geosearch reaching as far as the limit's last
-pick (on a route with few tagged places, shops' websites pushed it to rank 38
-and 40 geosearches a call); every linkless sight (about 200 calls a run);
-the match kept in place of the answer (a better name rule would mend no match
-already kept).
+as the place's own); one to three nearby articles as leads (past 50 m they were
+villages and parishes); geosearch reaching as far as the limit's last pick (on a
+route with few tagged places, shops' websites pushed it to rank 38 and 40
+geosearches a call); every linkless sight (about 200 calls a run); the match
+kept in place of the answer (a better name rule would mend no match already
+kept); leaving ponds out (3 of 58 searches for water found an article, 2 of 89
+for the rest).
 
 **Rests on.** D-19, D-20, D-80, D-80b.
 

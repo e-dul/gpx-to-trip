@@ -109,7 +109,8 @@ change has:
   the candidates a call listed.
 - `selection`: your choice of variant (step 4), only where the call asked for
   it. A choice nothing touched is repeated by the call.
-- `rank_days`: the days whose research plan comes next (step 4.1).
+- `rank_days`: every day with the first choice of variant, later the days an
+  answer changed (step 4.1).
 
 Then read how it went:
 
@@ -414,8 +415,6 @@ from the local cache, its age in the source record and `cached` in
   a negative result inside the radius, `found: null` a failed query, and
   `offset_m` a straight line, never a detour cost.
 - Pass no `--query-budget`: the default is proven (D-24).
-- **A second search is its own pass**, `places-002` beside the first (D-22). Say
-  in a note which pass the plan was built from where a run holds more than one.
 - **Ask the pass with `query-places`**, by category, stretch or point, name
   or tag, never with a script over `places-<NNN>.json`: the shops near a
   kilometre (`--at-km 48 --within-km 2`, each with its `detour_min`, D-86),
@@ -462,7 +461,7 @@ never part of `name`: *"coffee at Blue Door in Millbrook"* is `name: "Blue
 Door", settlement: "Millbrook"`, matched among Millbrook's places only; *"lunch
 in Millbrook"* is `settlement: "Millbrook"` with `category: "food"` and no name,
 which resolves to Millbrook itself, its food places listed for the choice
-(D-83).
+(D-83a).
 
 **Sights the rider wants during one stop** are its `places`, in their order:
 *"1 h in Millbrook: the castle, Smiths' Tower"* is the town's reading with
@@ -483,7 +482,7 @@ and `places` for the sights they picked there.
 
 **Sightseeing time in a town with no sight named** (*"1 h of attractions in
 Millbrook after the ride"*) is the town's reading, and `stop_without_places`
-(info, D-83) then gives the town's group of sights: its figures and its first
+(info, D-83b) then gives the town's group of sights: its figures and its first
 `places`. Offer those in the first message that shows that day, none marked as
 your pick, and say they may pick any or none. Their picks are the line's reading
 sent again with `places`. With none picked the report lists the first ones as
@@ -576,11 +575,10 @@ to stay mapped), `mapped` (food, supplies, attractions).
 - **`day_terms_beyond_split`** (warning): a day's own values that a count
   shown has no day for. Say it with that count's line — kept for a longer
   split, or dropped (the day given `null`) — never silently.
-- **No split meets the hard limits** (`no_split_meets_hard_limits`, exit
-  `3`): each line is the closest miss, its days' `breaks` the figures. Put the
-  ways out to the rider — a buffer they did not state first, a limit, the day
-  count, a night moved — and where they asked to keep a night, another split
-  last, said as such.
+- **No split meets the hard limits** (`no_split_meets_hard_limits`, exit `3`):
+  each line is the closest miss, its days' `breaks` the figures. Put the ways
+  out to the rider in the message's order, and where they asked to keep a night,
+  another split last, said as such.
 
 With every night pinned the variants come back: the split and its `area_based`
 copy, each break a stretch with its best options. Choose between them as below.
@@ -722,7 +720,7 @@ about these stops.
   `to_km`, its `sights` and how far off it is (`offset_m`): «Millbrook's old town
   holds 23 named sights close together, km 41.2–42.0: would you like time there,
   say an hour, or any of these?» The minutes are always asked, yours said as a
-  suggestion, and it is in the plan only on their yes (D-83). Read the request's `preferences` first: they
+  suggestion, and it is in the plan only on their yes (D-83b). Read the request's `preferences` first: they
   are easy to lose in a long run. Then ask what to leave out and what to add.
 - **As in step 4**: each `readings` entry with `rider_stop: true` and each stop
   of the day in `stop_without_minutes` asked, each `reading: rest_at_stop` told.
@@ -1168,16 +1166,15 @@ check to get to `0` (R-02).
 
 - **`worker_findings_reach_the_plan`** unverifiable in a run that did research
   means the results were not where it looked (D-28).
-- **`research_answered`** fails: a topic still owed (each worker's newest
-  brief of its day) has no saved result that researched it. Run the worker and save its result;
-  a result with no finding and no retrieval spent answers nothing, so never write one in the
+- **`research_answered`** fails: a topic still owed (each brief no later one replaced)
+  has no saved result that researched it. Run the worker and save its result; a result
+  with no finding and no retrieval spent answers nothing, so never write one in the
   worker's place, nor a placeholder claim (D-71). Where the worker cannot be run, or
   failed again, offer the rider both in one message: the research run again, now or in
   another session, or the plan without it, saved as a partial result naming the topic.
   Never put it that the research must run before they can have a plan. It warns with
-  `never_researched`: a day
-  with stops has no research plan. Plan and answer that day's research; where the
-  rider declined it, say so in the report (D-109).
+  `never_researched`: a day with stops has no research plan. Plan and answer that day's
+  research; where the rider declined it, say so in the report (D-109).
 - **`searched_categories_answered`**: a category's query failed in the plan's
   pass. It is unknown along the route: ask it again with
   `find-places-along-route` and plan from that pass, or name the unknown in
@@ -1321,8 +1318,8 @@ docs/trip-planning/run-layout.md.
   from a call. A script of yours may inform a judgement, never a figure.
 - `<run>/plans/plan-v<N>.json` validates at exit `0`, or is a partial result
   reported as one, each check it fails named in the report (step 8).
-- `<run>/workers/` holds the research plan, **one validated result per topic**,
-  a not-delegated one included, and the merged candidate list.
+- `<run>/workers/` holds each day's research plans, **one saved result for each
+  topic**, a not-delegated one included, and the merged candidate list.
 - `<run>/report/report-v<N>.md` names the agent's prose it was written with
   (`report/report-prose-v<N>.json`).
 - Anything a run taught about plan quality is a `lesson` note. It stays in the

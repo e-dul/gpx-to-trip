@@ -97,7 +97,8 @@ from gpx_to_trip.constants.network import (
 )
 from gpx_to_trip.constants.places import CATEGORIES, Category
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.overpass import filter_count, http_status, http_transport, status_url
+from gpx_to_trip.overpass import http_status, http_transport, status_url
+from gpx_to_trip.overpass_query import filter_count
 from gpx_to_trip.utils.geo import Point, TrackIndex, cumulative_distances_m, decimate_indices
 
 # The circles' vertex spacing as a fraction of the radius, as the package sent
@@ -276,7 +277,7 @@ def build_around_query(category: Category, line: list[Point], radius_m: float) -
 
 
 def build_regex_query(category: Category, line: list[Point]) -> str:
-    """``overpass.build_query`` with each value list as one regex, as before D-51.
+    """``overpass_query.build_query`` with each value list as one regex, as before D-51.
 
     Bench-only: kept so the measurement that retired it can be repeated.
     Everything but the filter -- the header, ``nwr``, the ``around`` per
@@ -407,7 +408,7 @@ def build_bbox_query(
     boxes: list[tuple[float, float, float, float]],
     filters: list[str] | None = None,
 ) -> str:
-    """``overpass.build_query``'s header, filters and output, with boxes for circles.
+    """``overpass_query.build_query``'s header, filters and output, with boxes for circles.
 
     ``filters`` replaces the category's own, as ``NAMED_FILTERS`` gives them.
     """

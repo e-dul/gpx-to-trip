@@ -109,7 +109,7 @@ def place_day_stops(
 
     One pass over both kinds of stop a day has. A rule-placed position is
     resolved against the discovered places, cheapest weighted cost inside the
-    budget taking it (D-25, D-31, D-87). A stop a decision placed -- a
+    budget taking it (D-25, D-86, D-87). A stop a decision placed -- a
     researched visit, something the rider asked for, arriving in the same stop
     documents ``assemble-day`` takes -- keeps the place the decision named and
     has its cost and weight *reported* against the same budget. The decision is

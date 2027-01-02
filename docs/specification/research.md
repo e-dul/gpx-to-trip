@@ -366,10 +366,9 @@ stop at its quota).
   stamps its not-delegated results (D-70). A replaced brief is owed nothing; a
   result naming it is checked against the brief that replaced it, last in
   turn, and refused for not naming it (`worker_brief_mismatch`).
-- **`merge-research`** names each open plan (`open` in the store,
-  `research_plan_open`, a warning): one day's research is never held for
-  another day's (D-109). Results of every plan are merged together (D-64): a
-  later pass extends what earlier passes established.
+- **`merge-research`** names an open plan in the store's `open` and by
+  `research_plan_open`, a warning. A later pass extends what earlier passes
+  established (D-64).
 - **`adjust-variant`** refuses with `research_not_merged`, whatever the missing
   result's day, since merging again always mends it. A draft adjusting no break
   of an open day reads nothing its research is still to give.
@@ -469,17 +468,13 @@ day's evening, past the night's kilometre too; in the area it starts from,
 the day before's; elsewhere its kilometre's. A place has no reading, and where
 in its area the rider sleeps is unknown (R-04); a rider's stop is D-107's.
 
-- **The merge takes what is answered.** Each merge joins every saved result
-  into the next version of the store and names each plan with a topic still
-  being answered (D-71); one day's research is never held for another day's
-  (D-71's refusal, amended). A plan left unanswered still fails the plan's
-  check.
-- **A place is researched once.** A place within reach of two days — near a
-  pinned night — goes into one brief, its hours asked for both dates (the
-  evening of the day that arrives, the morning of the next); its day is its
-  area's. A place in a night's area is briefed once with both dates. A later
-  day's ranking marks a place already researched, and it is briefed again
-  only for what the new date asks.
+- **A plan left unanswered** still fails the plan's check (D-71).
+- **Two days, one brief.** A place within reach of two days — near a pinned
+  night — goes into one brief, its hours asked for both dates (the evening of
+  the day that arrives, the morning of the next); its day is its area's. A place
+  in a night's area is briefed once with both dates. A later day's ranking marks
+  a place already researched, and it is briefed again only for what the new date
+  asks.
 - **A claim that depends on the date says which.** It holds for one date
   ("open tomorrow", an event on the 12th), or for a period read from a
   schedule ("Mon–Fri 09:00–17:00", "Apr–Oct"), building on a source's
@@ -489,21 +484,16 @@ in its area the rider sleeps is unknown (R-04); a rider's stop is D-107's.
   warned of and unknown (D-04). A schedule whose rules all name months answers
   only inside them: the map data reads an unnamed month as shut, research may
   not.
-- **A place moved to another date is read again, not researched again**, where
-  its claim has a schedule covering the new date and its sources' stated
-  periods do not exclude it; a claim for one date only, or a date outside the
-  period, is unknown on the new date until a re-check answers it. Two
-  schedules that differ on the date are a contradiction (D-76).
-- **Findings for different dates are not compared.** "Open on Saturday" and
-  "closed on Sunday" are both true; D-76's contradiction is between findings
-  for the same date.
+- **On a new date**, a claim for one date only, or a date outside the period, is
+  unknown until a re-check answers it. Two schedules that differ on the date
+  are a contradiction (D-76); "open on Saturday" and "closed on Sunday" are
+  both true and none.
 - **A moved date is researched for that date**, and the findings for each date
   stand. Two passes that disagree on one date are a contradiction, put to the
   rider (D-76); a re-check of one date that replaces what it names is V2's
   (owner, 2026-12-14: no run asked for one).
-- **A stop names what its research was done for**: the date and the plan
-  version, worked out by `save-report` from the newest merge, so a revised plan
-  says which stops rest on research done for another date or an earlier
-  version, and which on none. A worker's searches that found nothing count, for
-  the dates its brief asked, where no worker has a finding on the place; the
+- **The date a stop names** is worked out by `save-report` from the newest
+  merge, so a revised plan says which stops rest on research done for another
+  date, and which on none. A worker's searches that found nothing count, for the
+  dates its brief asked, where no worker has a finding on the place; the
   prefetch's, which names its article, is none.

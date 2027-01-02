@@ -62,9 +62,11 @@ In this order, each section present even when empty ("none").
 3. **Coverage of the slice**: the slice the run closes — the active one's
    file, or for a closed slice its text at the commit docs/plan/history.md
    names. One row per task or batch whose outcome a run can show: what it
-   built, what in this run reads it (a call, a document, a figure, a line
-   of the dialogue), and the outcome — *met*, *not met*, *partial* or *not
-   exercised*. A *not met* or *partial* row is also an issue in § 2.
+   built, what in this run reads it (a call, a document, a figure, a line of
+   the dialogue), and the outcome — *met*, *not met*, *partial* or *not
+   exercised*. A task that says its effect is unproven until a live run
+   (AGENTS.md § Working approach) has its claim checked here. A *not met* or
+   *partial* row is also an issue in § 2.
 4. **The owner's feedback**: left empty for the owner, as
    `- ` lines. Read it before the review is closed; a point there that is
    not yet an issue becomes one.

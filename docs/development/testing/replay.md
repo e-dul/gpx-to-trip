@@ -137,13 +137,16 @@ uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <i
   day records built only when read (`DaySchedules`) showed `propose-stages`
   15.9 s against 16.2 s in one pass, and 9.2 s against 8.4 s as the median of
   three over `multi-day` and `route-1`.
-- **When it is run.** By hand, before a change that must alter nothing, or
-  alter only what it names, is accepted; about a minute, six replays at a
-  time. Checked on slice
-  10's own cases (2026-12-15): 0.61.5 against 0.61.4 with
-  `--expect '*/day_part: added'` left the 3174 keys out and showed only the
-  new dusk info; 0.61.1 against 0.61.0, each on its own fixtures and both
-  the request records and the plans read through, differs in no document.
+- **When it is run.** By hand, before a change that must alter nothing, or alter
+  only what it names, is accepted; about a minute, six replays at a time. And at
+  a slice's close, once, with `--ref` the previous slice's closing commit and
+  every task's patterns (owner, 2026-12-29): a difference no task claimed fails
+  the close, and a pattern that matched nothing is a claim not shown. A task's
+  own replay holds only for that task, and slices 8e and 11a passed theirs with
+  faults in them. Checked on slice 10's own cases (2026-12-15): 0.61.5 against
+  0.61.4 with `--expect '*/day_part: added'` left the 3174 keys out and showed
+  only the new dusk info; 0.61.1 against 0.61.0, each on its own fixtures and
+  both the request records and the plans read through, differs in no document.
   `tests/scripts/test_replay_versions.py` tests its parts on one replay.
 
 ### The dry run (L1, draft)

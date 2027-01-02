@@ -72,7 +72,8 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `request.review` | A drafted request reviewed against where its values came from: what refuses it, what is warned of, and what a plan answering it must carry (D-42, D-69) |
 | `examples` | The worked example of each draft the agent writes, for `schema --example`; the request record's is `request.draft`'s and the worker result's `brief`'s |
 | `outline` | A model's JSON Schema as one line a field, by the document's own paths, for `schema --model` (D-92) |
-| `overpass` | Querying OpenStreetMap; the first of the two network modules (D-80) |
+| `overpass` | Asking OpenStreetMap: a query sent, retried, checked and cached; the first of the two network modules (D-80) |
+| `overpass_query` | The text of those queries, per tag group or broad, and what of a broad answer each category asked for (D-11, D-24) |
 | `response_cache` | Local cache of the open services' responses, beside the runs: Overpass's (D-20), and Wikipedia's geosearches (D-80c) |
 | `recorded` | Recorded responses served in place of HTTP for a test, below the cache (D-100) |
 | `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from |
@@ -120,8 +121,8 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `research.query` | The query over merged research: what a place or a topic holds |
 | `name_rule` | The name rule: whether an article's title, or another object's name, names the place a name names; how many of the sights' first ranks are picks (D-80, D-78) |
 | `ranking.order` | The order of a topic's ranked places (the rider's interest, a starting point), the clusters, dense cores of sights on the ground, the one a position stands in, the places the rider is shown of each and its figures as an area to spend time in, each sight pick's alternative, and the pass-by list (D-78) |
-| `ranking.cut` | The cut and the funnels of the research funnel: per topic over a day, the cut, the rider's stops at the head, the services' triggers, the spans filled round-robin; the dense area a sight stands in and a town's largest, over the whole pass (D-78, D-83) |
-| `resolve.stops` | §3.1: the stops the rider named, resolved against a discovery pass where no judgement is needed; time in a dense area, and the places inside a stop (D-55, D-83) |
+| `ranking.cut` | The cut and the funnels of the research funnel: per topic over a day, the cut, the rider's stops at the head, the services' triggers, the spans filled round-robin; the dense area a sight stands in and a town's largest, over the whole pass (D-78, D-83b) |
+| `resolve.stops` | §3.1: the stops the rider named, resolved against a discovery pass where no judgement is needed; time in a dense area, and the places inside a stop (D-55, D-83b) |
 | `ranking.selection` | A ranking read back and applied: the page the planner reads, a plan's departures from it, the day a ranking is for and its issues (D-78) |
 | `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, what a response shows of a variant (D-57, D-65) |
 | `stage.selected` | What is decided once a variant is chosen: a selection's checks, a break's reach, the variant its adjustments leave, the research an adjustment waits for (D-57, D-60, D-71, D-86) |
@@ -143,7 +144,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `report.profile` | A report's height profile drawn as SVG from `MapContent`: height against km in each day's colour, the stops pinned above the line as on the map, the towns named on pins at their km |
 | `report.gaps` | Each day's longest stretch with no shop and with no food (RP-5): `survey.stretch_gaps` over the day's km on the discovery pass's own places, at the distance it searched; a category not searched or failed said so; `types.report.ServiceGap` |
 | `report.register` | The report's source register (R-05, RP-1): a row per distinct source a place the report shows rests on, with each time the run read it, and every other record the run holds counted by where it was read and by tier; `types.report.Register` |
-| `report.inside` | The places to see during a stop, each with what the run's newest research found on it, read when the report is written and never kept in the plan (D-83, D-16); `types.report.InsideRow` |
+| `report.inside` | The places to see during a stop, each with what the run's newest research found on it, read when the report is written and never kept in the plan (D-83b, D-16); `types.report.InsideRow` |
 | `report.content` | The report's content core (procedure §9): the plan, its discovery pass, its research and its recorded verdict read into `types.report.ReportContent`, each value with its provenance class (`constants.result.FIELD_PROVENANCE`); nothing worded (D-13, D-16) |
 | `report.verdict` | What a report cannot stand on: no saved plan, or a plan version with no verdict that passed (D-66); what the report reads of a recorded validation |
 | `report.prose` | The agent's prose as plain text: its markup taken out on ingest, every word kept (`plain`), and its paragraphs, line breaks and lists read once for every renderer (`prose_blocks`, `types.report.ProseBlock`) |

@@ -698,7 +698,7 @@ def answer_category(
         ]
         places.extend(answered)
         # A broad request asks wider rectangles than the category's own, so an
-        # outline centred outside these is expected (``overpass.category_share``).
+        # outline centred outside these is expected (``overpass_query.category_share``).
         if not request.shared_by:
             unasked += outside_boxes(answered, request.chunk.boxes)
     result = category_result(

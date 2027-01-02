@@ -1,11 +1,11 @@
 # Slice 18 — consolidation, and the page on `main`
 
-**Status: A to C built (2027-01-02), D and E designed.** 25 items: A's eight, B's three, 11 and 17 done, 12 dropped. The scope is
+**Status: A to D built (2027-01-02), E designed.** 25 items: A's eight, B's three, 11 and D's six done, 12 dropped. The scope is
 the owner's of 2026-12-30 and -31 (docs/plan/future/v2.md § *The slices*), filled in from the
 registers, from measurements at `95030a08` (core 1.11.1, web UI 0.1.11) and from the triage.
 
-**To pick up:** D (§ *Design*, D), then E. Read § *What it holds*, § *Settled by the owner*, § *What is already known*
-and § *Built*.
+**To pick up:** the replay that closes A to D (§ *Done when*), against `95030a08`; then E (§ *Design*, E), from item 19.
+Read § *What it holds*, § *Settled by the owner* and § *Built*.
 
 ## What it is for
 
@@ -101,16 +101,17 @@ The page on `main`:
 
 Measured on 2027-01-02 at `95030a08`, before any change.
 
-**The load** (bytes ÷ 1000), against slice 12a's close:
+**The load** (bytes ÷ 1000), against slice 12a's close. The last column of figures is item 18's, measured once D was
+built; the notes' first figure is the growth up to `95030a08`:
 
-| Figure | 12a | Now | |
-|---|---:|---:|---|
-| `SKILL.md` | 73.3 | 82.4 | +9.1: 1.4 by slice 15's close, 0.6 in slice 16, 7.1 in slice 17 |
-| The procedure | 88.0 | 92.1 | +4.1 |
-| Planning load, the two together | 161.3 | 174.4 | +13.1 (8%) |
-| `research-worker.md` | 16.5 | 16.9 | +0.4 |
-| Development default, without a slice's head | 29.7 | 32.5 | +2.8, most of it the `dev` skill's list of commands |
-| `src/gpx_to_trip`, files and lines | 167, 50,896 | 184, 55,880 | +17, +4,984 |
+| Figure | 12a | `95030a08` | After D | |
+|---|---:|---:|---:|---|
+| `SKILL.md` | 73.3 | 82.4 | 82.2 | +9.1: 1.4 by slice 15's close, 0.6 in slice 16, 7.1 in slice 17 |
+| The procedure | 88.0 | 92.1 | 91.9 | +4.1 |
+| Planning load, the two together | 161.3 | 174.4 | 174.0 | +13.1 (8%) |
+| `research-worker.md` | 16.5 | 16.9 | 16.9 | +0.4 |
+| Development default, without a slice's head | 29.7 | 32.5 | 33.4 | +2.8, most of it the `dev` skill's list of commands; then +0.9 in this slice, half the new tools' commands (A), half AGENTS.md's rule on a change's claim (16) |
+| `src/gpx_to_trip`, files and lines | 167, 50,896 | 184, 55,880 | 188, 55,990 | +17, +4,984; then the family `resolve/` (B) |
 
 `SKILL.md` grew most in § 3.1, what the rider named (+2.5), in the section on a change being one
 call (2.0, new), § 3, discovery (+1.6), and the first round before research (+0.9).
@@ -704,6 +705,68 @@ categories is refused with nothing written, then taken with the key added.
   the closing replay shows none from it either.
 
 *Tool candidates:* none.
+
+### D. Documents (2027-01-02)
+
+No version moved: three comments and two help texts are all that changed in `src/`, and the replay against `3ec165cb`
+shows no difference in the 16 scenarios. The suite passes (4,550).
+
+| # | Shown by |
+|---|---|
+| 16 | engineering.md holds one note, *Two stops of one kind on a day*. The rule on a change's claim is in testing § 6, AGENTS.md, PLAN.md and `review-run`; `--expect-file` and how the query tool would work are in v2.md § 8 |
+| 15 | § 4 and its row are gone; § 1 to § 3 keep their numbers |
+| 13 | The eleven rows mended, each old wording searched for and gone from `src/`, the skill, the procedure and the specification. 1 also stood in testing § 4, whose grader already read it right; 10 in D-103's restaging point, the procedure's §7 reasons and workflow/skill.md |
+| 14 | 10 entries over 75 lines, the ones the design names (7 over the budget as raised, below). In the specification, `rewrite_coverage.py` finds no code span, number or id lost, and one quote, which only lost its capital |
+| 18 | The third column of § *What is already known*'s table |
+
+The lengths, in lines as the budget counts them:
+
+| Entry | Before | Estimated | Now |
+|---|---:|---:|---:|
+| D-83 | 118 | under 75 each | 57, with D-83a 37 and D-83b 54 |
+| D-109 | 77 | 60 | 69 |
+| D-20, D-85, D-60, D-101 | 85, 81, 77, 89 | 70, 72, 72, 75 | 75 each |
+| D-11, D-74, D-57 | 101, 93, 90 | 92, 86, 85 | 93, 90, 88 |
+| D-42, D-71 | 89, 87 | 82 each | 85, 86 |
+
+**The budget warnings left: 13**, against 21, under the budgets D was designed for. `SKILL.md` (1,335 lines of 1,200) and the
+procedure's research.md (303 of 300) stay by the owner's word, `dev/page.py` (806) by B's review, and the ten entries
+for the reasons in § *Design*, D, 14: D-11, D-74, D-57, D-42 and D-71 cut and kept over, D-96, D-68, D-02e, D-16 and
+D-14a kept. The owner then raised the budgets (2027-01-02): an entry to 85 lines, `SKILL.md` to 1,500,
+docs/trip-planning/ to 350. Under them 8 are left: `dev/page.py`, D-11, D-74, D-57, D-71, D-96, D-68 and D-02e.
+
+**The module budget** (owner, 2027-01-02) is 750 lines, and the web UI's server is read under it too. The server has none
+over, its longest 288. In `src/` it put three more modules over, and the two B had not read were reviewed:
+
+- `overpass.py` (766) held two things, and is split: the text of the queries, which touches no network, is
+  `overpass_query.py` (243), and sending them stays (534). Every definition moved unchanged, and its 53 tests
+  are split the same way. The importers' lines brought `cli/places.py` from 755 to 747.
+- `runs.py` (764) stays for slice 23 (docs/plan/future/v2.md): it is one class of 477 lines, and its one separable part would
+  make a family of three with 83 readers.
+
+So 9 warnings are left: `dev/page.py`, `runs.py` and the seven entries. `tools/` stays outside the check; a note for slice 23 asks whether it should
+(docs/plan/future/v2.md).
+
+*Decided while building* (the owner may overrule):
+
+- D-60 keeps the order of the ways out (the buffer, the rider's own stops' minutes, the limit). The design took it as said in
+  the *Rule* and by D-74; neither says it, and the procedure cites D-60 for it.
+- The help of `query-places --at-km` says what the code does, not only the new id: the quickest to reach stay where the
+  list is cut, and of two with one detour the nearest.
+- One measurement of the deleted note on requests stood nowhere else, and is now a rejected alternative of D-80c: leaving ponds
+  out of the article search would save no wasted search.
+- docs/development/architecture.md cites D-83b where it holds the rule, beside the documents the design names.
+
+*The split of `overpass.py`, checked:* the replay shows no difference in the 16 scenarios. The suite run beside that replay had one
+failure, in `test_shared_pace.py`, «the planner's searches go before the background's that are not sent», which reads
+the clock; alone it passed 10 times of 10.
+
+*Seen and not built:* v2.md § 8 still lists the tools A built and the refusal C mended. They leave it on the owner's word,
+at the slice's close.
+
+*Unproven until a live run:* rows 1 to 5 of item 13 change what the planner reads. Step 23's trip reads for 1 to 3.
+
+*Tool candidates:* a list item or paragraph of a document rewrapped after an edit, by a scratch script (about 25 times).
 
 ## The triage
 

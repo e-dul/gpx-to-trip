@@ -65,7 +65,7 @@ and the docstrings). What a caller needs in order to invoke a subcommand is
 its `--help`, and the envelope [tools.md](tools.md).
 
 A `D-` entry in the specification holds the decision, its reason and the
-alternatives rejected; `tests/repo/test_doc_budget.py` warns past `DECISION_LINES` (70).
+alternatives rejected; `tests/repo/test_doc_budget.py` warns past `DECISION_LINES`.
 Detail is kept over brevity (owner, 2026-11-14): an entry over the budget is
 read and kept where its measurements are what the decision rests on, and only
 text another layer already states is cut. `git log -p docs/specification/`

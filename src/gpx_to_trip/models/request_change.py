@@ -89,7 +89,10 @@ class RequestChange(StrictModel):
     rank_days: list[PositiveInt] = Field(
         default_factory=list,
         max_length=MAX_LIST_ITEMS,
-        description="The days to rank, as rank-candidates --day: those being discussed.",
+        description=(
+            "The days to rank, as rank-candidates --day: every day with the first choice of "
+            "variant, later the days an answer changed."
+        ),
     )
 
     @field_validator("readings", "settled")

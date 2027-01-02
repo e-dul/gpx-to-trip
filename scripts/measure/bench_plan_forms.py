@@ -15,7 +15,7 @@ size predicted its time.
 
 **The forms**, each asking for both ``GROUPS``:
 
-- ``today``: ``overpass.group_queries``, what the package sends. The baseline,
+- ``today``: ``overpass_query.group_queries``, what the package sends. The baseline,
   in every session, so a form is read as a ratio to it and never against an
   older recording.
 - ``union``: a group's same statements, in one request.
@@ -88,14 +88,12 @@ from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import (
     OverpassError,
     OverpassIncomplete,
-    build_query,
-    filter_count,
-    group_queries,
     http_status,
     http_transport,
     read_status,
     status_url,
 )
+from gpx_to_trip.overpass_query import build_query, filter_count, group_queries
 from gpx_to_trip.survey import place_from_element
 from gpx_to_trip.utils.geo import BoundingBox, Point, Segment, TrackIndex, cumulative_distances_m
 

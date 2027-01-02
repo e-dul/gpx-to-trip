@@ -99,6 +99,8 @@ asked for is in the plan, or named as not served — and never only
 `validate-plan` at exit 0, which checks the plan against itself. Prefer the one that removes a
 *fault class* over the one that removes an inconvenience, and the one whose
 premise some run has already demonstrated over the one that sounds necessary.
+Every slice's *Done when* also holds one replay against the previous slice's closing
+commit, every difference claimed by a task (testing § 6, *Two versions*).
 
 **Small, and ending in a run** (owner, 2026-11-13). A major refactor may be
 the exception. Otherwise a slice is small enough to end in a test run the

@@ -24,9 +24,8 @@ needs and the table of steps.
 - **Done when:** the assessment is recorded, including where it found
   nothing to change, and its judgements are stated as judgements. A change it
   found was put to the rider, and their yes entered as a correction (§10).
-  A stop whose research was done for another date or an earlier plan
-  version names them, and the research keeps its original sources and
-  retrieval times (D-109).
+  A stop whose research was done for another date names it, and the
+  research keeps its original sources and retrieval times (D-109).
 
 A plan of sound days is not automatically a sound trip. Assess the itinerary as
 a sequence. On one day the review is short: whether the plan gives what the
@@ -45,12 +44,12 @@ correction (§10), which recomputes the days it reaches and keeps the others
 with their research. A plan that still does not hold is a partial result with
 the conflict stated (§8).
 
-Revision biases the evidence, which is why a stop names the date and plan
-version its research was done for (*Done when*): without it a revised plan is judged with
-dense evidence around the boundaries of the set it replaced and thin evidence
-around its own, and the review drifts back toward the first set for a reason
-that has nothing to do with the trip. A new boundary whose surroundings were
-never researched is unknown, not unproblematic, and the review says so.
+Revision biases the evidence, which is why a stop names the date its research
+was done for (*Done when*): without it a revised plan is judged with dense
+evidence around the boundaries of the split it replaced and thin evidence around
+its own, and the review drifts back toward the first split for a reason that has
+nothing to do with the trip. A new boundary whose surroundings were never
+researched is unknown, not unproblematic, and the review says so.
 
 ## 8. Validate
 
@@ -127,7 +126,7 @@ the first one did. Say which days the validated version changed.
   written is left out and named in the closing metadata, and the
   supported exports are emitted from that plan version, one per riding day. Where the plan was
   revised, the report says which days the revision changed, and which stops
-  rest on research done for another date or an earlier version, or on none. Nothing internal
+  rest on research done for another date, or on none. Nothing internal
   to the project — a check code, a requirement id, a path — appears in the
   report outside its closing metadata.
 

@@ -105,10 +105,6 @@ that resolves to nothing fails at §2, at §3, at every day placed on it and at
 the export, and the cheapest place to catch it is before the run has spent a
 query or a retrieval.
 
-Measured: runs that each started from a hand-written request file never
-exercised §1 from prose, and the first human-driven attempt hit it
-immediately — the skill demanded a JSON file the procedure never asked for.
-
 A recorded run made each correction by editing the previous record, and a
 sentence the correction made false had to be scrubbed by hand.
 
@@ -411,7 +407,8 @@ rider model answered «Buffer 0 is wrong»). Refined later if a case needs it
 
 - **Examples**: "Finish 15:00 at latest" is `max_finish_time: "15:00"` under
   `stated`; "train at 17:00" is a finish the agent works out, under `derived`
-  (D-69).
+  (D-69); "Train at 17:00, with 20 min buffer" is `max_finish_time` 17:00 and
+  `buffer_minutes` 20, and the day's end with its buffer is then by 16:40.
 - **The check reads the whole day** (owner, 2026-11-22). The stops' detours
   count as riding (D-86). A missing buffer is not zero: past a hard time limit
   without it the day fails, and inside one the limit is unverifiable, a warning
@@ -438,10 +435,6 @@ rider model answered «Buffer 0 is wrong»). Refined later if a case needs it
   (D-48). A buffer bounds no day, so a request holding only one still warns
   that it states no limit. "Use 30 min of the buffer for stops" is one request
   version: the buffer lowered and a `spare_time_taken` entry on the day (D-68).
-- **A margin the rider keeps before a fixed point is their buffer** (owner,
-  2026-12-11), never put to them as a question on lowering the deadline:
-  "Train at 17:00, with 20 min buffer" is `max_finish_time` 17:00 and
-  `buffer_minutes` 20; the day's end with its buffer is then by 16:40.
 - **The deadline `spare_time` reads** (D-68): the nearest of the preferred
   finish, the maximum finish and the duration limit.
 - **The split and the fewest days** read day 1's start against

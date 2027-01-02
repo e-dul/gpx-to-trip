@@ -30,7 +30,7 @@ needs and the table of steps.
 - **Agent owns:** proposing each round's selection from the ranking, said in
   the rider's terms, a cluster as its places in their order with none marked as
   the pick, and asking which interest the rider (D-78a); suggesting time in a
-  dense area (D-83), at least one where the day's first ranks hold one, its town,
+  dense area (D-83b), at least one where the day's first ranks hold one, its town,
   its stretch and its count of sights said and its minutes asked; telling what is at a
   rider's rest stop, and offering no other place where something is; telling a
   day that ends after dusk as D-75's hint, never a question; turning a meal
@@ -162,7 +162,7 @@ round's answers left it, in the message that delegates sights research:
 
 ## 5. Research selected stops and services
 
-- **Takes:** the recommended set's days and their spans, the selection §4.1
+- **Takes:** the chosen variant's days and their spans, the selection §4.1
   agreed with the rider, what research's first stages left, and the research
   budget.
 - **Gives:** researched options the chosen days can actually reach, each with

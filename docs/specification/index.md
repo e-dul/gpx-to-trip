@@ -342,6 +342,8 @@ by its bare id; the table below says which file holds it, and
 | D-80c | A linkless sight is geosearched, and matched by a name rule | [ranking.md](ranking.md) |
 | D-81 | The rider's preferences are one submodel, each field saying who reads it | [request.md](request.md) |
 | D-83 | A settlement is a category that labels the route, not a service | [places.md](places.md) |
+| D-83a | A town a stop line names is a field of its own, matched among its places | [places.md](places.md) |
+| D-83b | A stop may list the places to see during it, or be time in a dense area | [places.md](places.md) |
 | D-84 | Discovery searches a first pass; the request fetches the rest, and an unfetched category is not searched | [places.md](places.md) |
 | D-84a | A pass carries what it answered, and says what it did not search | [places.md](places.md) |
 | D-85 | One merge of marks places a day's stops, whichever rule produced them | [stops.md](stops.md) |

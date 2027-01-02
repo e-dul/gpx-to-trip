@@ -25,7 +25,7 @@ from pathlib import Path
 from gpx_to_trip.constants.places import CATEGORIES, FIRST_GROUP
 from gpx_to_trip.discovery import category_geometry
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.overpass import broad_queries, group_queries
+from gpx_to_trip.overpass_query import broad_queries, group_queries
 from gpx_to_trip.recorded import recording, recording_name
 from gpx_to_trip.utils.geo import cumulative_distances_m
 

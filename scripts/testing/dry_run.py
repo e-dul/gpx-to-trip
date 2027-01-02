@@ -100,7 +100,7 @@ from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import LIST_QUOTE_FIELDS, RequestRecord, list_items
 from gpx_to_trip.models.stop_candidates import StopCandidates
 from gpx_to_trip.models.stops import candidate_id
-from gpx_to_trip.overpass import group_queries
+from gpx_to_trip.overpass_query import group_queries
 from gpx_to_trip.pacing import trip_pacing
 from gpx_to_trip.place_rules import searched_categories
 from gpx_to_trip.recorded import recording, recording_name

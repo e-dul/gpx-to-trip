@@ -63,7 +63,7 @@ length the rider gives with no place stays in their words until §4.1 makes
 it a line (D-90).
 
 Where the rider's line, or what they agreed, names places to see during a stop,
-the reading lists them (D-83): each by its reference in the discovery pass, or by
+the reading lists them (D-83b): each by its reference in the discovery pass, or by
 none where the map does not hold it, and by what the rider calls it, in the
 language they write in. A stop that is itself a place keeps the rider's word for
 it beside the map's name in the same way; a shop or a restaurant, whose name needs
@@ -72,7 +72,7 @@ minutes of its own, and a visit research finds longer than the stop is said to t
 rider, never added. Where the rider wants time for sights in a town and names
 none, the town's group of sights is offered with the day, its first places named
 and none marked as the pick; none picked is an answer, and the report then tells
-the first ones as the map's (D-83).
+the first ones as the map's (D-83b).
 
 A named place the pass lacks is looked up before the rider is asked about it
 (D-123), once the whole pass is in: a search by kind misses a place of another
@@ -234,7 +234,7 @@ single place.
 
 Three things keep it from becoming a way of saying nothing. The density is
 measured and reported, not asserted (D-25): how many named sights, within what stretch,
-from which pass. The duration is the rider's (D-83), and the sources establish
+from which pass. The duration is the rider's (D-83b), and the sources establish
 that much is there, not what wandering it costs. And the allowance never
 displaces research the day could have used: where a single place in the area
 *was* established and the day can afford it, the plan says both, so a rider is

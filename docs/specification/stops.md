@@ -297,17 +297,11 @@ the arithmetic of 22 km/h. And a rider line naming a placed meal without
 minutes ("stop at 48.0 is obligatory") took D-63's zero floor and lost the
 meal's 30 minutes.
 
-D-63 rejected three things this entry adopts, each for a reason since
-answered: resetting the riding clock at a rider stop, because it moves the
-meal with it — the meal now keeps its own clock; absorbing a meal into a
-visit — a fold now adds the meal as a purpose of the stop, and whether that
-stretch holds food is the meal's reading (D-88); and absorbing a
-break into a shorter stop — the day promises totals (D-14): in a recorded run
-the rider's 10 minutes at a fort stood with the break the fort held, their
-other stops paying for it (owner, 2026-11-22).
-
-The rider's stop keeping its own figure is the owner's (2026-11-23); the
-clocks running on marks, not places, is the owner's (2026-11-20).
+A break folds into a shorter stop because the day promises totals: in a recorded
+run the rider's 10 minutes at a fort stood with the break the fort held, their
+other stops paying for it (owner, 2026-11-22). Whether a folded meal's stretch
+holds food is D-88's. The owner's too: the rider's stop keeping its own figure
+(2026-11-23), the clocks running on marks (2026-11-20).
 
 **Rejected.** D-63, which this entry supersedes (owner, 2026-11-18). Its first
 rules kept the longer length whoever gave it, which made those 10 minutes 18;
@@ -468,7 +462,7 @@ share as a visit's fallback (an invented length for a stop nobody timed).
   day's food, `effort` (D-14; owner, 2026-11-22: such a line had taken 14
   minutes of break share). Off the ride it is in no merge and no share, and
   takes the rhythm's minutes, else A-12's 30; an evening meal the rider agrees
-  to at the night's town is such a line, resolved to the town (D-83), its
+  to at the night's town is such a line, resolved to the town (D-83a), its
   place the rider's pick of its food places or left open, and the day's own
   meal stays where it was. A meal length stated with no
   place is no field: it stays in `stop_preferences`, in the rider's words,

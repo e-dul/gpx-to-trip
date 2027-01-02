@@ -45,16 +45,8 @@ from gpx_to_trip.discovery import (
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.lookup import with_looked_up
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.overpass import (
-    Hold,
-    OverpassError,
-    OverpassIncomplete,
-    broad_queries,
-    category_share,
-    fetch_cached,
-    filter_count,
-    group_queries,
-)
+from gpx_to_trip.overpass import Hold, OverpassError, OverpassIncomplete, fetch_cached
+from gpx_to_trip.overpass_query import broad_queries, category_share, filter_count, group_queries
 from gpx_to_trip.place_rules import searched_categories
 from gpx_to_trip.recorded import from_environment
 from gpx_to_trip.response_cache import FileCache, cache_key

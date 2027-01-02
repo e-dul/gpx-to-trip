@@ -18,7 +18,8 @@ from gpx_to_trip import response_cache
 from gpx_to_trip.constants.network import CACHE_FORMAT_VERSION, TTL_EMPTY, TTL_WITH_ELEMENTS
 from gpx_to_trip.constants.places import CATEGORIES, TagGroup
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.overpass import OverpassBusy, OverpassError, fetch_cached, group_queries
+from gpx_to_trip.overpass import OverpassBusy, OverpassError, fetch_cached
+from gpx_to_trip.overpass_query import group_queries
 from gpx_to_trip.response_cache import FileCache, MemoryCache, cache_key
 from gpx_to_trip.utils.geo import cumulative_distances_m, track_segments
 
@@ -316,7 +317,7 @@ def test_a_live_query_is_asked_once_and_then_served_locally(tmp_path):
     """
     from gpx_to_trip.constants.network import DEFAULT_ENDPOINT
     from gpx_to_trip.constants.places import CATEGORIES
-    from gpx_to_trip.overpass import build_query
+    from gpx_to_trip.overpass_query import build_query
     from gpx_to_trip.utils.geo import Point, padded_box
 
     cache = FileCache(tmp_path / "overpass")

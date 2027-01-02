@@ -2,7 +2,7 @@
 
 ``match_stops`` resolves each position the rule derived against the discovered
 places, the cheapest weighted cost inside the stop's own minutes taking it
-(D-25, D-31, D-86, D-87), and offers better ones past that as alternatives.
+(D-25, D-86, D-87), and offers better ones past that as alternatives.
 ``apply_match`` writes the result onto the stop, ``stop_search`` says what a
 stop with no match searched, and ``match_issues`` and ``hours_issues`` are the
 findings over a day's matches.

@@ -151,7 +151,7 @@ that would make research worth less than a bench.
   `unknown` saying why — never zero and never a fit. A place research
   established and discovery never matched is a legitimate case (D-04). A stop
   naming no reference at all is a position by design — a town walk is the
-  route's stretch through the town (D-83) — so its `unknown` is kept and the
+  route's stretch through the town (D-83a) — so its `unknown` is kept and the
   reading is not raised: the town walks of a run read it on every proposal and
   asked nothing (owner, 2026-11-30).
 
@@ -234,7 +234,7 @@ name within reach of the kilometre, or with none given — the options are
 offered instead; and a tolerant, folded match of the request line itself, which
 would blur the one place a misreading can be traced to.
 
-**Rests on.** D-83, D-86.
+**Rests on.** D-83a, D-86.
 
 **Detail.**
 
@@ -268,7 +268,7 @@ would blur the one place a misreading can be traced to.
   places in a town — the rider's prioritised categories, then nearest the
   track, and only named places are listed: an unnamed one is counted
   (`considered_unnamed`, and *N unnamed are counted, not listed* in a reason).
-- **A town** (D-83): a reading's `settlement` narrows a named facility to the
+- **A town** (D-83a): a reading's `settlement` narrows a named facility to the
   town's places, and a line naming only a town resolves to it as a position. A
   kilometre given beside a town wins by this entry's rule, with no exception
   for the route's ends: the position is that kilometre with the town as its
@@ -400,7 +400,7 @@ per-category counts, the riding minutes — no check reads).
 **Rule.** A stop on the ride costs its minutes plus its detour,
 `PlannedStop.detour_min`, `2 × offset_m / speed` out and back, summed into
 the day's riding time (`assumptions.stop_detours`); a stop off the ride
-(D-39) or over a settlement (D-83) costs its minutes only. Nothing past the
+(D-39) or over a settlement (D-83a) costs its minutes only. Nothing past the
 category radius is discovered, and that radius is the only reach bound.
 Stops are placed in the order they are reached. A rule break settles on its
 own only where the detour fits inside its minutes: candidates inside the

@@ -424,7 +424,7 @@ class BreakAdjustment(StrictModel):
     and a visit longer than its break is a question for the rider rather than
     minutes added here (D-60, D-38). ``move`` takes the break to
     another kilometre within A-18's reach of its mark, the agent's to make with
-    the reason recorded; no rule moves a break (D-31, D-65).
+    the reason recorded; no rule moves a break (D-86, D-65).
     """
 
     break_id: OneLine = Field(

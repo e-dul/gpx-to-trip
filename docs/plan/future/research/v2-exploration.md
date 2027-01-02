@@ -14,7 +14,6 @@ the branch `prototypes_v2`, never merged.
 | Can a small model read the rider? | For one decision, yes: Haiku 21 of 21. A local 4B model got 5 of 7, and both misses looked valid. | 7 messages, all known to the prompt's author |
 | Which framework? | Plain Python with Pydantic AI; LangGraph is the fallback. | five runners over the same steps |
 | Who holds the run's position? | The run folder. An engine that holds it breaks when code or answers change. | crash, late-change and new-version tests |
-| Can a page be drawn from a run alone? | Yes, at each of 135 moments of a 3-day run. | the page prototype, then `web/` |
 
 ## 1. What the planner's turns do
 
@@ -129,22 +128,6 @@ decision or *escalate* out, candidates by id, the same checks for every
 decider, and each decision recorded with its input and any later correction.
 The record cannot be added afterwards, and it is what a trained classifier or
 ranker would learn from (router-cascade.md).
-
-## 4. The page, played back
-
-A prototype page, then the first version of `web/`, step through a closed run:
-the chat, the map, the reports and the planner's turns.
-
-- **The core already serves a page.** Its maps and profiles drew from a chosen
-  variant as they are, and one moment took at most 35 ms to compute.
-- **A message is what ends a planner turn.** The texts between calls fold into
-  one progress line, which cleans the chat; long messages stay long.
-- **The map has something to show early**: the days at minute 5, against the
-  first saved plan at minute 35.
-- **Progress inside a command is not known**: a run records a command when it
-  ends.
-- **Older runs**: of 14 with a dialogue, 5 show fully, 7 without their days'
-  route, and 2 do not open, their transcripts not being on the machine.
 
 ## What none of this shows
 

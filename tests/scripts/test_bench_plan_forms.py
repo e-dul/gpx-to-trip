@@ -15,7 +15,7 @@ from helpers.paths import REPO_ROOT
 from gpx_to_trip.constants.network import DEFAULT_QUERY_BUDGET
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.discovery import category_geometry
-from gpx_to_trip.overpass import group_queries
+from gpx_to_trip.overpass_query import group_queries
 
 _SCRIPT = REPO_ROOT / "scripts" / "measure" / "bench_plan_forms.py"
 _spec = importlib.util.spec_from_file_location("bench_plan_forms", _SCRIPT)

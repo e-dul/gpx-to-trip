@@ -66,7 +66,7 @@ options, the choice put. The prose loses its markup, never a word, paragraph,
 line break or list, before the caps are checked, and is escaped as any quote. The figures: each day's
 distance, ascent, times, limits, sun times and `boundary_reason`; the stops
 with research verdicts and source tiers, and under a stop each place to see
-during it (D-83): its hours, else its access, then the length of a visit, else
+during it (D-83b): its hours, else its access, then the length of a visit, else
 what it is, by research or by its Wikipedia line marked so, else that it was
 researched in vain or not researched; the assumptions, open questions,
 uncertainties, and verification tasks, each by its day and stop with the

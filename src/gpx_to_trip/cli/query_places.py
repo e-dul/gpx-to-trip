@@ -152,7 +152,10 @@ def _add_query_places(subparsers: Any) -> None:
         "--at-km",
         type=float,
         default=None,
-        help="A point on the route: places are ranked by D-31's reach cost from it.",
+        help=(
+            "A point on the route: where the list is cut, the places quickest to reach stay, "
+            "and of two with one detour the nearest to it (D-86)."
+        ),
     )
     parser.add_argument(
         "--within-km",
