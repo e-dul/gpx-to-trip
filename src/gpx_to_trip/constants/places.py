@@ -340,6 +340,10 @@ MINOR_KINDS: dict[str, tuple[tuple[str, str], ...]] = {
 
 MINOR_KIND_NAMES: tuple[str, ...] = tuple(MINOR_KINDS)
 
+# How many of a group's sights are named for sightseeing time the rider picked
+# no place for, in the ranked order (D-83).
+SIGHTS_TOLD = 5
+
 
 # The classes inside ``attraction`` a request may name beside the categories
 # (D-53): what ``weights.place_class`` already told apart, in the order a tag

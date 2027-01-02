@@ -151,6 +151,7 @@ FIELD_PROVENANCE: dict[str, str] = {
     "ResearchedStop.arrival": "estimated",
     "ResearchedStop.minutes": "user-provided",
     "ResearchedStop.dense_area": "calculated",
+    "ResearchedStop.picked": "user-provided",
     "OvernightRow.area": "model recommendation",
     "OvernightRow.at_km": "calculated",
     "OvernightRow.offset_m": "calculated",

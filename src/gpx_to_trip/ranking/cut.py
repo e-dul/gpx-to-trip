@@ -66,6 +66,7 @@ from gpx_to_trip.ranking.order import (
 from gpx_to_trip.settlements import label_group
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.utils.geo import Point
+from gpx_to_trip.utils.text import fold
 
 # The overnight areas a day starts from and ends in, and whether it is the last.
 DayAreas = tuple[StageArea | None, StageArea | None, bool]
@@ -73,6 +74,7 @@ DayAreas = tuple[StageArea | None, StageArea | None, bool]
 __all__ = [
     "area_holding",
     "rank_candidates",
+    "sights_around",
 ]
 
 
@@ -213,14 +215,39 @@ def area_holding(
     line is read before any day is chosen, so an area a night cuts in two is
     whole here and may count more.
     """
+    found = sights_around(discovered, ref=ref, declined=declined)
+    return found[0] if found is not None else None
+
+
+def sights_around(
+    discovered: Sequence[Place],
+    *,
+    ref: str | None = None,
+    town: str | None = None,
+    priority: Sequence[str] = (),
+    declined: Collection[str] = (),
+) -> tuple[DenseArea, list[RankedPlace]] | None:
+    """The group of sights ``ref`` stands in, or ``town``'s largest, and its places in ranked order.
+
+    Over the whole pass, as ``area_holding`` says; None where there is none (D-83).
+    """
     funnel = next(f for f in FUNNELS.values() if f.clusters)
     entries = [
         e
         for e in _entries(discovered, funnel.categories, {})
         if _cut(e, funnel, frozenset(declined)) is None
     ]
-    held = next((c for c in _named_clusters(entries, (), discovered) if ref in c.members), None)
-    return dense_area(held, entries) if held is not None else None
+    groups = [
+        c
+        for c in _named_clusters(entries, priority, discovered)
+        if (ref is not None and ref in c.members)
+        or (town is not None and c.settlement is not None and fold(c.settlement) == fold(town))
+    ]
+    if not groups:
+        return None
+    group = max(groups, key=lambda c: len(c.members))
+    by_ref = {e.ref: e for e in entries}
+    return dense_area(group, entries), [by_ref[member] for member in group.members]
 
 
 def _rider_stops(

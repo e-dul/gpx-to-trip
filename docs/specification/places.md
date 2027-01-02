@@ -487,6 +487,12 @@ track has no length along it. Its town is the one six of its sights stand within
 700 m of, or that their addresses give; a hill or a line of forts has none. Found
 over the whole pass, it may count more than a day's ranking where a night cuts it.
 
+**Sightseeing time with no place picked** (owner, 2027-01-02), in a dense area or in
+a town that has one (its largest), is said when the line is read, as information,
+with the group's first five places in ranked order to offer. Where the rider picks
+none, the report lists those as the map's, each with what is known of it, never as
+picks: an hour in Olkusz, with nine sights mapped there, had shown none.
+
 **A window's time comes from the rider only**: a stop line (*an hour in a
 town*) or a spare-time answer (D-68). A-16's sixty minutes stay a density
 threshold and never become stop time; an allowance derived from a window would
@@ -804,5 +810,7 @@ it (owner, 2027-01-01).
 - **Evidence**: each request is an event of the run, each answer is kept raw, the lookup is a document of the run,
   and the place has a source of its own. It cites that one, not its category's
   searches, and no other place cites it.
+- **A place held but set aside** (D-84) is answered as held, with its kind: a stop can
+  be read to it, and research refuses it until the request names the kind.
 - **A first group alone is not added to** (`lookup_while_searching`): the second
   search is still out, and may hold the place.

@@ -788,3 +788,60 @@ def test_a_dense_area_says_where_the_stop_is_alone():
     for part in ({"at_km": 10.0}, {"settlement": "Town"}, {"category": "attraction"}):
         with pytest.raises(ValidationError, match="dense_area says where the stop is"):
             _reading("1 h in the old town", dense_area="node/4", **part)
+
+
+def _town(**parts) -> StopReading:
+    return _reading("1 h of sights after the ride", settlement="Town", minutes=60, **parts)
+
+
+def _town_sights(count: int = 7) -> list:
+    return [*_sights(count), _place("Town", 10.2, osm_id=99, category="settlement")]
+
+
+def _offered(resolution) -> list:
+    return [i for i in resolution.issues if i.code == "stop_without_places"]
+
+
+def test_sightseeing_time_in_a_town_with_no_place_picked_names_its_first_sights():
+    """Run 20270102T082147Z: an hour in Olkusz, nine sights mapped there, showed none."""
+    (issue,) = _offered(_one([_town()], _town_sights()))
+
+    assert issue.severity == "info"
+    assert issue.detail["dense_area"]["sights"] == 7
+    assert [p["ref"] for p in issue.detail["places"]][:2] == ["node/2", "node/1"]
+    assert len(issue.detail["places"]) == 5
+
+
+@pytest.mark.parametrize("name", [None, "The hill of caves"])
+def test_time_in_a_dense_area_with_no_place_picked_is_told_too(name):
+    """An area with no town is called by a name of its own."""
+    assert _offered(_one([_reading("1 h there", dense_area="node/4", name=name)], _town_sights()))
+
+
+@pytest.mark.parametrize(
+    ("parts", "count"),
+    [
+        ({"places": [{"ref": "node/1", "called": "Sight"}]}, 7),
+        ({"kind": "meal"}, 7),
+        ({"name": "Window Rock"}, 7),
+        ({}, 5),
+    ],
+    ids=["places picked", "a meal", "a stop named by its subject", "no group of sights"],
+)
+def test_no_sights_are_offered_where_none_are_owed(parts, count):
+    resolution = resolve_stops(
+        [reading := _town(**parts)], _request(mandatory=[reading.line]), _town_sights(count)
+    )
+
+    assert not _offered(resolution)
+
+
+def test_a_declined_sight_is_not_among_those_offered():
+    reading = _town()
+    request = _request(mandatory=[reading.line])
+    request.preferences.declined_places = ["node/2"]
+
+    (issue,) = _offered(resolve_stops([reading], request, _town_sights()))
+
+    assert "node/2" not in {p["ref"] for p in issue.detail["places"]}
+    assert issue.detail["dense_area"]["sights"] == 6

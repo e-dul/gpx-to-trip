@@ -235,6 +235,18 @@ def test_time_in_a_dense_area_is_a_stop_priced_to_its_nearest_sight_and_told_in_
     assert "60 min: 7 named sights mapped close together, km 29.9; those you picked:" in text
 
 
+def test_sights_in_a_town_with_none_picked_are_offered_and_told_as_the_maps(multi_day):
+    """D-83: the reading says what to offer, and the report never calls them the rider's."""
+    case = multi_day["cases"]["sights-in-a-town-none-picked"]
+    _reached_the_report(case)
+    assert any("stop_without_places" in {c for c, _ in step["codes"]} for step in case["steps"])
+
+    text = (Path(case["run"]) / "report" / "report-v1.md").read_text(encoding="utf-8")
+    assert "which of them you see is yours to choose there. The first on the map:" in text
+    assert text.count("\n  - Sample Sight ") == 5
+    assert "those you picked" not in text
+
+
 def test_a_day_planned_before_the_next_keeps_its_brief(multi_day):
     case = multi_day["cases"]["research-staged"]
     assert "worker_brief_mismatch" not in _codes(case, "save-worker-result")

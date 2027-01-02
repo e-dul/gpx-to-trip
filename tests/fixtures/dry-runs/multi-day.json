@@ -718,6 +718,37 @@
    "research": "day-loop",
    "checklist": "shown",
    "observe": "an hour in a dense area off the track, one of its sights picked: the stop is the town's, costs the ride to the nearest sight, and the report says how many sights it holds (D-83)."
+  },
+  {
+   "id": "sights-in-a-town-none-picked",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "mandatory_stops": [
+     "1 h of sights in Sampletown after the ride"
+    ],
+    "day_terms": null
+   },
+   "dense": {
+    "at_km": 30.0,
+    "sights": 7,
+    "town": "Sampletown"
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-1-h-of-sights-in-samplet-b2796c",
+     "settlement": "Sampletown",
+     "kind": "attraction",
+     "minutes": 60.0
+    }
+   ],
+   "research": "day-loop",
+   "checklist": "shown",
+   "observe": "an hour of sights in a town whose group of sights nobody picked from: the reading names the group's first places to offer, and the report lists them as the map's, not the rider's (D-83)."
   }
  ]
 }

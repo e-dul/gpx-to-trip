@@ -295,7 +295,10 @@ class ResearchedStop:
     (``hours.claim_for``); None where nothing answered them. ``places``
     are those to see during the stop. A position with some is told too,
     its ``verdict`` None: it makes no claim of its own (D-83).
-    So is one in a dense area, by the area's ``dense_area`` figures.
+    So is one in a dense area, by the area's ``dense_area`` figures, and
+    sightseeing time in a town, by those of its group of sights. ``picked``
+    is False where the rider picked none of the group and ``places`` are its
+    first ones.
     """
 
     day: int
@@ -311,6 +314,7 @@ class ResearchedStop:
     minutes: float | None = None
     places: tuple[InsideRow, ...] = ()
     dense_area: DenseArea | None = None
+    picked: bool = True
 
 
 # Where the run read a source: discovery's map queries, the prefetch's pages

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -361,3 +362,32 @@ def test_half_a_pass_is_not_added_to(capsys, run):
     code, envelope = look_up(capsys, run, "--name", "Okiennik Wielki")
 
     assert (code, _issue_codes(envelope)) == (EXIT_INPUT_ERROR, {"lookup_while_searching"})
+
+
+def test_a_place_set_aside_is_told_with_the_kind_research_needs(capsys, run):
+    """Run 20270102T082147Z: a statue answered as held was then refused by the research plan."""
+    row = open_run(run).latest_document("places")
+    document = json.loads((Path(run) / row["path"]).read_text(encoding="utf-8"))
+    names = Counter(p["name"] for p in [*document["places"], *document["set_aside"]])
+    statue = next(
+        p
+        for p in document["set_aside"]
+        if p["tags"].get("tourism") == "artwork" and p["name"] and names[p["name"]] == 1
+    )
+
+    code, envelope = look_up(capsys, run, "--name", statue["name"])
+
+    assert code == EXIT_OK, envelope
+    assert envelope["data"]["outcome"] == "held"
+    (option,) = envelope["data"]["options"]
+    assert option["set_aside"] == "artwork"
+    assert "add artwork to the request's preferences.extra_categories" in envelope["message"]
+
+
+def test_a_place_the_pass_keeps_is_not_told_as_set_aside(capsys, run):
+    look_up(capsys, run, "--name", "Okiennik Wielki")
+
+    _, envelope = look_up(capsys, run, "--name", "Okiennik Wielki")
+
+    assert "set_aside" not in envelope["data"]["options"][0]
+    assert "Set aside" not in envelope["message"]

@@ -69,7 +69,10 @@ language they write in. A stop that is itself a place keeps the rider's word for
 it beside the map's name in the same way; a shop or a restaurant, whose name needs
 no translating, has the one name. The places share the stop's time: none has
 minutes of its own, and a visit research finds longer than the stop is said to the
-rider, never added.
+rider, never added. Where the rider wants time for sights in a town and names
+none, the town's group of sights is offered with the day, its first places named
+and none marked as the pick; none picked is an answer, and the report then tells
+the first ones as the map's (D-83).
 
 A named place the pass lacks is looked up before the rider is asked about it
 (D-123), once the whole pass is in: a search by kind misses a place of another

@@ -24,23 +24,31 @@ _MAX_EXTRACT_CHARS = 600
 
 
 class _Head(HTMLParser):
-    """A page's title and meta description, which is all the prefetch reads of it."""
+    """A page's title and meta description, which is all the prefetch reads of it.
+
+    The title is the page's own: an icon drawn in the page has a ``<title>`` too.
+    """
 
     def __init__(self) -> None:
         super().__init__()
         self.title: str | None = None
         self.description: str | None = None
         self._in_title = False
+        self._drawings = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
-        if tag == "title":
-            self._in_title = True
+        if tag == "svg":
+            self._drawings += 1
+        elif tag == "title":
+            self._in_title = not self._drawings and self.title is None
         elif tag == "meta" and (values.get("name") or "").lower() == "description":
             self.description = (values.get("content") or "").strip() or None
 
     def handle_endtag(self, tag: str) -> None:
-        if tag == "title":
+        if tag == "svg":
+            self._drawings = max(0, self._drawings - 1)
+        elif tag == "title":
             self._in_title = False
 
     def handle_data(self, data: str) -> None:

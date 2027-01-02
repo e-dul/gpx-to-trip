@@ -12,7 +12,7 @@ from gpx_to_trip.constants.research import RANKING, RESEARCH_BUDGET
 from gpx_to_trip.day.stops import day_areas
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
-from gpx_to_trip.models.stages import StageProposal
+from gpx_to_trip.models.stages import OutlineSplit, StageProposal
 from gpx_to_trip.ranking.cut import rank_candidates
 from gpx_to_trip.ranking.order import cluster_places, dense_area
 from gpx_to_trip.ranking.selection import ranked_day, ranking_issues
@@ -296,9 +296,8 @@ def likely_first_day(run: Run) -> CandidateRanking:
     """The ranking day 1 is likely to have, before a selection; nothing is written (D-80c).
 
     The whole route on a single day; on a longer trip day 1 of the newest
-    outline's leading line, the first that meets the hard limits, else the
-    first. It is what the early search asks Wikipedia about, so it lacks what
-    only a selection gives: the rider's stops ahead of the spread. Refused
+    outline's likely line (``_likely_line``). It is what the early search asks
+    Wikipedia about, so it lacks what only a selection gives: the rider's stops ahead of the spread. Refused
     until the whole map search has answered and, over several days, an outline
     is saved.
     """
@@ -321,8 +320,7 @@ def likely_first_day(run: Run) -> CandidateRanking:
     if request.days != 1 and (proposal is None or proposal.day_counts != [1]):
         if proposal is None or not proposal.outline:
             raise _too_soon("the trip may take several days and no outline is saved")
-        lines = proposal.outline
-        first = next((line for line in lines if line.meets_hard_limits), lines[0]).days[0]
+        first = _likely_line(proposal.outline).days[0]
         from_km, to_km, last, areas = first.from_km, first.to_km, False, proposal.areas
     preferences = request.preferences
     return rank_candidates(
@@ -337,6 +335,24 @@ def likely_first_day(run: Run) -> CandidateRanking:
         declined=preferences.declined_places if preferences else (),
         areas=(*day_areas(areas, from_km, to_km, last), last),
     )
+
+
+def _likely_line(lines: Sequence[OutlineSplit]) -> OutlineSplit:
+    """The day count a rider is likely to take: the first that misses nothing they asked for.
+
+    Else the first that meets the hard limits, else the first (D-80c).
+    """
+    within = [line for line in lines if line.meets_hard_limits]
+    liked = [
+        line
+        for line in within
+        if not any(
+            v["code"].startswith("preferred_")
+            for day in line.days
+            for v in day.schedule["violations"]
+        )
+    ]
+    return (liked or within or lines)[0]
 
 
 def _too_soon(why: str) -> Refusal:

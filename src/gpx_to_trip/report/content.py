@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any, Literal
 
-from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.constants.places import CATEGORIES, SIGHTS_TOLD
 from gpx_to_trip.constants.route import MIN_FLAT_STRETCH_KM, OFF_RIDE_TOLERANCE_KM
 from gpx_to_trip.hours import claim_for
 from gpx_to_trip.legs import ride_position
@@ -25,7 +25,8 @@ from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.models.stops import PlannedStop
+from gpx_to_trip.models.stops import DenseArea, PlaceInside, PlannedStop
+from gpx_to_trip.ranking.cut import sights_around
 from gpx_to_trip.report.gaps import day_service_gaps
 from gpx_to_trip.report.inside import inside_rows
 from gpx_to_trip.report.map import report_maps
@@ -38,6 +39,7 @@ from gpx_to_trip.stops.names import (
     stop_town,
     unnamed_position,
 )
+from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.report import (
     AreaOffer,
     Assumptions,
@@ -140,7 +142,16 @@ def report_content(
     researched = (
         ()
         if plan is None
-        else tuple(researched_stops(plan, done_for, merged, searched=searched, pages=pages))
+        else tuple(
+            researched_stops(
+                plan,
+                done_for,
+                merged,
+                searched=searched,
+                pages=pages,
+                places=[Place.from_dict(p) for p in (discovery or {}).get("places", ())],
+            )
+        )
     )
     register = source_register(
         plan,
@@ -197,12 +208,15 @@ def researched_stops(
     *,
     searched: Collection[str] = (),
     pages: Mapping[str, PrefetchedReference] | None = None,
+    places: Sequence[Place] = (),
 ) -> list[ResearchedStop]:
     """Each researched stop with D-29's verdict, the one ``claims_verified_or_leads`` reads.
 
     And, in the day's order among them, each position with places to see
-    during it or in a dense area, which has no verdict: what is told is its
-    places' and the area's figures.
+    during it, in a dense area, or of sightseeing time in a town, which has no
+    verdict: what is told is its places' and the area's figures. Where the
+    rider picked none, its places are the first of the group of sights there,
+    read from ``places``, the plan's pass (D-83).
 
     ``done_for`` is ``research.done_for``'s record per stop, in
     ``Plan.researched_stops``' order (D-109); None leaves it out. A stop's
@@ -223,7 +237,8 @@ def researched_stops(
     lines = line_texts(plan.request)
     stops = []
     for day, stop in ((d, s) for d in plan.days for s in d.stops):
-        if id(stop) not in claims and not stop.places and stop.dense_area is None:
+        area, offered = _group_of(stop, plan.request, places)
+        if id(stop) not in claims and not stop.places and area is None:
             continue
         verdict, done = claims.get(id(stop), (None, None))
         ref = stop.placement.place_ref if stop.placement is not None else None
@@ -243,11 +258,35 @@ def researched_stops(
                 access=None if candidate is None else candidate.claim_on("access", day.date),
                 arrival=stop.arrival,
                 minutes=stop.minutes,
-                places=inside_rows(stop.places, day.date, by_ref, searched, pages),
-                dense_area=stop.dense_area,
+                places=inside_rows(stop.places or offered, day.date, by_ref, searched, pages),
+                dense_area=area,
+                picked=not offered,
             )
         )
     return stops
+
+
+def _group_of(
+    stop: PlannedStop, request: TripRequest, places: Sequence[Place]
+) -> tuple[DenseArea | None, list[PlaceInside]]:
+    """The group of sights a stop's time is spent in, and its first ones where none was picked."""
+    in_town = stop.kind == "attraction" and stop.resolution == "position" and stop.town is not None
+    if stop.places or not (stop.dense_area or in_town):
+        return stop.dense_area, []
+    preferences = request.preferences
+    found = sights_around(
+        places,
+        ref=stop.dense_area.ref if stop.dense_area is not None else None,
+        town=stop.town if stop.dense_area is None else None,
+        priority=preferences.interest_categories,
+        declined=preferences.declined_places,
+    )
+    if found is None:
+        return stop.dense_area, []
+    return stop.dense_area or found[0], [
+        PlaceInside(ref=sight.ref, called=str(sight.name), name=sight.name)
+        for sight in found[1][:SIGHTS_TOLD]
+    ]
 
 
 def _off_ride(schedule: Mapping[str, Any]) -> Mapping[str, Any]:

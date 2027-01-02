@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -30,6 +30,7 @@ from gpx_to_trip.lookup import (
     with_nearby_names,
 )
 from gpx_to_trip.overpass import Hold, OverpassError, fetch_cached
+from gpx_to_trip.place_rules import minor_kind
 from gpx_to_trip.prefetch.fetch import FetchRefused, http_get, paced_get
 from gpx_to_trip.prefetch.pace import Held, Pace
 from gpx_to_trip.recorded import from_environment
@@ -146,6 +147,8 @@ class _Found:
 
     place: Place | None = None
     held: bool = False
+    # The held ones the pass set aside as a minor kind, by reference (D-84).
+    aside: frozenset[str] = frozenset()
     options: list[Place] = field(default_factory=list)
     retrieved_at: datetime | None = None
 
@@ -213,7 +216,7 @@ def _by_name(
     """The pass, then an article of the name, then the map's names, then what is around ``at_km``."""
     held = named_in(name, newest.discovered.named)
     if held:
-        return _Found(held=True, options=held)
+        return _held(held, newest)
     lang = article_language(newest.discovered.named)
     answer = asking.articles(search_url(lang, name), "the name")
     articles = article_places(answer, lang, index) if answer else []
@@ -243,11 +246,21 @@ def _by_name(
     return _Found(options=options)
 
 
+def _held(places: list[Place], newest: NewestPass) -> _Found:
+    """Places the pass holds, those it set aside told apart: research cannot take one (D-84)."""
+    aside = {place.place_ref for place in newest.discovered.set_aside}
+    return _Found(
+        held=True,
+        options=places,
+        aside=frozenset(p.place_ref for p in places if p.place_ref in aside),
+    )
+
+
 def _article(article: Place, newest: NewestPass, asking: _Asking, index: TrackIndex) -> _Found:
     """An article's place: the object that links it, in the pass or near it on the map, else itself."""
     linked = linked_to(article, newest.discovered.named)
     if linked is not None:
-        return _Found(held=True, options=[linked])
+        return _held([linked], newest)
     # The article was read before the map is asked, and is what its place rests on.
     read_at = asking.retrieved_at
     answer = asking.map(around_query(article), "what the map has beside the article")
@@ -277,7 +290,7 @@ def _chosen(run: Run, ref: str, newest: NewestPass, asking: _Asking, index: Trac
     )
 
 
-def _row(place: Place) -> dict[str, Any]:
+def _row(place: Place, aside: Collection[str] = ()) -> dict[str, Any]:
     beside = place.contact.get("near_on_map")
     return {
         "ref": place.place_ref,
@@ -288,6 +301,7 @@ def _row(place: Place) -> dict[str, Any]:
         "offset_m": round(place.offset_m, 1),
         **({"article": place.tags["wikipedia"]} if place.tags.get("wikipedia") else {}),
         **({"near_on_map": beside} if beside else {}),
+        **({"set_aside": minor_kind(place.tags)} if place.place_ref in aside else {}),
     }
 
 
@@ -315,7 +329,7 @@ def _answer(
         "name": args.name,
         "outcome": outcome,
         "place": None,
-        "options": [_row(place) for place in options[:MAX_REPORTED_ITEMS]],
+        "options": [_row(place, found.aside) for place in options[:MAX_REPORTED_ITEMS]],
         "options_omitted": max(0, len(options) - MAX_REPORTED_ITEMS),
         "asked": asking.asked,
         "pass": newest.path,
@@ -372,7 +386,14 @@ def _message(data: Mapping[str, Any], outcome: str) -> str:
             + " Settle the rider's line to its ref."
         )
     if outcome == "held":
-        return f"The pass holds it already: {'; '.join(said(row) for row in data['options'])}."
+        kinds = sorted({row["set_aside"] for row in data["options"] if "set_aside" in row})
+        return f"The pass holds it already: {'; '.join(said(row) for row in data['options'])}." + (
+            f" Set aside as {' and '.join(kinds)}: a stop can be read to it, but to rank or "
+            f"research it, add {' and '.join(kinds)} to the request's "
+            "preferences.extra_categories and search the places again first."
+            if kinds
+            else ""
+        )
     if outcome == "choose":
         count = len(data["options"]) + data["options_omitted"]
         return f"{count} possible, none added: choose one with --ref, or ask the rider which."

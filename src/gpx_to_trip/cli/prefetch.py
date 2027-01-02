@@ -56,8 +56,8 @@ def _add_prefetch(subparsers: Any) -> None:
         action="store_true",
         help=(
             "Before any day is chosen: search Wikipedia for the sights with no article link "
-            "day 1 is likely to show, the whole route on a single day, else day 1 of the "
-            "leading outline. The answers are kept beside the runs for the prefetch to find; "
+            "day 1 is likely to show, the whole route on a single day, else day 1 of the first "
+            "outline that misses none of the rider's preferences. The answers are kept beside the runs for the prefetch to find; "
             "nothing is fetched into the run, and it gives way to every other search."
         ),
     )

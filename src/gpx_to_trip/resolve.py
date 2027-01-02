@@ -17,6 +17,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.constants.places import SIGHTS_TOLD
 from gpx_to_trip.constants.stops import LOCKED_DECISIONS, MANDATORY_STOPS, STOP_LINE_FIELDS
 from gpx_to_trip.models.base import PlaceRef
 from gpx_to_trip.models.request import TripRequest
@@ -35,7 +36,7 @@ from gpx_to_trip.models.stop_candidates import (
 )
 from gpx_to_trip.models.stops import StopSpan, candidate_id
 from gpx_to_trip.pins import checked_pins, off_ride_day_issues, resolve_day_end
-from gpx_to_trip.ranking.cut import area_holding
+from gpx_to_trip.ranking.cut import area_holding, sights_around
 from gpx_to_trip.resolve_match import resolve_one, stop_window_km
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue, Refusal
@@ -323,6 +324,53 @@ def _inside_not_in_pass(
     ]
 
 
+def _without_places(
+    candidates: Sequence[StopCandidate], request: TripRequest, places: Sequence[Place]
+) -> list[Issue]:
+    """Sightseeing time in a town or a dense area with no place picked for it (D-83).
+
+    Only where the pass holds a group of sights there to offer. An answer is
+    not owed: the rider may see what they like, so it is information.
+    """
+    issues = []
+    for candidate in candidates:
+        reading, outcome = candidate.reading, candidate.outcome
+        if (
+            not isinstance(reading, StopReading)
+            or not isinstance(outcome, PositionResolution)
+            or reading.kind != "attraction"
+            or (reading.name and outcome.area is None)
+            or reading.places
+        ):
+            continue
+        found = sights_around(
+            places,
+            ref=outcome.area.ref if outcome.area is not None else None,
+            town=outcome.settlement if outcome.area is None else None,
+            priority=request.preferences.interest_categories,
+            declined=request.preferences.declined_places,
+        )
+        if found is None:
+            continue
+        area, sights = found
+        issues.append(
+            Issue(
+                "stop_without_places",
+                "info",
+                f"{reading.line!r} is sightseeing time with no place picked. "
+                f"{area.sights} named sights stand close together there, first "
+                f"{', '.join(str(s.name) for s in sights[:SIGHTS_TOLD])}: offer them, and read "
+                "those the rider picks as its places.",
+                {
+                    "candidate_id": candidate.candidate_id,
+                    "dense_area": area.model_dump(mode="json"),
+                    "places": [{"ref": s.ref, "name": s.name} for s in sights[:SIGHTS_TOLD]],
+                },
+            )
+        )
+    return issues
+
+
 def _in_dense_area(ref: str, places: Sequence[Place], request: TripRequest) -> StopResolution:
     """Time in a dense area: a position where the track passes its nearest sight (D-83)."""
     area = area_holding(ref, places, request.preferences.declined_places)
@@ -417,6 +465,7 @@ def resolve_stops(
         for reading in ordered
     ]
     candidates = checked_pins(candidates, request)
+    kept_places = places
     places = [*places, *aside]
     carried: list[str] = []
     kept: list[Issue] = []
@@ -427,7 +476,11 @@ def resolve_stops(
         return Resolution([], declined)
     return Resolution(
         candidates,
-        [*kept, *check_candidates(candidates, request, places, newer_request=newer_request)],
+        [
+            *kept,
+            *check_candidates(candidates, request, places, newer_request=newer_request),
+            *_without_places(candidates, request, kept_places),
+        ],
         carried,
     )
 

@@ -166,7 +166,7 @@ research the round bears on.
 flowchart TB
   subgraph R["Rider"]
     R4[/"ASK no variant meets every hard limit, the closest as figures"/]
-    R41a[/"first round: each day's stops, then sights research's selection, a rider's stop, what is at a rest stop, the room and the fill, dusk told"/]
+    R41a[/"first round: each day's stops, then sights research's selection, a town's sights where time is wanted and none named, a rider's stop, what is at a rest stop, the room and the fill, dusk told"/]
     R41b[/"second round: the meal's place and length, the supplies gaps, an only shop, services research's selection, what research does not decide"/]
   end
   subgraph A["Planner"]

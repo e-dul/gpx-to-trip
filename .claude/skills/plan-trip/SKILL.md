@@ -481,6 +481,14 @@ the `ref` of its `cluster_area`: *"1 h in the old town of Millbrook"* is
 `settlement` or `category`, a `name` only where the area's `settlement` is null,
 and `places` for the sights they picked there.
 
+**Sightseeing time in a town with no sight named** (*"1 h of attractions in
+Millbrook after the ride"*) is the town's reading, and `stop_without_places`
+(info, D-83) then gives the town's group of sights: its figures and its first
+`places`. Offer those in the first message that shows that day, none marked as
+your pick, and say they may pick any or none. Their picks are the line's reading
+sent again with `places`. With none picked the report lists the first ones as
+the map's. Ask once: the issue comes back with every later reading.
+
 After a correction write only the lines that changed: an unchanged line keeps
 its reading, and a replaced line's is dropped (D-96). The first readings are a
 draft with nothing else, which also proposes the stages (step 4); with no line
@@ -501,7 +509,9 @@ to read it is `{}`.
   home, a private address or a person. Add `--at-km` where the rider said where
   it is. It can take a minute where Wikipedia has no article. Then, by
   `outcome`: `added` or `held`, send the line's reading again in an
-  `apply-change` draft with the name as the place has it; `choose`, take one with
+  `apply-change` draft with the name as the place has it (an option with
+  `set_aside` is ranked and researched only once that kind is in
+  `preferences.extra_categories` and step 3's call is run again); `choose`, take one with
   `--ref` where the rider's words make it clear, else offer them as options;
   `not_found`, ask the rider where it is; `unknown`, a service did not answer, so
   say so and try once more later. A `ref` of `wikipedia/<id>` is a place only an

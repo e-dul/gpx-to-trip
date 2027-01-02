@@ -9,7 +9,8 @@
 forms, the two groups and the planner's steps (its *Built*). Task 12, the cluster's definition,
 task 5, its places shown, task 4, a place looked up by name, task 6, the places inside a stop, and
 task 7, time in a dense area, and task 9, the geosearch, are built too; the core is 1.11.0, the web UI
-0.1.11. Task 10, the quoted line, is built, and of 11 the replay is done. Left: 11's closing run, driven by the owner. Read § *Settled by the owner* first. Each
+0.1.11. Task 10, the quoted line, is built, and task 11's replay and closing run are done (2027-01-02). Task 13, the five
+faults the closing run showed, is built (core 1.11.1). Left: the owner's word to close. Read § *Settled by the owner* first. Each
 item's evidence is still where its row names it, most of it in v2.md.
 
 ## What it is for
@@ -1215,6 +1216,74 @@ changes is when a sight without a link is searched for, and that an answer is ke
   - *Still not seen live:* `--early`, `--part alternatives`, a cached answer, two commands with searches at one pace.
 - The owner drives three days on `multi-day-alt`, discovery not from the cache, naming Okiennik Wielki.
   Read there too: the read-back before the nights, and a rest after a climb named for it.
+- **The closing run** (2027-01-02, `20270102T082147Z-multi-day-alt`, 1.11.0 at ad4e5951, the owner's, 13 rider messages,
+  plan v2 accepted, 21 of 23 checks, graders 9 pass and 1 skip). Triaged by the owner the same day: five faults
+  are task 13, the rest is in docs/plan/future/v2.md § *From slice 17's closing run*.
+
+  | Task | What the run showed | Outcome |
+  |---|---|---|
+  | 1. Requests held back | No request refused | not exercised |
+  | 2. Three small fixes | `query-places --ref` and `--at-km` used; no over-long reason, no unsent query | partial |
+  | 3. The city a track enters | «Meal in Kraków» resolves at km 189.2 | met |
+  | 4. A place the rider names | Okiennik Wielki found in 7.5 s at km 76.2, researched, planned | met |
+  | 5. A cluster's places as equals | Podzamcze's group shown together, but asked which to check, not which interest them | partial |
+  | 6. Places inside a stop | Żarki 2 and Kraków 6, each with its findings; Olkusz none (task 13) | partial |
+  | 7. Time in a dense area | Suggested on day 1, none added unasked; not on day 2, where a group ranked 4th | partial |
+  | 8. A faster first proposal | The nights at 128 s, against 3 min; the first group live (91 s) | met |
+  | 9. The geosearch | Day 1's picks 2.7 s, its alternatives 8.7 s; none from the cache, the early search's day wrong (task 13) | partial |
+  | 10. The quoted line | Most fetched pages have one; several lost their Polish letters. Not checked against the pages | partial |
+  | 12. A cluster is a dense core | Five town groups right; «38 places, km 92–107» is no place for an hour | partial |
+
+  - *Not from the cache* held for the first group alone: `rest` and `natural` were answers of 2026-12-14, so the
+    second group's live time is not shown. The nights need only the first.
+  - *Beside slice 16's closing run* (same track, 13 messages, its searches cached): 111 turns against 141, 8.5 a
+    message against 10.8; $6.17 against $7.22, the planner's $0.46 a message against $0.54; median wait 87 s against
+    86; 52 min 39 s in all against 58 min 42 s, the difference idle time. One run a side shows no trend.
+  - *Both of slice 16's skill lines were seen*: the read-back first, at 51 s, and each rest named for its climb.
+
+**13. The closing run's five faults** (owner, 2027-01-02; S each)
+
+- **a. Sightseeing time in a town has no sights in the report.** «Post ride attractions 1h» in Olkusz was read as the
+  town, with no `places`, though the ranking held an Olkusz group of 9 sights; the stop shows «—». The skill fills
+  `places` only with sights a rider names. *Build:* the skill and the procedure tie such time to the town's group and
+  offer its places in the same message; code flags a town sightseeing stop with none; where the rider picks none, the
+  report shows the group's first few, marked on the map and not researched (owner, 2027-01-02).
+- **b. A place set aside is answered as held.** `look-up-place` said the pass holds the Dragon statue, an artwork set
+  aside (D-84), and `save-research-plan` then refused it: 4 more calls. *Build:* the answer says it is set aside and
+  which kind to ask for.
+- **c. Two castles «not for a date».** A worker looked for both on the day and found nothing; the report said they were
+  not researched for it. `research_done_for` counts fruitless searches only where a place has no finding, and the
+  prefetch's identity is one. *Test:* a strict expected failure in `tests/unit/test_research_done_for.py`.
+- **d. A source's title is a page's menu**, some 700 characters: every `<title>` is joined, 37 on that page, one an
+  icon. *Test:* a strict expected failure in `tests/unit/test_prefetch_page.py`.
+- **e. The early search took the wrong outline**: day 1 of the two-day line (km 0–92), where three days were recommended
+  and chosen. Task 9 had measured this risk.
+- *Done when.* Each has its test, the two expected failures pass, and a replay of all scenarios differs in nothing
+  unclaimed.
+- **Built** (2027-01-02, core 1.11.1, a patch by the owner's rule of 2026-12-30: one new issue code, `stop_without_places`,
+  information, and one optional key, `set_aside`, in `look-up-place`'s options).
+  - *a.* The issue comes with the reading and names the group's figures and first five sights; the skill and the
+    procedure offer them with the day. The report lists the same five under the stop, each with what is known of it.
+    Over the recorded plans that still read, eight more stops gain a list, Świdnica, Bardo, Nowy Sącz and Olkusz among them.
+  - *Decided while building a.* The town's group is its largest. It is information, not a warning, since picking none
+    is an answer. It comes back with every later reading, so the skill says to ask once.
+  - *b.* The outcome stays `held`, since a stop can be read to such a place.
+  - *c.* The prefetch's finding no longer hides a worker's searches. Such a stop reads «Research done for this date», not
+    «nothing found», since its article was.
+  - *d.* The first title outside a drawing.
+  - *e.* The first line that meets the hard limits and misses no preference: in the five recorded runs that offered several day
+    counts it is the one the rider took, where the old rule was right in two. No option was needed.
+  - *Replayed against `ad4e5951`*, 16 scenarios, all run to the end in both. No plan, proposed day or figure differs.
+    The differences: the new issue, the lists in the reports of 12 scenarios, the register's rows for the
+    sources those lists cite, and Olsztyn castle's date in `multi-day-alt` (c).
+  - *Cases added:* resolve 8, report 1, the likely line 5, the lookup 2, the page's title 2, the research date 1, and a
+    dry run, `sights-in-a-town-none-picked`.
+  - *Readers' grep* (`researched_stops(|claim_lines(|ResearchedStop(|.dense_area|.nothing_found|likely_first_day|
+    area_holding|_Head(` over `src`, `tools`, `scripts`, `web` and `tests/helpers`): the report alone reads the stop's list and
+    `nothing_found`; `variants` reads a planned stop's own area, which is unchanged; no script reads any.
+  - *Only a driven run shows* the planner offering the sights, and the early search used.
+  - *Tool candidates:* the scenarios replayed six at a time, a script again (`--jobs N`, already a candidate for
+    slice 18); the lines of a replay counted over all scenarios, by hand (also there).
 
 **What can start before the benchmark ends:** 1, 2, 3 and 5, then 4, 6 and 7. None changes a
 query it times. Tasks 1 and 4 come before any batch of requests of ours.
@@ -1234,7 +1303,7 @@ Nothing: task 10's trials are run.
 | The pilot's trials | given and run 2027-01-01: nine sights trials, $1.44, and four pages |
 | A smoke run on `multi-day-short` before the closing run | given 2027-01-01, up to about $4.25 |
 | A recorded answer for Okiennik Wielki | sent 2027-01-01, three requests, all recorded |
-| The closing run | a 3-day trip on `multi-day-alt`, discovery not from the cache, driven by the owner |
+| The closing run | a 3-day trip on `multi-day-alt`, driven by the owner; run 2027-01-02 |
 
 ## Decisions it touches
 

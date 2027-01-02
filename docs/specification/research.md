@@ -504,4 +504,6 @@ in its area the rider sleeps is unknown (R-04); a rider's stop is D-107's.
 - **A stop names what its research was done for**: the date and the plan
   version, worked out by `save-report` from the newest merge, so a revised plan
   says which stops rest on research done for another date or an earlier
-  version, and which on none.
+  version, and which on none. A worker's searches that found nothing count, for
+  the dates its brief asked, where no worker has a finding on the place; the
+  prefetch's, which names its article, is none.

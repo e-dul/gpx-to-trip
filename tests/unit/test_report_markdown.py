@@ -652,3 +652,29 @@ def test_time_in_a_dense_area_tells_how_many_sights_it_holds_and_whose_the_choic
         ),
         "  - Castle ruins (Zamek): not researched",
     ]
+
+
+def test_time_in_a_town_with_nothing_picked_lists_its_first_sights_as_the_maps():
+    """D-83: never as the rider's picks."""
+    area = DenseArea(ref="node/1", from_km=127.6, to_km=128.1, sights=9, offset_m=64.0)
+    stop = ResearchedStop(
+        2,
+        None,
+        "Sightseeing in Town",
+        127.6,
+        None,
+        (),
+        None,
+        minutes=60.0,
+        dense_area=area,
+        places=(_inside(research="none"),),
+        picked=False,
+    )
+
+    assert claim_lines([stop]) == [
+        (
+            "- Sightseeing in Town (km 127.6), 60 min: 9 named sights mapped close together, "
+            "km 127.6–128.1; which of them you see is yours to choose there. The first on the map:"
+        ),
+        "  - Castle ruins (Zamek): not researched",
+    ]

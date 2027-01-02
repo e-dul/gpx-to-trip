@@ -16,7 +16,6 @@ from typing import Any
 from gpx_to_trip.constants.result import SOURCE_TIER_TEXT
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.models.research import ClaimFinding
-from gpx_to_trip.models.stops import DenseArea
 from gpx_to_trip.report.day_view import timeline_lines
 from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.report.map import profiled
@@ -170,22 +169,27 @@ def _stop_with_places(stop: ResearchedStop, at: str) -> list[str]:
         found = _found_text(stop)
         own = f" {_verdict_text(stop)}." + (f" {found}" if found else "")
     if stop.dense_area is not None:
-        own += f" {_dense_area_text(stop.dense_area, bool(stop.places))}"
+        own += f" {_dense_area_text(stop)}"
     return [
         f"- {when}{inline(stop.name)}{at}{minutes}:{own}",
         *(f"  - {_inside_text(place)}" for place in stop.places),
     ]
 
 
-def _dense_area_text(area: DenseArea, picked: bool) -> str:
+def _dense_area_text(stop: ResearchedStop) -> str:
     """How many sights the area holds and over what stretch, and whose the choice is (D-83)."""
+    area = stop.dense_area
+    assert area is not None
     where = (
         f"km {area.from_km:.1f}"
         if f"{area.from_km:.1f}" == f"{area.to_km:.1f}"
         else f"km {area.from_km:.1f}–{area.to_km:.1f}"
     )
     return f"{area.sights} named sights mapped close together, {where}; " + (
-        "those you picked:" if picked else "which of them you see is yours to choose there."
+        "those you picked:"
+        if stop.places and stop.picked
+        else "which of them you see is yours to choose there."
+        + (" The first on the map:" if stop.places else "")
     )
 
 

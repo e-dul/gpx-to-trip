@@ -117,7 +117,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `research.query` | The query over merged research: what a place or a topic holds |
 | `name_rule` | The name rule: whether an article's title, or another object's name, names the place a name names; how many of the sights' first ranks are picks (D-80, D-78) |
 | `ranking.order` | The order of a topic's ranked places (the rider's interest, a starting point), the clusters, dense cores of sights on the ground, the one a position stands in, the places the rider is shown of each and its figures as an area to spend time in, each sight pick's alternative, and the pass-by list (D-78) |
-| `ranking.cut` | The cut and the funnels of the research funnel: per topic over a day, the cut, the rider's stops at the head, the services' triggers, the spans filled round-robin; the dense area a sight stands in, over the whole pass (D-78, D-83) |
+| `ranking.cut` | The cut and the funnels of the research funnel: per topic over a day, the cut, the rider's stops at the head, the services' triggers, the spans filled round-robin; the dense area a sight stands in and a town's largest, over the whole pass (D-78, D-83) |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
 | `ranking.selection` | A ranking read back and applied: the page the planner reads, a plan's departures from it, the day a ranking is for and its issues (D-78) |
 | `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, what a response shows of a variant (D-57, D-65) |
