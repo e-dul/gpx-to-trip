@@ -804,6 +804,10 @@ CI's steps are run here without that variable from now on.
 setting up a login or a key, and keeps one warning, that the page uses a key already set without asking. `claude auth status` is
 left out. The false-key check is dropped: the manual says it of `-p`, and that the page's session counts as such stays inferred.
 
+*Added on the owner's word (2027-01-02):* README.md gives the commands for Ubuntu's AppArmor restriction, where the design had a
+link: the profile first, and `sysctl` only where that is not enough, as in Claude Code's manual. On the owner's Ubuntu 24.04 the
+restriction is on and bubblewrap starts with the same profile.
+
 *Unproven until the trip:* a trip started on the page in a clone nobody has trusted yet. No trip was started there.
 
 *Tool candidates:* none.

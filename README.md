@@ -121,10 +121,9 @@ You need:
   ([Signing in to Claude](#signing-in-to-claude)): the planner and its workers
   run in it, and its usage is billed to your account;
 - on Linux and WSL 2, the two programs Claude Code's sandbox uses:
-  `sudo apt-get install bubblewrap socat` on Debian or Ubuntu. Where Ubuntu
-  still stops the sandbox, it needs
-  [an AppArmor profile](https://code.claude.com/docs/en/sandbox-troubleshooting#add-an-apparmor-profile-for-bubblewrap).
-  macOS needs nothing more;
+  `sudo apt-get install bubblewrap socat` on Debian or Ubuntu. Ubuntu may need
+  one more step ([The sandbox on Ubuntu](#the-sandbox-on-ubuntu)); macOS needs
+  nothing;
 - `GPX_TO_TRIP_CONTACT` set to your own e-mail address or a URL. The
   package sends no address of its own: every request to OpenStreetMap's
   Overpass, Wikipedia, Wikidata and the places' websites names yours in its
@@ -186,6 +185,36 @@ the web but not your other Claude Code sessions' transcripts, which makes
 each step cheaper than a session opened in an editor; where the sandbox
 cannot start, the session does not start. `/plan-trip` in any Claude
 Code session in this repository works too, without those limits.
+
+### The sandbox on Ubuntu
+
+Ubuntu can stop bubblewrap from starting, and then no trip starts. It does where
+`sysctl kernel.apparmor_restrict_unprivileged_userns` prints `1`. Allow it for
+bubblewrap alone, once:
+
+```bash
+sudo tee /etc/apparmor.d/bwrap > /dev/null <<'EOF'
+abi <abi/4.0>,
+include <tunables/global>
+
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+  include if exists <local/bwrap>
+}
+EOF
+sudo systemctl reload apparmor
+```
+
+`sysctl` still prints `1` afterwards. Only if the sandbox still does not start,
+lift the restriction for every program until the next restart:
+
+```bash
+sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+```
+
+Both are from
+[Claude Code's manual](https://code.claude.com/docs/en/sandbox-troubleshooting#add-an-apparmor-profile-for-bubblewrap),
+which has the newest version.
 
 ### Signing in to Claude
 
