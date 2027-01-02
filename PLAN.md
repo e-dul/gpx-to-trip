@@ -33,8 +33,8 @@ each met or moved to V2, are PLAN.md at `4081d4a`; closed slices and the
 commits holding their text are docs/plan/history.md. **V2 is scoped**
 (2026-12-30), slices 15 to 24, by slice 14, an exploration now closed. Slice 15,
 the live page, slice 16, a cheaper planner, and slice 17, places and faster
-discovery, are closed; slice 18, a consolidation, is next and has no file yet:
-docs/plan/future/v2.md § *The slices*.
+discovery, are closed; slice 18, a consolidation and the page on
+`main`, is next, its scope settled: docs/plan/slice-18.md.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
@@ -139,6 +139,7 @@ slices*.
       waits for them (owner, 2026-12-30)
 - [ ] **18** Consolidation, and the page on `main` as the way to try the planner
 - [ ] **19** Code runs the procedure, from recordings
+- [ ] **19a** Small fixes and stabilization: docs/plan/slice-19a.md
 - [ ] **20** Code runs the procedure, live on the page
 - [ ] **21** Free text on a smaller model
 - [ ] **22** Breaks and stop time; moves to V3 if 19 to 21 run long
@@ -208,6 +209,7 @@ is measured against; the page is local, for one user (owner, 2026-12-25).
 | Cost and wait | 16, 19–21 | fewer turns, code running the commands, a model a decision | a local model in use |
 | Backend | 16, 19 | typed entries, answers and decisions as documents | a durable engine |
 | Places and discovery | 17 | places by name, cities, clusters; a faster first proposal; our requests to open services limited | a radius per town size |
+| Small fixes | 19a | small faults of the core, each placed by the owner | |
 | Breaks and stops | 22 | where breaks fall, stops serving several needs, short stops | the first and last hour |
 | Testing | 17, 19, 21 | claims checked by replay, the procedure from recordings, message cases | the labelled set, the full logic review |
 | Checks on a plan | 20 | the prose against the plan, a live failed call | the audit agent |

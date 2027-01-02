@@ -104,7 +104,7 @@ when*, what is in and what is not. Then the detail, by category (owner,
 | Runs compared and grouped | what differs between two versions; runs grouped | |
 | Discovery and Overpass | a local instance, rotating instances | NOTE |
 | Places and data | petrol stations, a GPX's own ascent | |
-| Research | Wikipedia over MCP, N workers, facts across runs, stops added after research, a town's sights, reusing a previous run's worker results | NOTE |
+| Research | Wikipedia over MCP, N workers, facts across runs, stops added after research, a town's sights, reusing a previous run's worker results; a visit's upper figure, two measures of a dense area, a search by area | NOTE |
 | Runtime | where an installation keeps its data | |
 | What can leave the planner's context mid-run | the mechanisms that remove content, the measured peaks, profiling where tokens go | |
 | Mutation testing | a framework seeding faults | V3? |
