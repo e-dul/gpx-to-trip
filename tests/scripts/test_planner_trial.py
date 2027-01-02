@@ -1148,3 +1148,28 @@ def test_a_checklist_item_tied_to_the_stop_of_the_named_line_counts(tmp_path):
     plan["verification_tasks"].append({"day": 1, "text": "Check the tower.", "stop": "Wieża"})
     (tmp_path / "plans" / "plan-v1.json").write_text(json.dumps(plan), encoding="utf-8")
     assert planner_trial.checklist_stop(tmp_path, {"day": 1, "text": "Milicz"}, [])
+
+
+@pytest.mark.parametrize(
+    ("items", "met"),
+    [
+        ([("Check that the palace is open on Saturday.", "Pałac Maltzanów")], True),
+        ([("Check that the palace is open on Saturday.", None)], False),
+        (
+            [
+                ("Check that the palace is open on Saturday.", "Pałac Maltzanów"),
+                ("No shop is mapped near the route until Milicz.", None),
+            ],
+            True,
+        ),
+    ],
+)
+def test_the_smoke_label_asks_for_the_palace_and_not_for_its_town(tmp_path, items, met):
+    """An item that names Milicz for another reason is tied to nothing, and rightly (smoke
+    run 20270101T105027Z-multi-day-short); an untied item about the palace still fails."""
+    smoke = FIXTURES / "smoke" / "multi-day-short" / "scenario.json"
+    labels = json.loads(smoke.read_text(encoding="utf-8"))["labels"]
+    (judge,) = [label["judge"] for label in labels if label["id"] == "milicz-item-tied"]
+    tasks = [{"day": 1, "text": text, "stop": stop} for text, stop in items]
+    run, state = _hand_run(tmp_path, [], {"verification_tasks": tasks})
+    assert planner_trial.checklist_stop(run, judge, state) is met

@@ -1,11 +1,11 @@
 # Slice 18 — consolidation, and the page on `main`
 
-**Status: scope final (owner, 2027-01-02); all sections designed.** 25 items: 17 done, 12 dropped. The scope is
+**Status: A built (2027-01-02), B to E designed.** 25 items: A's eight and 17 done, 12 dropped. The scope is
 the owner's of 2026-12-30 and -31 (docs/plan/future/v2.md § *The slices*), filled in from the
 registers, from measurements at `95030a08` (core 1.11.1, web UI 0.1.11) and from the triage.
 
-**To pick up:** the build, on the owner's go, A first. The order inside each
-section is in § *Design*. Read § *What it holds*, § *Settled by the owner* and § *What is already known*.
+**To pick up:** B, in the order 10, 8, 9 (§ *Design*, B). Read § *What it holds*, § *Settled by the owner*, § *What is already known*
+and § *Built*.
 
 ## What it is for
 
@@ -613,6 +613,49 @@ Looked at again with the whole design done, as § *Settled by the owner*, 4 asks
 left to build, 5 are M (4, 8, 14, 20, and 23, the trip), and the rest are S or a little over. Nothing in A to D waits for E, or needs a live run.
 The line between them is kept inside the slice: A to D end with the replay of all scenarios, and E starts from
 that commit. If nobody can do the trip soon, E alone waits and slice 19 can start, since it builds on B and not on E.
+
+## Built
+
+### A. Development tools (2027-01-02)
+
+Nothing a run records changed, so no version moved. Against `95030a08`'s code the replay shows no
+difference in any of the 16 scenarios, and every one holds.
+
+| # | Shown by |
+|---|---|
+| 2 | The two wordings alone; a unit test for each, and one that another duration is still compared |
+| 1 | Against `a971ffa` the parallel report equals the serial one on all 16 scenarios, times apart: 40,010 lines. About a minute; the serial one took 200 s |
+| 3 | Those lines are 90 rows |
+| 25 | 14 of the 15 smoke runs hold, the one of 2026-12-17 not, as designed |
+| 4 | 59 runs; the counts are the design's. The closing run's three days, ranked by today's code, come back whole as recorded. Its two first uses, run once: of 40 newest days 21 read and 20 are ranked again, 3 as recorded, the other 17 from before the clusters changed; `natural=peak` is 24 of their first sights as recorded, 23 today |
+| 5 | The closing run rewound before each of its 16 `apply-change` calls and the recorded draft run again offline: 93 documents, none different |
+| 6 | The closing run's 15 sources and 9 quotes, its 6 pages asked for once each (owner's go, 2027-01-02), all answered: 8 quotes in the page's own text, 1 nowhere (below) |
+| 7 | 24 and 13 calls, one of each the dialogue's export, as both reviews counted by hand. 17 of the first write a draft, 10 of the second cut a response down |
+
+*Decided while building* (the owner may overrule):
+
+- `--repeat 1` is the serial replay with its times; without `--repeat` no time is printed.
+- The longest scenarios are told by their scripts' number of steps, so no list of them is kept.
+- The comparison looks for a run's name before replacing it. It took 36 s of the parallel
+  replay's 91 on `HEAD`, and takes 6.
+- A rewound copy also loses what a command wrote beside a document and no row names: a report's
+  page and drawings, an export's tracks.
+- A script the planner saved and then ran is read by its own text, or 7 calls of the first
+  session would be *other*.
+
+*Found by 6's requests and mended* (owner, 2027-01-02). At first 3 of the 9 quotes were placed, 1 was
+*nowhere* and 5 *unknown*, though read by hand all 9 are on their pages:
+
+- The comparison kept accents, and a worker had written Polish without them (gov.pl, Góra
+  Zborów). It now uses `fold`, the package's one rule for comparing text.
+- A kept page was cut at the prefetch's 20,000 characters, and the 5 on slaskie.travel stand past
+  them. It is now read whole, by a `limit` on `page_text` whose default leaves the prefetch as it was:
+  A's only change in `src/`.
+
+Now 8 are placed. The ninth, on Smoleń castle, is *nowhere*: the worker corrected the page's
+misspelling «poddanu», so it is not the page's wording.
+
+*Tool candidates:* none.
 
 ## The triage
 

@@ -200,6 +200,32 @@ def test_a_repaired_stamp_is_the_clock_and_a_repaired_value_is_not():
     assert normalised(value, ())["now"] == "restaurant"
 
 
+@pytest.mark.parametrize(
+    ("message", "slower", "other"),
+    [
+        (
+            "Prefetched 12 references for 9 candidates in 0.0 s, 0 failed.",
+            "Prefetched 12 references for 9 candidates in 0.1 s, 0 failed.",
+            "Prefetched 13 references for 9 candidates in 0.0 s, 0 failed.",
+        ),
+        (
+            " 7 categories: 6 from cache (under 1 h old), 1 queried (0 s).",
+            " 7 categories: 6 from cache (under 1 h old), 1 queried (3 s).",
+            " 7 categories: 5 from cache (under 1 h old), 2 queried (0 s).",
+        ),
+    ],
+)
+def test_the_seconds_a_message_says_it_took_are_no_difference(message, slower, other):
+    normalised = replay_scenario._normalised
+    assert normalised(message, ()) == normalised(slower, ())
+    assert normalised(message, ()) != normalised(other, ())
+
+
+def test_a_duration_that_is_a_result_is_compared():
+    normalised = replay_scenario._normalised
+    assert normalised("The climb takes 40 s", ()) != normalised("The climb takes 50 s", ())
+
+
 def test_a_long_changed_value_is_cut_unless_whole():
     differences = replay_scenario.differences
     old, new = {"note": "a" * 200}, {"note": "a" * 199 + "b"}
@@ -349,13 +375,92 @@ def test_repeated_times_are_the_medians_of_the_rounds(tmp_path):
     assert "The whole replay, CPU: HEAD 11.0 s (9.0–19.0); worktree 9.0 s (7.0–17.0)" in text
 
 
-def test_a_single_replay_reports_its_own_times(tmp_path):
+def test_without_repeats_no_time_is_reported(tmp_path):
     before = {"s": {"run": _run_with(tmp_path, "a", 120.0), "held": True, "error": None}}
     after = {"s": {"run": _run_with(tmp_path, "b", 60.0), "held": True, "error": None}}
     result = replay_versions.report("HEAD", before, after)
-    assert result["repeat"] == 1 and result["process_s"] == {}
-    assert result["time_ms"]["propose-stages"] == {"HEAD": 120.0, "worktree": 60.0}
-    assert "median" not in replay_versions.render(result)
+    assert result["repeat"] == 0 and result["time_ms"] == {} and result["process_s"] == {}
+    assert "| Command |" not in replay_versions.render(result)
+
+
+def test_a_failed_worker_leaves_the_other_scenarios_reported(tmp_path, monkeypatch):
+    """One process a scenario and version: a crash is that scenario's, on that side alone."""
+    started = []
+
+    def replayed(root, names, work):
+        (name,) = names
+        side = work.parent.name
+        started.append((side, name))
+        if (side, name) == ("b", "route-1"):
+            raise ValueError("the worker failed: boom")
+        run = tmp_path / f"{side}-{name}"
+        run.mkdir()
+        (run / "manifest.json").write_text('{"documents": []}', encoding="utf-8")
+        return {name: {"run": str(run), "held": True, "error": None}}, {}
+
+    monkeypatch.setattr(replay_versions, "_source", lambda ref, folder: folder)
+    monkeypatch.setattr(replay_versions, "run_version", replayed)
+    monkeypatch.setattr(replay_versions, "jobs", lambda: 1)
+    done = replay_versions.at_once("HEAD", ["route-1", "multi-day"], tmp_path)
+    assert started == [
+        ("a", "multi-day"),
+        ("b", "multi-day"),
+        ("a", "route-1"),
+        ("b", "route-1"),
+    ], "the longest scenario first"
+
+    result = replay_versions.report("HEAD", done["HEAD"], done["worktree"])
+    assert list(result["scenarios"]) == ["multi-day", "route-1"]
+    assert result["scenarios"]["multi-day"]["documents"] == {}
+    assert result["scenarios"]["route-1"]["held"] == {"HEAD": True, "worktree": False}
+    assert not replay_versions.passed(result)
+    text = replay_versions.render(result)
+    assert "**route-1**: not compared" in text and "boom" in text
+
+
+def test_one_path_changed_in_two_scenarios_is_one_row():
+    def row(documents, responses):
+        return {"documents": documents, "responses": responses}
+
+    scenarios = {
+        "one": row(
+            {
+                "stages/stages-001.json": ["/days[0]/km: 1 -> 2", "/days[1]/km: 3 -> 4"],
+                "report/report-001.md": ["3: - was", "3: + is"],
+            },
+            {"responses/7-fit-stops": ["/data/days[0]/km: 1 -> 2"]},
+        ),
+        "two": row(
+            {"stages/stages-001.json": ["/days[4]/km: 5 -> 6", "/days: 3 items, now 4"]},
+            {"responses/8-save-plan": ["only after"]},
+        ),
+        "not-compared": row(None, None),
+    }
+    kinds = {
+        "one": {"stages/stages-001.json": "stages", "report/report-001.md": "report"},
+        "two": {"stages/stages-001.json": "stages"},
+    }
+    rows = replay_versions.grouped(scenarios, kinds)
+    assert [(r["key"], r["lines"], r["scenarios"]) for r in rows] == [
+        ("km", 4, ["one", "two"]),
+        ("(text)", 2, ["one"]),
+        ("(only after)", 1, ["two"]),
+        ("days", 1, ["two"]),
+    ]
+    assert rows[0]["kinds"] == ["fit-stops response", "stages"]
+    assert rows[0]["example"] == "one stages/stages-001.json /days[0]/km: 1 -> 2"
+
+
+def test_the_table_opens_the_report_and_the_lists_follow_only_in_full(route_2_twice, tmp_path):
+    a, b = route_2_twice
+    folder = tmp_path / "b"
+    folder.mkdir()
+    _edited_responses(a, b, folder)
+    edited = {**b, "places": [b["places"][0], str(folder)]}
+    result = replay_versions.report("HEAD", {"route-2": a}, {"route-2": edited})
+    short, full = replay_versions.render(result), replay_versions.render(result, full=True)
+    assert short.index("| message | propose-stages response | 1 | 1 |") < short.index("**route-2**")
+    assert "  - `responses/" not in short and "  - `responses/" in full
 
 
 def test_the_versions_alternate_which_goes_first(tmp_path, monkeypatch):

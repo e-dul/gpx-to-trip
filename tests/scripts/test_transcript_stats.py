@@ -913,3 +913,40 @@ def test_a_summarised_context_is_told_with_the_failed_calls_after_it(tmp_path, c
 def test_a_context_never_summarised_says_nothing_of_it(tmp_path, capsys):
     assert stats_module.main([str(_session(tmp_path))]) == 0
     assert "Context summarised" not in capsys.readouterr().out
+
+
+def test_each_script_call_has_one_use_and_the_counts_come_first(tmp_path, capsys):
+    """One call of each use; a call that runs no Python and no jq is not listed."""
+    run = f"runs/{RUN}"
+    saved = f"open('{run}/drafts/change-2.json'.replace('2', '3'), 'w').write('{{}}')"
+    calls = [
+        ("Bash", {"command": f"uv run python scripts/runtime/export_dialogue.py {run}"}),
+        ("Write", {"file_path": f"/repo/{run}/drafts/build.py", "content": saved}),
+        ("Bash", {"command": f"python3 -I {run}/drafts/build.py"}),
+        ("Bash", {"command": f"gpx-to-trip query-places --run {run} | jq .data"}),
+        ("Bash", {"command": f"gpx-to-trip save-plan x --run {run} > $TMPDIR/a.json"}),
+        ("Bash", {"command": "jq .data $TMPDIR/a.json"}),
+        ("Bash", {"command": f"jq .days {run}/stages/stages-v1.json"}),
+        ("Bash", {"command": "python3 -c 'print(1 + 1)'"}),
+    ]
+    entries = []
+    for i, (tool, tool_input) in enumerate(calls):
+        entries += [
+            _at(_assistant(f"m{i}", [(f"u{i}", tool, tool_input)], 10, 1), 10 * i),
+            _at(_results((f"u{i}", "ok")), 10 * i + 1),
+        ]
+    transcript = tmp_path / "session.jsonl"
+    _write(transcript, entries)
+
+    assert stats_module.main([str(transcript), "--scripts", "--json"]) == 0
+    assert [r["use"] for r in json.loads(capsys.readouterr().out)] == [
+        "a script of the repository",
+        "writes a draft",
+        "cuts a response down",
+        "cuts a response down",
+        "reads a run document",
+        "other",
+    ]
+    assert stats_module.main([str(transcript), "--scripts"]) == 0
+    said = capsys.readouterr().out
+    assert said.splitlines()[0].endswith(": 6") and "- cuts a response down: 2" in said

@@ -128,13 +128,14 @@ class _Text(HTMLParser):
         (self._anchor if self._href is not None else self._line).append(data.strip())
 
 
-def page_text(html: str, base_url: str) -> str:
+def page_text(html: str, base_url: str, limit: int | None = MAX_TEXT_CHARS) -> str:
     """The readable text of an HTML page, links kept, markup and scripts dropped.
 
     Only stripping: nothing is extracted or judged, so what the page says about
     hours or access is still the worker's to read. A line repeated straight
     after itself is kept once; a repeat elsewhere is kept, since "10-16" on two
-    days of an hours list is two facts. The text is cut at ``MAX_TEXT_CHARS``.
+    days of an hours list is two facts. The text is cut at ``limit`` characters,
+    None keeping it whole.
     """
     parser = _Text(base_url)
     parser.feed(html[:MAX_BODY_BYTES])
@@ -142,8 +143,8 @@ def page_text(html: str, base_url: str) -> str:
     parser._end_line()
     kept = [line for i, line in enumerate(parser.lines) if i == 0 or line != parser.lines[i - 1]]
     text = "\n".join(kept)
-    if len(text) > MAX_TEXT_CHARS:
-        text = text[:MAX_TEXT_CHARS].rsplit("\n", 1)[0] + "\n[cut: the page continues]"
+    if limit is not None and len(text) > limit:
+        text = text[:limit].rsplit("\n", 1)[0] + "\n[cut: the page continues]"
     return text
 
 

@@ -9,6 +9,7 @@ import sys
 import pytest
 from helpers.paths import REPO_ROOT
 
+from gpx_to_trip.constants.network import MAX_TEXT_CHARS
 from gpx_to_trip_tools.asking import Asker
 
 _SCRIPT = REPO_ROOT / "scripts" / "measure" / "quote_check.py"
@@ -81,6 +82,7 @@ def _found(results, projects, asker, capsys) -> dict[str, str]:
         ("listopad - marzec: 10:00 - 17:00", "page"),
         ("Bilet normalny 30 zł", "page"),
         ("Listopad … 30 zł", "page"),
+        ("Bilet normalny 30 zl", "page"),
         ("Open 10 to 17 in winter", "summary"),
         ("Listopad … in winter", "nowhere"),
         ("0.00–17.00", "nowhere"),
@@ -100,6 +102,14 @@ def test_a_page_that_cannot_be_read_settles_nothing(tmp_path, capsys, body, kind
     results, projects = _trial(tmp_path, "«Open 10 to 17 in winter»")
     found = _found(results, projects, _asker([], body, kind), capsys)
     assert found == {"Open 10 to 17 in winter": "unknown"}
+
+
+def test_a_kept_page_is_read_past_the_prefetchs_cut(tmp_path, capsys):
+    """Five quotes of a run stood past it, and none could be placed (slaskie.travel)."""
+    long = f"<p>{'słowo ' * MAX_TEXT_CHARS}</p><p>Wstęp jest wolny.</p>"
+    results, projects = _trial(tmp_path, "«Wstep jest wolny» «Wstęp płatny»")
+    found = _found(results, projects, _asker([], long), capsys)
+    assert found == {"Wstep jest wolny": "page", "Wstęp płatny": "nowhere"}
 
 
 def test_without_send_the_pages_are_listed_and_none_is_asked_for(tmp_path, capsys):
@@ -137,3 +147,39 @@ def test_a_source_with_no_quote_is_counted_and_asks_for_nothing(tmp_path, capsys
 def test_a_folder_with_no_trial_is_refused(tmp_path, capsys):
     assert check.main([str(tmp_path)], _never(), tmp_path) == 1
     assert "no worker trial" in capsys.readouterr().err
+
+
+def _run(tmp_path, session: str | None = "S"):
+    """The same worker in a planned run: its manifest, the brief's row and the session's transcript."""
+    results, projects = _trial(tmp_path, "Hours: «Listopad – marzec»")
+    run = tmp_path / "runs" / "R"
+    run.parent.mkdir()
+    (results / "runs" / "sights-constant-1-R").rename(run)
+    (run / "manifest.json").write_text(json.dumps({"run_id": "R", "planner_session": session}))
+    (run / "documents.jsonl").write_text(json.dumps({"path": BRIEF, "kind": "brief"}) + "\n")
+    (worker,) = projects.glob("*/S/subagents/agent-a.jsonl")
+    worker.write_text(worker.read_text().replace(BRIEF, f"runs/R/{BRIEF}"))
+    return run, projects
+
+
+def test_a_runs_quotes_are_read_by_its_briefs_and_its_pages_kept_beside_it(tmp_path, capsys):
+    run, projects = _run(tmp_path)
+    before = sorted(run.rglob("*"))
+    asked: list[str] = []
+    assert check.main([str(run), "--send", "--json"], _asker(asked), projects) == 0
+    (source,) = json.loads(capsys.readouterr().out)
+    assert (source["trial"], source["read"]) == ("r", "fetch")
+    assert source["found"] == {"Listopad – marzec": "page"} and asked == [URL]
+    assert len(list((tmp_path / "runs" / "R-quotes").iterdir())) == 1
+    assert sorted(run.rglob("*")) == before, "a closed run is not written into"
+    assert check.main([str(run)], _never(), projects) == 0
+    assert "| r | 1 | 1 | 1 | 1 | 1 |" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("session", "reason"), [(None, "names no session"), ("another", "another is gone")]
+)
+def test_a_run_whose_transcript_cannot_be_found_is_refused(tmp_path, capsys, session, reason):
+    run, projects = _run(tmp_path, session)
+    assert check.main([str(run)], _never(), projects) == 1
+    assert reason in capsys.readouterr().err

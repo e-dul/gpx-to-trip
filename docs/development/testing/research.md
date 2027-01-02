@@ -205,7 +205,9 @@ uv run python scripts/testing/worker_trial.py tests/fixtures/workers/<case> --se
   quotes may not be the page's. `uv run python scripts/measure/quote_check.py
   T/results` lists the pages it would ask for and, with `--send`, places each
   quote in the page's own text, only in what the worker read, nowhere, or
-  unknown where the page cannot be read. Run it the day of the set.
+  unknown where the page cannot be read. Run it the day of the set. Given a
+  run's folder in place of `T/results`, it reads that run's workers from the
+  session its manifest names, and keeps the pages in `runs/<run id>-quotes/`.
 - **Worked example.** The first set (2026-11-26, three trials each, workers
   on `claude-haiku-5-5`): the empty briefs at 15k peak context and 1.5k to
   2.2k output, four turns, no schema read; `sights-constant` S-7 0 of 3, one

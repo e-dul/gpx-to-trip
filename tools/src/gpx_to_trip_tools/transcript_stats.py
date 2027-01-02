@@ -2,7 +2,7 @@
 
     uv run python scripts/measure/transcript_stats.py SESSION.jsonl [--run RUN_ID] [--calls] [--json] [--top N]
     uv run python scripts/measure/transcript_stats.py SESSION.jsonl [--run RUN_ID] --turn N [--agent NAME]
-    uv run python scripts/measure/transcript_stats.py SESSION.jsonl [--run RUN_ID] --errors|--reads [--json]
+    uv run python scripts/measure/transcript_stats.py SESSION.jsonl [--run RUN_ID] --errors|--reads|--scripts [--json]
 
 A development script for this harness (Claude Code), not a package command,
 and the counterpart of `scripts/measure/run_stats.py`. A run records the tool calls,
@@ -90,6 +90,13 @@ matched as written after `$VAR`, `os.environ['TMPDIR']` and Python's `R +
 not reads, and a file the call opens for writing, by a literal or a variable
 set to one, is the agent's edit of its own file, not a read.
 
+`--scripts` prints instead each shell call that ran Python or `jq`, once a
+call, with one use, the first that fits: *a script of the repository*; *writes
+a draft*, a file of the agent's own; *cuts a response down*, a command's
+output piped to it or saved before; *reads a run document*; *other*. The
+counts come first. Files are told apart as `--reads` does, and a script the
+agent saved with `Write` and then ran is read by its own text.
+
 `--run RUN_ID` keeps the run's own span, turns and tokens as well as tool
 results: from the rider message that starts it (the last at or before the
 first record naming the run, as `scripts/runtime/export_dialogue.py` reads it) to the
@@ -111,6 +118,7 @@ import re
 import statistics
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -1371,6 +1379,8 @@ HEREDOC_WRITE = re.compile(r">\s*\S+\s*<<-?\s*(['\"]?)(\w+)\1\n.*?\n\2(?=\n|$)",
 JSON_PATH = re.compile(r"\$?(?:[\w.~${}-]*/)+[\w.-]+\.json\b")
 # A file opened for writing, by a literal path or a variable holding one.
 PY_WRITE = re.compile(r"open\(\s*(?:['\"]([^'\"]+\.json)['\"]|(\w+))\s*,\s*['\"][wax]")
+# A Python file a call runs, options before it.
+SCRIPT_RUN = re.compile(r"python3?\s+(?:-\w+\s+)*([^\s;|&<>]+\.py)\b")
 PY_PATH_VAR = re.compile(r"\b(\w+)\s*=\s*['\"]([^'\"\n]+\.json)['\"]")
 
 
@@ -1425,19 +1435,35 @@ def _path_key(path: str) -> str:
     return re.sub(r"/{2,}", "/", _relative(path.strip("\"'"))).removeprefix("./")
 
 
-def shell_reads(all_stats: list[AgentStats]) -> list[dict]:
-    """Each JSON file a shell call read, by start, classed by where it came from (``--reads``)."""
+@dataclass(frozen=True)
+class ShellFiles:
+    """One shell call's JSON files: each read with its class and source, and those it wrote itself."""
+
+    agent: str
+    call: Call
+    # The call's text, its variables expanded and the files it writes by heredoc left out.
+    text: str
+    reads: list[tuple[str, str, str | None]]
+    written: set[str]
+    # The text of the scripts the agent had saved and this call ran.
+    ran: str = ""
+
+
+def shell_files(all_stats: list[AgentStats]) -> Iterator[ShellFiles]:
+    """Each shell call by start, its JSON files classed by where the transcript shows they came from."""
     saved: dict[str, str] = {}
     own: dict[str, str] = {}
-    rows = []
+    scripts: dict[str, str] = {}
     for agent, call in _in_order(all_stats):
         if call.tool in ("Write", "Edit"):
             try:
-                path = json.loads(call.whole).get("file_path", "")
+                given = json.loads(call.whole)
             except ValueError:
-                path = ""
-            if path:
+                given = {}
+            if path := given.get("file_path", ""):
                 own[_path_key(path)] = f"{agent}: {call.tool}"
+                if path.endswith(".py") and "content" in given:
+                    scripts[_path_key(path)] = given["content"]
             continue
         if call.tool != "Bash":
             continue
@@ -1447,36 +1473,47 @@ def shell_reads(all_stats: list[AgentStats]) -> list[dict]:
             if target and target.group(2).endswith(".json"):
                 saved[_path_key(target.group(2))] = match.group(1)
         rest = REDIRECT.sub(" ", COMMAND_SPAN.sub(" ", text))
+        redirected = set()
         for target in REDIRECT.findall(_expanded(call.whole)):
             key = _path_key(target[1])
             if key.endswith(".json") and key not in saved:
                 own[key] = f"{agent}: shell"
+                redirected.add(key)
         written = _python_writes(rest)
+        reads: list[tuple[str, str, str | None]] = []
         for path in dict.fromkeys(_path_key(p) for p in JSON_PATH.findall(rest)):
             if path in written:
                 continue
             if path in saved:
-                klass, source = "saved response", saved[path]
+                reads.append(("saved response", path, saved[path]))
             elif path in own:
-                klass, source = "own", own[path]
+                reads.append(("own", path, own[path]))
             elif path.startswith("runs/"):
-                klass, source = "run document", None
+                reads.append(("run document", path, None))
             else:
-                klass, source = "other", None
-            rows.append(
-                {
-                    "start_s": call.start_s,
-                    "agent": agent,
-                    "turn": call.turn,
-                    "call_class": call.klass,
-                    "read": klass,
-                    "path": path,
-                    "from": source,
-                }
-            )
+                reads.append(("other", path, None))
+        named = (_path_key(path) for path in SCRIPT_RUN.findall(text))
+        ran = "\n".join(scripts[path] for path in named if path in scripts)
+        yield ShellFiles(agent, call, text, reads, written | redirected, ran)
         for path in written:
             own[path] = f"{agent}: python"
-    return rows
+
+
+def shell_reads(all_stats: list[AgentStats]) -> list[dict]:
+    """Each JSON file a shell call read, by start, classed by where it came from (``--reads``)."""
+    return [
+        {
+            "start_s": found.call.start_s,
+            "agent": found.agent,
+            "turn": found.call.turn,
+            "call_class": found.call.klass,
+            "read": klass,
+            "path": path,
+            "from": source,
+        }
+        for found in shell_files(all_stats)
+        for klass, path, source in found.reads
+    ]
 
 
 def _reads_markdown(rows: list[dict]) -> str:
@@ -1495,6 +1532,61 @@ def _reads_markdown(rows: list[dict]) -> str:
             f"| {at} | {r['agent']} | {r['turn'] or '—'} | {r['read']} | `{r['path']}` | "
             f"{r['from'] or ''} | {r['call_class']} |"
         )
+    return "\n".join(out)
+
+
+# A shell call that runs Python or jq, and one whose input is a command's output.
+RUNS_SCRIPT = re.compile(r"(?:^|[\s|;&(/])(?:python3?|jq)(?=\s|$)")
+PIPED_TO_SCRIPT = re.compile(r"gpx-to-trip\s[^;\n]*\|\s*(?:uv run )?(?:python3?|jq)(?=\s|$)")
+REPOSITORY_SCRIPT = re.compile(r"python3?\s+(?:\S*/)?scripts/\S+\.py\b")
+# A file opened for writing, however its path is put together.
+WRITES_A_FILE = re.compile(r"\.write_text\(|\bopen\(.*?,\s*(?:mode=)?['\"][wax]b?['\"]")
+SCRIPT_USES = (
+    "a script of the repository",
+    "writes a draft",
+    "cuts a response down",
+    "reads a run document",
+    "other",
+)
+
+
+def _script_use(found: ShellFiles) -> str:
+    """The first of ``SCRIPT_USES`` that fits a call."""
+    classes = {klass for klass, _, _ in found.reads}
+    fits = (
+        bool(REPOSITORY_SCRIPT.search(found.text)),
+        bool(found.written) or bool(WRITES_A_FILE.search(f"{found.text}\n{found.ran}")),
+        bool(PIPED_TO_SCRIPT.search(found.text)) or "saved response" in classes,
+        "run document" in classes,
+        True,
+    )
+    return next(use for use, fit in zip(SCRIPT_USES, fits, strict=True) if fit)
+
+
+def shell_scripts(all_stats: list[AgentStats]) -> list[dict]:
+    """Each shell call that ran Python or ``jq``, by start, with its one use (``--scripts``)."""
+    return [
+        {
+            "start_s": found.call.start_s,
+            "agent": found.agent,
+            "turn": found.call.turn,
+            "use": _script_use(found),
+            "call": found.call.summary,
+        }
+        for found in shell_files(all_stats)
+        if RUNS_SCRIPT.search(found.text)
+    ]
+
+
+def _scripts_markdown(rows: list[dict]) -> str:
+    counts = Counter(r["use"] for r in rows)
+    out = [f"**Shell calls that ran Python or jq**: {len(rows)}", ""]
+    out += [f"- {use}: {counts[use]}" for use in SCRIPT_USES if counts[use]]
+    out += ["", "| At | Agent | Turn | Use | Call |", "|---:|---|---:|---|---|"]
+    for r in rows:
+        at = "unknown" if r["start_s"] is None else f"{r['start_s']:.0f}"
+        call = r["call"].replace("|", "\\|").replace("`", "'")
+        out.append(f"| {at} | {r['agent']} | {r['turn'] or '—'} | {r['use']} | `{call}` |")
     return "\n".join(out)
 
 
@@ -1602,6 +1694,11 @@ def main(argv: list[str]) -> int:
         action="store_true",
         help="Print each JSON file a shell call read, classed by where it came from.",
     )
+    parser.add_argument(
+        "--scripts",
+        action="store_true",
+        help="Print each shell call that ran Python or jq, with what it was for.",
+    )
     parser.add_argument("--json", action="store_true", help="Print JSON instead of Markdown.")
     parser.add_argument("--top", type=int, default=15, help="Rows in the largest-result lists.")
     args = parser.parse_args(argv)
@@ -1626,7 +1723,11 @@ def main(argv: list[str]) -> int:
         )
         return 0
     all_stats = session_stats(args.transcript, args.run)
-    listings = {"errors": (failed_calls, _errors_markdown), "reads": (shell_reads, _reads_markdown)}
+    listings = {
+        "errors": (failed_calls, _errors_markdown),
+        "reads": (shell_reads, _reads_markdown),
+        "scripts": (shell_scripts, _scripts_markdown),
+    }
     for flag, (rows_of, markdown) in listings.items():
         if getattr(args, flag):
             rows = rows_of(all_stats)

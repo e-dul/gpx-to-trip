@@ -80,7 +80,7 @@ In this order, each section present even when empty ("none").
    prevented is an issue.
 7. **Missing tools**: where the planner worked around a missing command (a
    file read or a search where a `query-*` command answers, a script over a
-   run document, a figure worked out by hand, a loop in `run_stats`'
+   run document, which `transcript_stats --scripts` lists and counts, a figure worked out by hand, a loop in `run_stats`'
    *Repeated calls*), and what the owner or this review did by hand that a
    script could do. Each with how often, and what the tool would replace. A
    figure from the planner's script that reached the rider, the plan or the

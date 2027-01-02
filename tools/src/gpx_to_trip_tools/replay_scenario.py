@@ -463,14 +463,23 @@ CLOCK_KEYS = {
 # The report's line naming when it was written (`report.document.metadata_lines`).
 WRITTEN_ON = re.compile(r"(written by gpx-to-trip \S+ on )\d{4}-\d{2}-\d{2} \d{2}:\d{2}( UTC)")
 
+# The seconds a message says its own call took, and no other duration: a stop's
+# minutes or a route's hours are results. The prefetch's (`cli.prefetching`) and
+# discovery's (`cli.places`) are the two messages that state one.
+TOOK_SECONDS = (
+    re.compile(r"(Prefetched \d+ references for \d+ candidates in )\d+\.\d( s)"),
+    re.compile(r"(\d+ queried \()\d+( s\))"),
+)
+
 
 def _normalised(value: Any, names: tuple[str, ...]) -> Any:
     """``value`` without what the clock wrote and with the run's own paths as ``<run>``.
 
     The clock's values are the ``CLOCK_KEYS``, a repair's ``now`` where the
-    field it repaired is one (a worker's date stamped at saving, D-96), and
-    the report's «written … on» time: two replays of one version that cross
-    a minute differ in nothing else.
+    field it repaired is one (a worker's date stamped at saving, D-96), the
+    report's «written … on» time, and the seconds a message says its call
+    took (``TOOK_SECONDS``): two replays of one version that cross a minute,
+    or run on a loaded machine, differ in nothing else.
     """
     if isinstance(value, dict):
         clock = str(value.get("field", "")).rsplit(".", 1)[-1] in CLOCK_KEYS
@@ -483,7 +492,11 @@ def _normalised(value: Any, names: tuple[str, ...]) -> Any:
         return [_normalised(v, names) for v in value]
     if isinstance(value, str):
         for name in names:
-            value = re.sub(rf"[^\s\"']*{re.escape(name)}", "<run>", value)
+            # Looked for first: the pattern is slow on the many strings without it.
+            if name in value:
+                value = re.sub(rf"[^\s\"']*{re.escape(name)}", "<run>", value)
+        for pattern in TOOK_SECONDS:
+            value = pattern.sub(r"\1<seconds>\2", value)
         return WRITTEN_ON.sub(r"\1<time>\2", value)
     return value
 
